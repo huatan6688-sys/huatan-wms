@@ -3,7 +3,7 @@
 面向小型仓库 / 工程物料仓储的单文件网页版仓库管理系统：**打开即用**，不需要服务器、不需要安装。
 数据默认存在浏览器本地（localStorage），可导出 JSON 备份，也可接入 Supabase 实现多设备共享。
 
-开发者：**Huatan** · 在线地址：**https://huatan6688-sys.github.io/zhichang-wms/**
+开发者：**Huatan** · 在线地址：**https://huatan6688-sys.github.io/huatan-wms/**
 
 参考了 jshERP、GreaterWMS、橙子库存通 的信息架构，保留「单据驱动库存」的主线，去掉部署与账号体系的复杂度。
 
@@ -13,7 +13,7 @@
 
 | 方式 | 地址 / 操作 | 适合 |
 | --- | --- | --- |
-| 在线使用（推荐） | https://huatan6688-sys.github.io/zhichang-wms/ | 手机、电脑直接打开，加书签到桌面即可当 App 用 |
+| 在线使用（推荐） | https://huatan6688-sys.github.io/huatan-wms/ | 手机、电脑直接打开，加书签到桌面即可当 App 用 |
 | 本地单文件 | 下载仓库里的 `index.html` 双击 | 断网、内网、不想依赖 GitHub |
 | 自建托管 | Fork 后用自己的 Pages / 静态托管 | 想换成自己域名 |
 
@@ -118,8 +118,8 @@
 命令行：
 
 ```bash
-git clone https://github.com/huatan6688-sys/zhichang-wms.git
-cd zhichang-wms
+git clone https://github.com/huatan6688-sys/huatan-wms.git
+cd huatan-wms
 git add index.html && git commit -m "fix: 说明改了什么" && git push
 ```
 
