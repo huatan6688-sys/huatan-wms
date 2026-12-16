@@ -113,6 +113,14 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   .auth-left{display:none}
   .auth-right{padding:20px}
 }
+.auth-brand-m{display:none}
+@media (max-width:900px){
+  .auth-brand-m{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:700;font-size:17px;letter-spacing:.3px}
+  .auth-brand-m .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:15px;
+    background:linear-gradient(150deg,#7dd3c0,#3b82f6);color:#08111f;font-weight:800}
+  .auth-brand-m .sub{font-weight:500;font-size:12px;color:#8ea0b8;letter-spacing:1.2px;margin-left:2px}
+}
+.app.hidden ~ .mnav{display:none!important}
 
 /* ---------- 应用框架 ---------- */
 .app{display:flex;min-height:100vh}
@@ -254,6 +262,7 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .filters .field{min-width:132px}
 .filters .grow{flex:1;min-width:160px}
 .qranges{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.m-hint{display:none;font-size:11.5px;color:var(--muted);padding:7px 4px 0;text-align:center}
 .qranges .btn.on{background:var(--pri-weak);border-color:#b9caff;color:var(--pri2);font-weight:600}
 /* 表格统一居中：首列（名称/单号类）左对齐，其余全部居中 */
 .tbl th,.tbl td{text-align:center}
@@ -412,6 +421,8 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   .tbl th,.tbl td{padding:10px 8px}
   .tbl th{position:sticky;top:0;z-index:1;background:#f7f9fd}
   .lines-tbl{min-width:720px}
+  .m-hint{display:block}
+  .form-grid.center .field>label{text-align:left;padding-left:2px}
   .modal{width:100%!important;max-width:none!important;max-height:92vh;border-radius:16px 16px 0 0;margin-top:auto}
   .mask{align-items:flex-end;padding:0}
   .mask{padding:0}
@@ -466,6 +477,7 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   </div>
   <div class="auth-right">
     <div class="auth-card">
+      <div class="auth-brand-m"><span class="logo">特</span> 特牛 <span class="sub">WMS</span></div>
       <div class="tabs" id="authTabs">
         <button type="button" data-tab="login" class="on">登录</button>
         <button type="button" data-tab="reg">注册</button>
@@ -1443,6 +1455,7 @@ function viewDoc(kind) {
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>物料明细</h3><span class="sp"><span class="muted" style="font-size:12px">支持一行一种物料</span><button class="btn sm" type="button" id="addLine">+ 添加一行</button></span></div>' +
     '<div class="card-bd tight"><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>分类</th><th>物料</th><th>可用库存</th><th>数量</th>' +
     (isT ? '' : '<th>单价</th><th>金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
+    '<div class="m-hint">← 左右滑动可看完整明细</div>' +
     '<div class="doc-total"><span>合计数量 <b id="totQty">0</b></span>' + (isT ? '' : '<span>合计金额 <b id="totAmt">0.00</b></span>') + '</div></div>' +
     '<div class="doc-foot"><button class="btn" type="button" id="resetDoc">重置</button><button class="btn pri" type="button" id="saveDoc"' + (canWrite ? '' : ' disabled') + '>保存' + meta.label + '</button></div></div>' +
     '<div id="docResult" style="margin-top:14px"></div>';
