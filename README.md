@@ -9,13 +9,19 @@
 
 ## 快速开始
 
-1. 下载本仓库的 `index.html`（仓库里若还没有，见下方「把应用放进仓库」）。
+1. 下载仓库里的 `index.html`（点开文件 → 右上角 Download raw file；或 Code → Download ZIP）。
 2. 双击用浏览器（Chrome / Edge / Safari）打开。
-3. 首次使用选「注册」，填 **账号 + 密码 + 姓名 + 团队名称**，无需手机号。
+3. 首次使用选「注册」，填 **账号 + 密码 + 姓名**，团队名称已预填「特牛采购部」，可改，无需手机号。
 4. 之后用同一账号密码登录，自动回到自己的团队和历史数据。
 5. 按需替换「基础数据」里的仓库、物料、供应商、客户，再开始开单。
 
 > 建议把 `index.html` 放在固定目录，不要随意改文件名；同一浏览器 = 同一份本地数据。
+
+## 默认配置
+
+- 默认团队名称：**特牛采购部**（注册时可改，登录后也可在「设置 → 团队名称」里改）。
+- 示例仓库：主仓（内罗毕）、Athi River 仓；示例物料：螺栓、钢缆、镀锌管、水泥、网片、焊丝、万向轮、铁水箱。
+- 首次注册自动带示例档案，可在「设置 → 数据 → 清空本团队全部业务数据」里清掉重录。
 
 ## 功能模块
 
@@ -78,21 +84,17 @@
 └── README.md
 ```
 
-## 把应用放进仓库（若 index.html 尚未提交）
+## 更新应用版本
 
-单文件体积约 160 KB，网页端上传最快：
+改完 `index.html` 后两种方式提交：
 
-1. 打开仓库 → **Add file → Upload files**。
-2. 把本地 `智仓WMS.html` 拖进去，重命名为 `index.html`。
-3. 提交到 `main` 分支即可。
-
-命令行方式：
+- 网页：仓库页 → Add file → Upload files → 拖入新闻文件覆盖 `index.html` → Commit。
+- 命令行：
 
 ```bash
 git clone https://github.com/huatan6688-sys/zhichang-wms.git
 cd zhichang-wms
-cp /path/to/智仓WMS.html index.html
-git add index.html && git commit -m "feat: 智仓 WMS v2 团队版" && git push
+git add index.html && git commit -m "fix: 说明改了什么" && git push
 ```
 
 ## 协作说明
