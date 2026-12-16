@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -423,7 +423,8 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   .kpis{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
   .kpi{padding:14px}
   .kpi .vl{font-size:22px}
-  .filters{grid-template-columns:1fr 1fr;gap:10px}
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .filters .field{min-width:0}
   .filters .field.grow{grid-column:span 2}
   .filters .btn{width:100%;justify-content:center}
   .form-2{grid-template-columns:1fr}
@@ -461,7 +462,7 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   .mnav button.on{color:var(--pri);background:var(--pri-weak)}
   .mnav button .badge{position:absolute;transform:translate(16px,-12px);min-width:16px;height:16px;border-radius:8px;
     background:var(--dan);color:#fff;font-size:10px;line-height:16px;font-weight:700;padding:0 4px}
-  #toastRoot{bottom:74px!important}
+  #toastRoot{top:auto!important;bottom:74px!important;width:auto}
 }
 @media (max-width:420px){
   .kpis{grid-template-columns:1fr 1fr}
@@ -470,6 +471,55 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   .filters{grid-template-columns:1fr}
   .filters .field.grow{grid-column:span 1}
 }
+
+/* ---------- v2.2 视觉打磨 ---------- */
+:focus-visible{outline:2px solid #9db4ff;outline-offset:2px;border-radius:8px}
+.tbl .num,.sum-chip b,.kpi .vl,.wh-slot .row b{font-variant-numeric:tabular-nums}
+.tbl tbody tr:hover td{background:#f6f9ff}
+.tbl th{border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(16,24,40,.03)}
+.kpi{transition:box-shadow .2s ease,transform .2s ease}
+.kpi:hover{box-shadow:0 2px 4px rgba(16,24,40,.06),0 16px 34px -16px rgba(16,24,40,.24)}
+.card{transition:box-shadow .2s ease}
+.neg{color:var(--dan);font-weight:600}
+/* 首列固定：手机横向滑动时仍能看到物料名 / 单号 */
+.tbl.pin1 th:first-child,.tbl.pin1 td:first-child{position:sticky;left:0;z-index:2;background:#fff}
+.tbl.pin1 th:first-child{background:#f7f9fd;z-index:3}
+.tbl.pin1 tbody tr:hover td:first-child{background:#f6f9ff}
+@media (max-width:760px){
+  .tbl.pin1 th:first-child,.tbl.pin1 td:first-child{box-shadow:7px 0 10px -10px rgba(16,24,40,.45);min-width:96px;max-width:116px}
+  .tbl.pin1 .name,.tbl.pin1 .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:116px}
+  .tbl td,.tbl th{white-space:nowrap}
+  .tbl .sub{white-space:nowrap}
+}
+/* 筛选状态提示条 */
+.fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 0;padding:9px 12px;border-radius:10px;
+  background:#f3f7ff;border:1px solid #dbe6ff;font-size:12.5px;color:#3a4a68}
+.fbar .sp{margin-left:auto;display:flex;gap:7px}
+.fbar b{color:var(--pri2)}
+.fbar .x{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#6b7a90}
+.fbar .x:hover{background:#e4ecff;color:var(--pri2)}
+#toastRoot{pointer-events:none}
+.toast{pointer-events:auto}
+/* 表尾合计 */
+.tbl tfoot td{position:sticky;bottom:0;background:#f7f9fd;border-top:1px solid var(--line);border-bottom:0;font-size:12.5px}
+.tbl tfoot td:first-child{text-align:left}
+/* 手机端筛选折叠 */
+.f-toggle{display:none}
+.f-toggle .ar{transition:transform .2s}
+.f-open .f-toggle .ar{transform:rotate(180deg)}
+@media (max-width:760px){
+  .f-toggle{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;height:34px;font-size:13px;
+    border:1px solid var(--line);border-radius:9px;padding:0 12px;background:#f7f9fd;color:var(--ink2)}
+  .filters.f-collapsed{display:none}
+  .card-bd .filters{margin-top:12px}
+  .hint-desk{display:none!important}
+  .card-hd .sp{width:100%;flex-wrap:wrap;gap:8px}
+  .card-hd .sp select.inp,.card-hd .sp input.inp{width:auto!important;flex:1 1 132px;min-width:0}
+  .doc-total{justify-content:space-between;gap:10px;padding:12px 6px 2px;flex-wrap:wrap}
+  .doc-total b{font-size:14px}
+  .doc-foot{padding:12px 14px}
+}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.001s!important;transition-duration:.001s!important}}
 </style>
 </head>
 <body>
@@ -622,7 +672,7 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 
 <script>
 /* ============================================================
-   特牛 WMS v2.1 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.2 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -786,7 +836,7 @@ function saveRoot() { return Store.writeJSON(K_ROOT, DB.root); }
 
 /* 运行期状态 */
 const DB = { root: emptyRoot(), sess: null };
-const S = { view: 'dash', filters: {}, baseTab: 'items', baseKw: '', search: '', baseWh: '', aiBusy: false };
+const S = { view: 'dash', filters: {}, baseTab: 'items', baseKw: '', search: '', baseWh: '', aiBusy: false, ui: { fOpen: false } };
 let pendingDoc = null;
 
 function session() { return Store.readJSON(K_SESS, null); }
@@ -1099,6 +1149,7 @@ function filterOf(view) {
   const f = S.filters[view];
   if (f) return f;
   S.filters[view] = { from: monthStart(), to: today(), wh: '', kw: '', op: '', status: '', cat: '', party: '', sort: 'date-d' };
+  if (view === 'stock') { S.filters[view].st = 'have'; S.filters[view].sort = 'name'; }
   return S.filters[view];
 }
 function reportDocs(kind, f) {
@@ -1392,7 +1443,7 @@ function viewDash() {
     '<div class="kpi"><div class="lb"><span class="ic">' + ICON.outbound + '</span>今日出库</div><div class="vl">' + fmt(k.todayOut) + '<small>件</small></div><div class="ft">' + k.todayOutDocs + ' 张出库单</div></div>' +
     '<div class="kpi ' + (k.lowCount ? 'dan' : '') + '"><div class="lb"><span class="ic">' + ICON.log + '</span>库存预警</div><div class="vl">' + k.lowCount + '<small>种</small></div><div class="ft">' + (k.lowCount ? '低于安全库存，需补货' : '库存健康') + '</div></div>' +
     '</div>' +
-    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>仓库库存速览</h3><span class="sp"><span class="muted" style="font-size:12px">每个卡片可单独切换仓库' + (whs.length < 3 ? '（仓不足 3 个时可重复选同一仓）' : '') + '</span><a href="#/stockReport" class="btn sm">全部库存</a></span></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>仓库库存速览</h3><span class="sp"><span class="muted hint-desk" style="font-size:12px">每个卡片可单独切换仓库' + (whs.length < 3 ? '（仓不足 3 个时可重复选同一仓）' : '') + '</span><a href="#/stockReport" class="btn sm">全部库存</a></span></div>' +
     '<div class="card-bd"><div class="wh-slots">' + [0, 1, 2].map(whCard).join('') + '</div></div></div>' +
     '<div style="display:grid;grid-template-columns:1.6fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>近 7 天出入库</h3><span class="sp legend"><span><i style="background:#2f5bea"></i>入库</span><span><i style="background:#f4764a"></i>出库</span></span></div>' +
@@ -1622,12 +1673,19 @@ function viewReport(kind) {
     '<td>' + (d.status === 'void' ? '<span class="chip dan">已作废</span>' : '<span class="chip ok">有效</span>') + '</td>' +
     '<td><div class="acts"><button class="btn sm" data-doc="' + d.id + '">查看</button>' +
     (can('doc.void') && d.status !== 'void' ? '<button class="btn sm dan" data-void="' + d.id + '">作废</button>' : '') + '</div></td></tr>').join('');
+  const hasFilter = !!(f.wh || f.kw || f.cat || f.status || f.op || f.party || rangeKey !== 'month');
+  const emptyHtml = hasFilter
+    ? '<div class="tbl-empty"><div class="big">当前筛选没有单据</div><div class="sm">放宽日期区间或清除部分条件试试</div>' +
+    '<div style="margin-top:14px"><button class="btn sm" id="rClear">清除筛选</button></div></div>'
+    : '<div class="tbl-empty"><div class="big">还没有' + (isT ? '调库' : meta.label) + '</div><div class="sm">点右上角「+ 新建' + meta.label + '」开始第一张单据</div></div>';
+  const colspan = isT ? 8 : 9;
   return '<div class="page-head"><div><h1>' + meta.label.replace('单', '报表') + '</h1><p>日期区间、仓库、分类、状态、经手人、金额排序皆可筛选，支持导出 CSV 与打印</p></div>' +
     '<div class="sp"><button class="btn" id="expCsv">导出 CSV</button><button class="btn" id="printRpt">打印</button><button class="btn pri" data-goto="' + meta.view + '">+ 新建' + meta.label + '</button></div></div>' +
-    '<div class="card"><div class="card-bd">' +
+    '<div class="card' + (S.ui.fOpen ? ' f-open' : '') + '"><div class="card-bd">' +
     '<div class="qranges">' + [['today', '今天'], ['7', '近 7 天'], ['month', '本月'], ['all', '全部']].map(([k, lb]) =>
       '<button class="btn sm' + (rangeKey === k ? ' on' : '') + '" data-range="' + k + '">' + lb + '</button>').join('') + '</div>' +
-    '<div class="filters">' +
+    '<button type="button" class="f-toggle" id="fToggle">筛选条件 <span class="ar">▾</span></button>' +
+    '<div class="filters' + (S.ui.fOpen ? '' : ' f-collapsed') + '">' +
     '<div class="field"><label>开始日期</label><input class="inp" type="date" id="fFrom" value="' + esc(f.from) + '"></div>' +
     '<div class="field"><label>结束日期</label><input class="inp" type="date" id="fTo" value="' + esc(f.to) + '"></div>' +
     '<div class="field"><label>仓库</label><select class="inp" id="fWh">' + whOpts + '</select></div>' +
@@ -1643,10 +1701,10 @@ function viewReport(kind) {
     '<div class="sum-chips"><span class="sum-chip">单据 <b>' + docs.length + '</b> 张</span><span class="sum-chip">有效数量 <b>' + fmt(qty) + '</b></span>' +
     (isT ? '' : '<span class="sum-chip">有效金额 <b>¥' + money(amt) + '</b></span>') +
     '<span class="sum-chip">作废 <b>' + (docs.length - valid.length) + '</b> 张</span></div></div></div>' +
-    '<div class="card" style="margin-top:14px"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>单号</th><th>日期</th><th>仓库</th>' +
+    '<div class="card" style="margin-top:14px"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl pin1"><thead><tr><th>单号</th><th>日期</th><th>仓库</th>' +
     '<th>' + (isT ? '方向' : (kind === 'inbound' ? '供应商' : '客户')) + '</th><th class="right">数量</th>' + (isT ? '' : '<th class="right">金额</th>') +
     '<th>经手人</th><th>状态</th><th></th></tr></thead><tbody>' +
-    (docs.length ? rows : '<tr><td colspan="9"><div class="tbl-empty"><div class="big">该条件下没有单据</div><div class="sm">调整日期范围或关键词试试</div></div></td></tr>') +
+    (docs.length ? rows : '<tr><td colspan="' + colspan + '">' + emptyHtml + '</td></tr>') +
     '</tbody></table></div></div></div>';
 }
 function mountReport(kind) {
@@ -1659,6 +1717,7 @@ function mountReport(kind) {
   };
   ['fFrom', 'fTo', 'fWh', 'fOp', 'fStatus', 'fCat', 'fSort'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('change', bind); });
   const party = $('#fParty'); if (party) party.addEventListener('change', bind);
+  const ft = $('#fToggle'); if (ft) ft.addEventListener('click', () => { S.ui.fOpen = !S.ui.fOpen; render(); });
   let timer = null;
   $('#fKw').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(bind, 260); });
   $$('[data-range]').forEach(b => b.addEventListener('click', () => {
@@ -1670,6 +1729,10 @@ function mountReport(kind) {
     render();
   }));
   $('#fReset').addEventListener('click', () => {
+    S.filters[meta.report] = { from: monthStart(), to: today(), wh: '', kw: '', op: '', status: '', cat: '', party: '', sort: 'date-d' };
+    render();
+  });
+  const rc = $('#rClear'); if (rc) rc.addEventListener('click', () => {
     S.filters[meta.report] = { from: monthStart(), to: today(), wh: '', kw: '', op: '', status: '', cat: '', party: '', sort: 'date-d' };
     render();
   });
@@ -1710,8 +1773,10 @@ function viewStock() {
   const kw = (f.kw || '').trim().toLowerCase();
   const whs = data().warehouses;
   const sm = stockMap();
+  const stKey = f.st || (f.warn === '1' ? 'warn' : '');
   let rows = [];
   data().items.forEach(it => {
+    if (f.cat && (it.category || '') !== f.cat) return;
     if (kw && !((it.name + ' ' + (it.code || '') + ' ' + (it.spec || '') + ' ' + (it.category || '')).toLowerCase().includes(kw))) return;
     const cells = whs.map(w => ({ w, q: sm.get(it.id + '@' + w.id) || 0 }));
     const total = cells.reduce((a, c) => a + c.q, 0);
@@ -1719,10 +1784,10 @@ function viewStock() {
     if (f.wh) { const only = cells.find(c => c.w.id === f.wh); rows.push({ it, cells, total: only ? only.q : 0 }); return; }
     rows.push({ it, cells, total });
   });
-  if (f.warn === '1' || f.st === 'warn') rows = rows.filter(r => num(r.it.safeStock) > 0 && r.total < num(r.it.safeStock));
-  if (f.st === 'zero') rows = rows.filter(r => Math.abs(r.total) < 1e-9);
-  if (f.st === 'have') rows = rows.filter(r => Math.abs(r.total) >= 1e-9);
-  if (f.cat) rows = rows.filter(r => (r.it.category || '') === f.cat);
+  const hiddenZero = rows.filter(r => Math.abs(r.total) < 1e-9).length;
+  if (stKey === 'warn') rows = rows.filter(r => num(r.it.safeStock) > 0 && r.total < num(r.it.safeStock));
+  else if (stKey === 'zero') rows = rows.filter(r => Math.abs(r.total) < 1e-9);
+  else if (stKey === 'have') rows = rows.filter(r => Math.abs(r.total) >= 1e-9);
   if (f.sort === 'amt-d') rows.sort((a, b) => b.total * num(b.it.price) - a.total * num(a.it.price));
   else if (f.sort === 'qty-d') rows.sort((a, b) => b.total - a.total);
   else if (f.sort === 'price-d') rows.sort((a, b) => num(b.it.price) - num(a.it.price));
@@ -1730,45 +1795,64 @@ function viewStock() {
   let totQty = 0, totVal = 0;
   rows.forEach(r => { totQty += r.total; totVal += r.total * num(r.it.price); });
   const whCols = (f.wh ? whs.filter(w => w.id === f.wh) : whs);
+  const warnCount = rows.filter(r => num(r.it.safeStock) > 0 && r.total < num(r.it.safeStock)).length;
   const body = rows.map(r => {
     const st = stockStatus(r.total, r.it.safeStock);
-    return '<tr><td><div class="name">' + esc(r.it.name) + '</div><div class="sub">' + esc(r.it.code || '') + (r.it.spec ? ' · ' + esc(r.it.spec) : '') + '</div></td>' +
-      whCols.map(w => '<td class="num right' + ((r.cells.find(c => c.w.id === w.id) || {}).q ? '' : ' muted') + '">' + fmt((r.cells.find(c => c.w.id === w.id) || {}).q || 0) + '</td>').join('') +
-      '<td class="num right"><b>' + fmt(r.total) + '</b> <span class="muted">' + esc(r.it.unit || '') + '</span></td>' +
-      '<td class="num right">' + money(num(r.it.price)) + '</td><td class="num right">' + money(r.total * num(r.it.price)) + '</td>' +
-      '<td class="right">' + fmt(r.it.safeStock) + '</td><td><span class="chip ' + st.cls + '">' + st.label + '</span></td>' +
+    return '<tr><td><div class="name" title="' + esc(r.it.name) + '">' + esc(r.it.name) + '</div><div class="sub">' + esc(r.it.code || '') + (r.it.spec ? ' · ' + esc(r.it.spec) : '') + '</div></td>' +
+      whCols.map(w => '<td class="num' + ((r.cells.find(c => c.w.id === w.id) || {}).q ? '' : ' muted') + '">' + fmt((r.cells.find(c => c.w.id === w.id) || {}).q || 0) + '</td>').join('') +
+      '<td class="num' + (r.total < 0 ? ' neg' : '') + '"><b>' + fmt(r.total) + '</b> <span class="muted">' + esc(r.it.unit || '') + '</span></td>' +
+      '<td class="num">' + money(num(r.it.price)) + '</td><td class="num">' + money(r.total * num(r.it.price)) + '</td>' +
+      '<td class="num">' + fmt(r.it.safeStock) + '</td><td><span class="chip ' + st.cls + '">' + st.label + '</span></td>' +
       '<td><div class="acts"><button class="btn sm" data-detail="' + r.it.id + '">明细</button>' + (can('doc.write') ? '<button class="btn sm" data-check="' + r.it.id + '">盘点</button>' : '') + '</div></td></tr>';
   }).join('');
-  return '<div class="page-head"><div><h1>库存报表</h1><p>按仓库汇总实时结存，支持盘点调整与导出</p></div>' +
+  const showZeroHint = stKey === 'have' && hiddenZero > 0;
+  const whTotals = whCols.map(w => rows.reduce((a, r) => a + ((r.cells.find(c => c.w.id === w.id) || {}).q || 0), 0));
+  const foot = rows.length ? '<tfoot><tr><td><b>合计</b></td>' +
+    whTotals.map(q => '<td class="num"><b>' + fmt(q) + '</b></td>').join('') +
+    '<td class="num"><b>' + fmt(totQty) + '</b></td><td></td><td class="num"><b>¥' + money(totVal) + '</b></td><td></td><td></td><td></td></tr></tfoot>' : '';
+  const noHit = !!(f.wh || f.cat || kw || stKey !== 'have');
+  const emptyHtml = noHit
+    ? '<div class="tbl-empty"><div class="big">没有符合条件的物料</div><div class="sm">当前筛选下没有库存记录，可放宽条件或查看零库存</div>' +
+    '<div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn sm" data-st="all">查看全部物料</button>' +
+    '<button class="btn sm" id="sClear">清除筛选</button></div></div>'
+    : '<div class="tbl-empty"><div class="big">还没有物料档案</div><div class="sm">先到「基础数据 → 物料档案」建档或批量添加</div></div>';
+  return '<div class="page-head"><div><h1>库存报表</h1><p>按仓库汇总实时结存；默认只显示有库存的物料，支持盘点调整与导出</p></div>' +
     '<div class="sp"><button class="btn" id="expStock">导出 CSV</button><button class="btn" id="printStock">打印</button><button class="btn pri" data-goto="stockReport" id="refreshStock">刷新</button></div></div>' +
-    '<div class="card"><div class="card-bd"><div class="filters">' +
+    '<div class="card' + (S.ui.fOpen ? ' f-open' : '') + '"><div class="card-bd">' +
+    '<button type="button" class="f-toggle" id="fToggle">筛选条件 <span class="ar">▾</span></button>' +
+    '<div class="filters' + (S.ui.fOpen ? '' : ' f-collapsed') + '">' +
     '<div class="field"><label>仓库</label><select class="inp" id="sWh"><option value="">全部仓库</option>' + whs.map(w => '<option value="' + w.id + '"' + (f.wh === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('') + '</select></div>' +
     '<div class="field"><label>物料分类</label><select class="inp" id="sCat"><option value="">全部分类</option>' + catList().map(c => '<option value="' + esc(c) + '"' + (f.cat === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
     '<div class="field"><label>库存状态</label><select class="inp" id="sSt">' +
-    [['', '全部'], ['warn', '低于安全库存'], ['zero', '零库存'], ['have', '有库存']].map(([k, lb]) =>
-      '<option value="' + k + '"' + ((f.st || (f.warn === '1' ? 'warn' : '')) === k ? ' selected' : '') + '>' + lb + '</option>').join('') + '</select></div>' +
+    [['have', '仅看有库存'], ['warn', '低于安全库存'], ['zero', '零库存'], ['all', '全部（含零库存）']].map(([k, lb]) =>
+      '<option value="' + k + '"' + (stKey === k ? ' selected' : '') + '>' + lb + '</option>').join('') + '</select></div>' +
     '<div class="field"><label>排序</label><select class="inp" id="sSort">' +
     [['name', '按名称'], ['amt-d', '按金额 ↓'], ['qty-d', '按数量 ↓'], ['price-d', '按单价 ↓']].map(([k, lb]) =>
       '<option value="' + k + '"' + ((f.sort || 'name') === k ? ' selected' : '') + '>' + lb + '</option>').join('') + '</select></div>' +
     '<div class="field grow"><label>关键词</label><input class="inp" id="sKw" placeholder="物料名称 / 编码 / 规格" value="' + esc(f.kw) + '"></div>' +
     '<button class="btn" id="sReset">重置</button></div>' +
+    (showZeroHint ? '<div class="fbar"><span>已隐藏 <b>' + hiddenZero + '</b> 种零库存物料（默认只显示有库存）</span>' +
+      '<span class="sp"><button class="btn sm" data-st="all">显示全部</button></span></div>' : '') +
     '<div class="sum-chips"><span class="sum-chip">物料 <b>' + rows.length + '</b> 种</span><span class="sum-chip">结存数量 <b>' + fmt(totQty) + '</b></span>' +
-    '<span class="sum-chip">库存金额 <b>¥' + money(totVal) + '</b></span><span class="sum-chip">预警 <b>' + lowStockList().length + '</b> 种</span></div></div></div>' +
-    '<div class="card" style="margin-top:14px"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>物料</th>' +
+    '<span class="sum-chip">库存金额 <b>¥' + money(totVal) + '</b></span><span class="sum-chip">预警 <b>' + warnCount + '</b> 种</span></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl pin1"><thead><tr><th>物料</th>' +
     whCols.map(w => '<th class="right">' + esc(w.name) + '</th>').join('') +
     '<th class="right">合计</th><th class="right">单价</th><th class="right">金额</th><th class="right">安全库存</th><th>状态</th><th></th></tr></thead><tbody>' +
-    (rows.length ? body : '<tr><td colspan="' + (whCols.length + 8) + '"><div class="tbl-empty"><div class="big">没有匹配的物料</div><div class="sm">换个关键词，或到「基础数据」新增物料</div></div></td></tr>') +
-    '</tbody></table></div></div></div>';
+    (rows.length ? body : '<tr><td colspan="' + (whCols.length + 8) + '">' + emptyHtml + '</td></tr>') +
+    '</tbody>' + foot + '</table></div></div></div>';
 }
 function mountStock() {
   const f = filterOf('stock');
+  const ftg = $('#fToggle'); if (ftg) ftg.addEventListener('click', () => { S.ui.fOpen = !S.ui.fOpen; render(); });
   $('#sWh').addEventListener('change', e => { f.wh = e.target.value; render(); });
   const cat = $('#sCat'); if (cat) cat.addEventListener('change', e => { f.cat = e.target.value; render(); });
   const st = $('#sSt'); if (st) st.addEventListener('change', e => { f.st = e.target.value; f.warn = ''; render(); });
   const so = $('#sSort'); if (so) so.addEventListener('change', e => { f.sort = e.target.value; render(); });
   let tm = null;
   $('#sKw').addEventListener('input', e => { clearTimeout(tm); tm = setTimeout(() => { f.kw = e.target.value; render(); }, 260); });
-  $('#sReset').addEventListener('click', () => { S.filters.stock = { from: monthStart(), to: today(), wh: '', kw: '', op: '', cat: '', st: '', sort: 'name' }; render(); });
+  $('#sReset').addEventListener('click', () => { S.filters.stock = { from: monthStart(), to: today(), wh: '', kw: '', op: '', cat: '', st: 'have', sort: 'name' }; render(); });
+  $$('[data-st]').forEach(b => b.addEventListener('click', () => { f.st = b.dataset.st; f.warn = ''; render(); }));
+  const sc = $('#sClear'); if (sc) sc.addEventListener('click', () => { S.filters.stock = { from: monthStart(), to: today(), wh: '', kw: '', op: '', cat: '', st: 'have', sort: 'name' }; render(); });
   $('#refreshStock').addEventListener('click', () => render());
   $('#printStock').addEventListener('click', () => window.print());
   $('#expStock').addEventListener('click', () => {
@@ -2160,7 +2244,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.1 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.2 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -2199,7 +2283,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.1 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.2 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/zhichang-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
