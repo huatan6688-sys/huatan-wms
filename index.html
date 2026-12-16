@@ -268,6 +268,12 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .line-del:hover{background:var(--dan-weak);color:var(--dan)}
 .doc-total{display:flex;justify-content:flex-end;gap:26px;padding:13px 8px 2px;font-size:13px;color:var(--muted)}
 .doc-total b{color:var(--ink);font-size:15px;font-family:var(--mono)}
+.doc-total .tot-gross{display:flex;align-items:center;gap:8px}
+.doc-total .tot-inp{width:124px;height:32px;padding:0 9px;text-align:right;font-family:var(--mono);font-size:15px;font-weight:600;color:var(--ink);border:1px solid #c9d6f2;background:#fff;border-radius:8px}
+.doc-total .tot-inp:focus{outline:none;border-color:#2f5bea;box-shadow:0 0 0 3px rgba(47,91,234,.13)}
+.doc-total .tot-inp:disabled{background:#f2f5fb;border-color:transparent;color:var(--ink);cursor:default}
+.doc-total .tot-inp::-webkit-outer-spin-button,.doc-total .tot-inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.doc-total .tot-inp{-moz-appearance:textfield}
 .doc-foot{display:flex;gap:9px;justify-content:flex-end;padding:14px 16px;border-top:1px solid var(--line2)}
 
 /* ---------- 筛选条 ---------- */
@@ -1198,6 +1204,7 @@ function docNet(doc) { const t = docTax(doc); return t ? t.net : round2(sumAmt(d
 function taxChip(doc) {
   const t = docTax(doc);
   if (!t) return '';
+  if (!doc.tax.inclusive && num(doc.tax.rate) <= 0) return '<span class="chip mute">不含税 · 不计税</span>';
   return '<span class="chip ' + (doc.tax.inclusive ? 'pri' : 'mute') + '">' + (doc.tax.inclusive ? '含税' : '不含税') + ' ' + fmt(num(doc.tax.rate)) + '%</span>' +
     (num(doc.tax.whtRate) > 0 ? ' <span class="chip warn">预扣 ' + fmt(num(doc.tax.whtRate)) + '%</span>' : '');
 }
@@ -1815,7 +1822,7 @@ function viewDoc(kind) {
       '<div class="field"><label>税率</label><select class="inp" id="docRate">' + rateOpts(st.rates, st.taxRate) + '</select></div>' +
       '<div class="field"><label>预扣税率</label><select class="inp" id="docWht">' + rateOpts(st.whts, st.whtRate) + '</select></div>') +
     '<div class="field span4"><label>备注</label><input class="inp" id="docRemark" placeholder="选填，例如：订单号 / 车牌 / 用途"></div>' +
-    '</div></div></div>' +
+    '</div>' + (isT ? '' : '<div class="note" id="docTaxHint" style="margin-top:10px;display:none">当前为「不含税价」：税率与预扣税率不可用，价税合计 = 明细金额合计。切到「含税价」后税率可选，并可直接修改「价税合计」倒推不含税金额。</div>') + '</div></div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>物料明细</h3><span class="sp"><span class="muted" style="font-size:12px">支持一行一种物料</span><button class="btn sm" type="button" id="addLine">+ 添加一行</button></span></div>' +
     '<div class="card-bd tight"><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>分类</th><th>物料</th><th>可用库存</th><th>数量</th>' +
     (isT ? '' : '<th>单价</th><th>金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
@@ -1823,8 +1830,8 @@ function viewDoc(kind) {
     '<div class="doc-total"><span>合计数量 <b id="totQty">0</b></span>' +
     (isT ? '' :
       '<span>不含税金额 <b id="totNet">0.00</b></span><span>税额 <b id="totTax">0.00</b></span>' +
-      '<span>价税合计 <b id="totGross">0.00</b></span><span>预扣税 <b id="totWht">0.00</b></span>' +
-      '<span>应付合计 <b id="totPay">0.00</b></span>') +
+      '<label class="tot-gross"><span>价税合计</span><input class="tot-inp" id="totGross" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" value="0.00"></label>' +
+      '<span>预扣税 <b id="totWht">0.00</b></span><span>应付合计 <b id="totPay">0.00</b></span>') +
     '</div></div>' +
     '<div class="doc-foot"><button class="btn" type="button" id="resetDoc">重置</button><button class="btn pri" type="button" id="saveDoc"' + (canWrite ? '' : ' disabled') + '>保存' + meta.label + '</button></div></div>' +
     '<div id="docResult" style="margin-top:14px"></div>';
@@ -1833,6 +1840,31 @@ function mountDoc(kind) {
   const tbody = $('#linesBody');
   const isT = kind === 'transfer';
   const whSel = () => (isT ? $('#docFromWh').value : $('#docWh').value);
+  const syncTax = () => {
+    const m = $('#docTaxMode'); if (!m) return;
+    const incl = m.value === 'in';
+    ['docRate', 'docWht'].forEach(id => {
+      const el = $('#' + id); if (!el) return;
+      el.disabled = !incl;
+      el.title = incl ? '' : '税额与预扣税只在「含税价」方式下可设置';
+      const lb = el.closest('.field') && el.closest('.field').querySelector('label');
+      if (lb) { lb.style.opacity = incl ? '' : '.55'; lb.title = incl ? '' : '不含税方式下不可用'; }
+    });
+    const gi = $('#totGross');
+    if (gi) { gi.disabled = !incl; gi.title = incl ? '含税方式下可直接改这里，按税率倒推不含税金额与税额' : '不含税方式下由明细金额合计得出'; }
+    const hint = $('#docTaxHint'); if (hint) hint.style.display = incl ? 'none' : '';
+  };
+  const setTxt = (id, v) => { const el = $('#' + id); if (el) el.textContent = money(v); };
+  const paintTax = (grossBase) => {
+    const modeEl = $('#docTaxMode'), rateEl = $('#docRate'), whtEl = $('#docWht');
+    if (!modeEl || !rateEl || !whtEl) return;
+    const incl = modeEl.value === 'in';
+    const t = calcTax(grossBase, { inclusive: incl, rate: incl ? num(rateEl.value) : 0, whtRate: incl ? num(whtEl.value) : 0 });
+    setTxt('totNet', t.net); setTxt('totTax', t.tax); setTxt('totWht', t.wht); setTxt('totPay', t.payable);
+    const gi = $('#totGross');
+    if (gi && document.activeElement !== gi) gi.value = money(t.gross);
+    return t;
+  };
   const recalc = () => {
     let q = 0, a = 0;
     $$('tr', tbody).forEach(tr => {
@@ -1844,14 +1876,32 @@ function mountDoc(kind) {
       const cell = $('.li-amt', tr); if (cell) cell.textContent = isT ? '—' : money(amt);
     });
     $('#totQty').textContent = fmt(q);
-    if (!isT) {
-      const modeEl = $('#docTaxMode'), rateEl = $('#docRate'), whtEl = $('#docWht');
-      if (modeEl && rateEl && whtEl) {
-        const t = calcTax(a, { inclusive: modeEl.value === 'in', rate: num(rateEl.value), whtRate: num(whtEl.value) });
-        const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = money(v); };
-        set('totNet', t.net); set('totTax', t.tax); set('totGross', t.gross); set('totWht', t.wht); set('totPay', t.payable);
-      }
+    if (!isT) { syncTax(); paintTax(a); }
+  };
+  // 含税方式下：直接改「价税合计」，按税率倒推不含税金额，并把合计摊回明细含税单价
+  const applyGross = () => {
+    if (isT) return;
+    const gi = $('#totGross'); if (!gi || $('#docTaxMode').value !== 'in') return;
+    const gross = num(gi.value);
+    const r = num($('#docRate').value) / 100, w = num($('#docWht').value) / 100;
+    const net = round2(gross / (1 + r));
+    const rows = $$('tr', tbody).filter(tr => $('.li-price', tr) && num($('.li-qty', tr).value) > 0);
+    const totalQty = rows.reduce((s, tr) => s + num($('.li-qty', tr).value), 0);
+    if (rows.length && totalQty > 0) {
+      let acc = 0;
+      rows.forEach((tr, i) => {
+        const qty = num($('.li-qty', tr).value);
+        const share = i === rows.length - 1 ? round2(gross - acc) : round2(gross * qty / totalQty);
+        acc = round2(acc + share);
+        $('.li-price', tr).value = qty > 0 ? String(Number((share / qty).toFixed(4))) : '';
+      });
+      $$('tr', tbody).forEach(tr => {
+        const cell = $('.li-amt', tr), p = $('.li-price', tr);
+        if (cell && p) cell.textContent = money(num($('.li-qty', tr).value) * num(p.value));
+      });
     }
+    const tax = round2(gross - net), whtAmt = round2(net * w);
+    setTxt('totNet', net); setTxt('totTax', tax); setTxt('totWht', whtAmt); setTxt('totPay', round2(gross - whtAmt));
   };
   const setAvail = tr => {
     const itemId = $('.li-item', tr).value;
@@ -1889,6 +1939,12 @@ function mountDoc(kind) {
   if (isT) { $('#docFromWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
   else { $('#docWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
   ['docTaxMode', 'docRate', 'docWht'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('change', recalc); });
+  const grossEl = $('#totGross');
+  if (grossEl) {
+    grossEl.addEventListener('input', applyGross);
+    grossEl.addEventListener('blur', () => { applyGross(); const v = num(grossEl.value); grossEl.value = money(v > 0 ? v : 0); });
+    grossEl.addEventListener('focus', () => { try { grossEl.select(); } catch (e) { } });
+  }
   $('#resetDoc').addEventListener('click', () => { route(kind); });
   $('#saveDoc').addEventListener('click', () => {
     if (!can('doc.write')) { notify('当前角色不能开单', 'err'); return; }
@@ -1904,7 +1960,10 @@ function mountDoc(kind) {
     else {
       opt.whId = $('#docWh').value;
       if (kind === 'inbound') opt.supplierId = $('#docPartner').value; else opt.customerId = $('#docPartner').value;
-      opt.tax = { inclusive: $('#docTaxMode').value === 'in', rate: num($('#docRate').value), whtRate: num($('#docWht').value) };
+      opt.tax = (() => {
+        const incl = $('#docTaxMode').value === 'in';
+        return { inclusive: incl, rate: incl ? num($('#docRate').value) : 0, whtRate: incl ? num($('#docWht').value) : 0 };
+      })();
     }
     const res = commitDoc(kind, opt);
     if (!res.ok) { notify(res.msg, 'err'); return; }
@@ -1944,7 +2003,7 @@ function showDocModal(kind, id) {
     (isT ? '' : '<th class="right" style="width:90px">单价</th><th class="right" style="width:100px">金额</th>') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="tot"><span>合计数量 <b>' + fmt(sumQty(d)) + '</b></span>' + (isT ? '' : '<span>价税合计 <b>¥' + money(docGross(d)) + '</b></span>') + '</div>' +
     (docTax(d) ? '<div class="tx-line" style="display:flex;flex-wrap:wrap;gap:16px;margin-top:6px;font-size:12.5px;color:#475467">' +
-      '<span>计税方式：<b>' + (d.tax.inclusive ? '含税价' : '不含税价') + ' ' + fmt(num(d.tax.rate)) + '%</b></span>' +
+      '<span>计税方式：<b>' + (d.tax.inclusive ? '含税价 ' + fmt(num(d.tax.rate)) + '%' : (num(d.tax.rate) > 0 ? '不含税价 ' + fmt(num(d.tax.rate)) + '%' : '不含税价 · 不计税')) + '</b></span>' +
       '<span>不含税金额：<b>¥' + money(docTax(d).net) + '</b></span>' +
       '<span>税额：<b>¥' + money(docTax(d).tax) + '</b></span>' +
       '<span>预扣税（' + fmt(num(d.tax.whtRate)) + '%）：<b>¥' + money(docTax(d).wht) + '</b></span>' +
@@ -2184,7 +2243,7 @@ function printDocCfg(kind, d) {
       ? [['日期', d.date], ['调出仓库', d.fromWhName], ['调入仓库', d.toWhName], ['经手人', d.operator], ['单据状态', d.status === 'void' ? '已作废' : '有效']]
       : [['日期', d.date], [(kind === 'inbound' ? '入库仓库' : '出库仓库'), d.whName], [(kind === 'inbound' ? '供应商' : '客户'), (kind === 'inbound' ? d.supplierName : d.customerName) || '—'],
         ['经手人', d.operator], ['单据状态', d.status === 'void' ? '已作废' : '有效'],
-        ['计税方式', d.tax ? (d.tax.inclusive ? '含税价 · ' : '不含税价 · ') + fmt(num(d.tax.rate)) + '%　预扣 ' + fmt(num(d.tax.whtRate)) + '%' : '未设置（按合计金额）']],
+        ['计税方式', d.tax ? (d.tax.inclusive ? '含税价 · ' + fmt(num(d.tax.rate)) + '%　预扣 ' + fmt(num(d.tax.whtRate)) + '%' : (num(d.tax.rate) > 0 ? '不含税价 · ' + fmt(num(d.tax.rate)) + '%' : '不含税价 · 不计税')) : '未设置（按合计金额）']],
     table: head,
     totals: '<span>合计数量 <b>' + fmt(sumQty(d)) + '</b></span>' + (isT ? '' :
       '<span>不含税金额 <b>¥' + money(docTax(d) ? docTax(d).net : sumAmt(d)) + '</b></span>' +
@@ -3597,6 +3656,14 @@ function runSelfTest() {
     // 单号不重复
     const nos = allDocs().map(d => d.no);
     ok('单号唯一', new Set(nos).size === nos.length);
+
+    // 含税 / 不含税计税
+    const tIn = calcTax(100 * 0.8, { inclusive: true, rate: 16, whtRate: 2 });
+    ok('含税计价 paise', tIn.net === 68.97 && tIn.tax === 11.03 && tIn.gross === 80 && tIn.wht === 1.38 && tIn.payable === 78.62,
+      tIn.net + '|' + tIn.tax + '|' + tIn.gross + '|' + tIn.wht + '|' + tIn.payable);
+    const tEx = calcTax(100 * 0.8, { inclusive: false, rate: 0, whtRate: 0 });
+    ok('不含税不计税', tEx.net === 80 && tEx.tax === 0 && tEx.gross === 80 && tEx.wht === 0 && tEx.payable === 80,
+      tEx.net + '|' + tEx.tax + '|' + tEx.gross);
 
     // 持久化往返（防止存的是整个 DB 而读的是 root）
     const usersBefore = Object.keys(DB.root.users).length;
