@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智仓 WMS · 团队仓库管理系统</title>
+<title>特牛 · 仓库管理系统</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1a33'/%3E%3Cpath d='M18 26l14-8 14 8v16l-14 8-14-8z' fill='none' stroke='%237dd3c0' stroke-width='3.5'/%3E%3Cpath d='M18 26l14 8 14-8M32 34v16' stroke='%237dd3c0' stroke-width='3.5' fill='none'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -85,6 +85,8 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.3px}
 .brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;
   background:linear-gradient(150deg,#7dd3c0,#3b82f6);color:#08111f;font-weight:800}
+.brand-wms{font-weight:600;color:#8ea6c9;font-size:12.5px;letter-spacing:1.6px}
+.side-brand .brand-wms{color:#7f94b4;font-size:11px}
 .auth-left h1{font-size:38px;line-height:1.28;margin:34px 0 14px;letter-spacing:.5px}
 .auth-left .sub{color:#9fb0cd;max-width:430px;font-size:14.5px;line-height:1.8;margin:0}
 .feat{list-style:none;margin:34px 0 0;padding:0;display:grid;gap:12px;max-width:460px}
@@ -251,6 +253,18 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .filters{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .filters .field{min-width:132px}
 .filters .grow{flex:1;min-width:160px}
+.qranges{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.qranges .btn.on{background:var(--pri-weak);border-color:#b9caff;color:var(--pri2);font-weight:600}
+/* 表格统一居中：首列（名称/单号类）左对齐，其余全部居中 */
+.tbl th,.tbl td{text-align:center}
+.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl .num{text-align:center!important}
+.doc-view table th,.doc-view table td{text-align:center}
+.doc-view table td:first-child{text-align:right}
+/* 网格卡片不要被表格撑宽，让表格在自己容器里横向滚动 */
+.card{min-width:0}
+.dash-grid>*,.dash-grid2>*{min-width:0}
+.tbl-wrap{max-width:100%}
 .sum-chips{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 0}
 .sum-chip{display:flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:9px;background:#f7f9fd;border:1px solid var(--line2);font-size:12px;color:var(--muted)}
 .sum-chip b{font-size:15px;color:var(--ink);font-family:var(--mono)}
@@ -359,6 +373,79 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   .doc-view .meta{grid-template-columns:1fr 1fr}
   .dash-grid,.dash-grid2{grid-template-columns:1fr!important}
 }
+
+/* ---------- 手机 / 平板竖屏 ---------- */
+.mnav{display:none}
+@media (max-width:760px){
+  body{font-size:15px}
+  .app{padding-bottom:64px}
+  .topbar{height:52px;padding:0 12px;gap:8px}
+  .crumb{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .crumb span:first-child{display:none}
+  #viewRoot{padding:12px 12px 18px}
+  .btn{height:38px;padding:0 13px}
+  .btn.sm{height:32px;padding:0 10px;font-size:12.5px}
+  .icon-btn{width:38px;height:38px}
+  .inp,select.inp,textarea.inp{height:42px;font-size:15px}
+  textarea.inp{min-height:88px}
+  .page-head{flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .page-head h1{font-size:19px}
+  .page-head p{font-size:12.5px}
+  .page-head .sp{width:100%;flex-wrap:wrap;gap:8px}
+  .page-head .sp .btn{flex:1;justify-content:center}
+  .card{border-radius:12px}
+  .card-hd{padding:12px 14px;flex-wrap:wrap;gap:8px}
+  .card-hd h3{font-size:14px}
+  .card-bd{padding:14px}
+  .card-bd.tight{padding:0}
+  .kpis{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .kpi{padding:14px}
+  .kpi .vl{font-size:22px}
+  .filters{grid-template-columns:1fr 1fr;gap:10px}
+  .filters .field.grow{grid-column:span 2}
+  .filters .btn{width:100%;justify-content:center}
+  .form-2{grid-template-columns:1fr}
+  .sum-chips{gap:6px}
+  .sum-chip{font-size:12px}
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:0 0 12px 12px}
+  .tbl{min-width:640px}
+  .tbl th,.tbl td{padding:10px 8px}
+  .tbl th{position:sticky;top:0;z-index:1;background:#f7f9fd}
+  .lines-tbl{min-width:720px}
+  .modal{width:100%!important;max-width:none!important;max-height:92vh;border-radius:16px 16px 0 0;margin-top:auto}
+  .mask{align-items:flex-end;padding:0}
+  .mask{padding:0}
+  .modal-hd{padding:14px 16px}
+  .modal-bd{padding:16px;max-height:66vh}
+  .modal-ft{padding:12px 16px;flex-wrap:wrap;gap:8px}
+  .modal-ft .btn{flex:1;justify-content:center}
+  .drawer{width:100%;max-width:none}
+  .doc-view .meta{grid-template-columns:1fr}
+  .doc-view{overflow-x:auto}
+  .doc-view table{min-width:520px}
+  .wh-slots{grid-template-columns:1fr!important}
+  .chart{height:170px}
+  .subtabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+  .subtabs .st{white-space:nowrap}
+  /* 底部主导航 */
+  .mnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px -14px rgba(16,24,40,.4)}
+  .mnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;
+    height:50px;border-radius:11px;color:#7d8ca3;font-size:11px;font-weight:600;transition:.15s}
+  .mnav button svg{width:19px;height:19px}
+  .mnav button.on{color:var(--pri);background:var(--pri-weak)}
+  .mnav button .badge{position:absolute;transform:translate(16px,-12px);min-width:16px;height:16px;border-radius:8px;
+    background:var(--dan);color:#fff;font-size:10px;line-height:16px;font-weight:700;padding:0 4px}
+  #toastRoot{bottom:74px!important}
+}
+@media (max-width:420px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi .lb{font-size:12px}
+  .kpi .vl{font-size:20px}
+  .filters{grid-template-columns:1fr}
+  .filters .field.grow{grid-column:span 1}
+}
 </style>
 </head>
 <body>
@@ -366,7 +453,7 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 <!-- ================= 登录 / 注册 / 加入团队 ================= -->
 <div id="authView" class="auth hidden">
   <div class="auth-left">
-    <div class="brand"><span class="logo">仓</span> 智仓 WMS</div>
+    <div class="brand"><span class="logo">特</span> 特牛 <span class="brand-wms">WMS</span></div>
     <h1>让仓库账目<br>像聊天一样简单</h1>
     <p class="sub">入库、出库、调库、四张报表，一个网页全搞定。团队共用一套库存数据，AI 帮你开单、查库存、做补货预警。</p>
     <ul class="feat">
@@ -426,9 +513,9 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 <!-- ================= 主应用 ================= -->
 <div id="appView" class="app hidden">
   <aside class="side" id="side">
-    <div class="side-brand"><span class="logo">仓</span> 智仓 WMS</div>
+    <div class="side-brand"><span class="logo">特</span> 特牛 <span class="brand-wms">WMS</span></div>
     <button class="team-switch" id="teamSwitchBtn" type="button">
-      <span class="av" id="teamAv">仓</span>
+      <span class="av" id="teamAv">特</span>
       <span style="min-width:0;flex:1">
         <span class="nm" id="teamName">—</span>
         <span class="rl" id="teamRole">—</span>
@@ -471,6 +558,15 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   </div>
 </div>
 
+<!-- ================= 手机底部导航 ================= -->
+<nav class="mnav" id="mnav" aria-label="手机导航">
+  <button data-mnav="dash"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/></svg>工作台</button>
+  <button data-mnav="inbound"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0l3-3m-3 3L5 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>入库</button>
+  <button data-mnav="outbound"><svg viewBox="0 0 16 16" fill="none"><path d="M8 13V5m0 0l3 3M8 5L5 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>出库</button>
+  <button data-mnav="stockReport"><svg viewBox="0 0 16 16" fill="none"><path d="M2 5.5L8 2l6 3.5v5L8 14l-6-3.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M2 5.5L8 9l6-3.5M8 9v5" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>库存</button>
+  <button data-mnav="ai"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2.2l1.5 3.4 3.4 1.4-3.4 1.4L8 11.8 6.5 8.4 3.1 7l3.4-1.4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M12.6 11.4l.6 1.3 1.3.6-1.3.6-.6 1.3-.6-1.3-1.3-.6 1.3-.6z" fill="currentColor"/></svg>AI 识图</button>
+</nav>
+
 <!-- ================= AI 抽屉 ================= -->
 <div class="drawer" id="drawer">
   <div class="drawer-hd">
@@ -501,7 +597,7 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 
 <script>
 /* ============================================================
-   智仓 WMS v2 · 单文件仓库管理（团队协作版）
+   特牛 WMS v2.1 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -977,12 +1073,12 @@ function logStockAdjust(itemId, whId, targetQty, remark) {
 function filterOf(view) {
   const f = S.filters[view];
   if (f) return f;
-  S.filters[view] = { from: monthStart(), to: today(), wh: '', kw: '', op: '' };
+  S.filters[view] = { from: monthStart(), to: today(), wh: '', kw: '', op: '', status: '', cat: '', party: '', sort: 'date-d' };
   return S.filters[view];
 }
 function reportDocs(kind, f) {
   const kw = (f.kw || '').trim().toLowerCase();
-  return docList(kind).filter(d => {
+  let list = docList(kind).filter(d => {
     if (f.from && d.date < f.from) return false;
     if (f.to && d.date > f.to) return false;
     if (f.wh) {
@@ -990,6 +1086,8 @@ function reportDocs(kind, f) {
       if (!hit) return false;
     }
     if (f.op && d.operator !== f.op) return false;
+    if (f.status === 'ok' && d.status === 'void') return false;
+    if (f.status === 'void' && d.status !== 'void') return false;
     if (kw) {
       const hay = [d.no, d.whName, d.supplierName, d.customerName, d.fromWhName, d.toWhName, d.operator, d.remark, d.status === 'void' ? '已作废' : '有效']
         .concat((d.lines || []).map(l => l.name + ' ' + l.code + ' ' + l.spec))
@@ -998,6 +1096,21 @@ function reportDocs(kind, f) {
     }
     return true;
   });
+  if (f.cat) {
+    list = list.filter(d => (d.lines || []).some(l => {
+      const it = itemById(l.itemId);
+      return (it && it.category === f.cat) || l.category === f.cat;
+    }));
+  }
+  if (f.party && kind !== 'transfer') {
+    list = list.filter(d => (kind === 'inbound' ? d.supplierId === f.party : d.customerId === f.party));
+  }
+  const by = f.sort || 'date-d';
+  if (by === 'date-a') list.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.no).localeCompare(String(b.no)));
+  else if (by === 'amt-d') list.sort((a, b) => sumAmt(b) - sumAmt(a));
+  else if (by === 'qty-d') list.sort((a, b) => sumQty(b) - sumQty(a));
+  else list.sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.no).localeCompare(String(a.no)));
+  return list;
 }
 function kpis() {
   const sm = stockMap();
@@ -1184,6 +1297,10 @@ function route(view, silent) {
     if (location.hash !== '#/' + view) history.replaceState(null, '', '#/' + view);
   } catch (e) { location.hash = '#/' + view; }
   $$('#nav .nav-item').forEach(el => el.classList.toggle('on', el.dataset.view === view));
+  $$('#mnav button').forEach(el => {
+    const v = el.dataset.mnav;
+    el.classList.toggle('on', v !== 'ai' && v === view);
+  });
   renderCrumb();
   render();
   window.scrollTo(0, 0);
@@ -1458,6 +1575,16 @@ function viewReport(kind) {
   const amt = valid.reduce((a, d) => a + sumAmt(d), 0);
   const whOpts = '<option value="">全部仓库</option>' + data().warehouses.map(w => '<option value="' + w.id + '"' + (f.wh === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
   const ops = Array.from(new Set(docList(kind).map(d => d.operator).filter(Boolean)));
+  const parties = kind === 'inbound' ? data().suppliers : (kind === 'outbound' ? data().customers : []);
+  const partyLabel = kind === 'inbound' ? '供应商' : '客户';
+  const catOpts = '<option value="">全部分类</option>' + catList().map(c => '<option value="' + esc(c) + '"' + (f.cat === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+  const sorts = [['date-d', '日期 ↓ 最新'], ['date-a', '日期 ↑ 最早'], ['amt-d', '金额 ↓ 最大'], ['qty-d', '数量 ↓ 最多']];
+  const d7 = new Date(); d7.setDate(d7.getDate() - 6);
+  const from7 = d7.getFullYear() + '-' + pad(d7.getMonth() + 1) + '-' + pad(d7.getDate());
+  const rangeKey = (!f.from && !f.to) ? 'all'
+    : (f.from === today() && f.to === today()) ? 'today'
+      : (f.from === from7 && f.to === today()) ? '7'
+        : (f.from === monthStart() && f.to === today()) ? 'month' : '';
   const rows = docs.map(d => '<tr>' +
     '<td class="mono" style="font-size:12px">' + esc(d.no) + '</td>' +
     '<td class="nowrap">' + esc(d.date) + '</td>' +
@@ -1469,13 +1596,22 @@ function viewReport(kind) {
     '<td>' + (d.status === 'void' ? '<span class="chip dan">已作废</span>' : '<span class="chip ok">有效</span>') + '</td>' +
     '<td><div class="acts"><button class="btn sm" data-doc="' + d.id + '">查看</button>' +
     (can('doc.void') && d.status !== 'void' ? '<button class="btn sm dan" data-void="' + d.id + '">作废</button>' : '') + '</div></td></tr>').join('');
-  return '<div class="page-head"><div><h1>' + meta.label.replace('单', '报表') + '</h1><p>按日期、仓库、关键词筛选，可导出 CSV 或打印</p></div>' +
+  return '<div class="page-head"><div><h1>' + meta.label.replace('单', '报表') + '</h1><p>日期区间、仓库、分类、状态、经手人、金额排序皆可筛选，支持导出 CSV 与打印</p></div>' +
     '<div class="sp"><button class="btn" id="expCsv">导出 CSV</button><button class="btn" id="printRpt">打印</button><button class="btn pri" data-goto="' + meta.view + '">+ 新建' + meta.label + '</button></div></div>' +
-    '<div class="card"><div class="card-bd"><div class="filters">' +
+    '<div class="card"><div class="card-bd">' +
+    '<div class="qranges">' + [['today', '今天'], ['7', '近 7 天'], ['month', '本月'], ['all', '全部']].map(([k, lb]) =>
+      '<button class="btn sm' + (rangeKey === k ? ' on' : '') + '" data-range="' + k + '">' + lb + '</button>').join('') + '</div>' +
+    '<div class="filters">' +
     '<div class="field"><label>开始日期</label><input class="inp" type="date" id="fFrom" value="' + esc(f.from) + '"></div>' +
     '<div class="field"><label>结束日期</label><input class="inp" type="date" id="fTo" value="' + esc(f.to) + '"></div>' +
     '<div class="field"><label>仓库</label><select class="inp" id="fWh">' + whOpts + '</select></div>' +
+    '<div class="field"><label>物料分类</label><select class="inp" id="fCat">' + catOpts + '</select></div>' +
+    '<div class="field"><label>状态</label><select class="inp" id="fStatus">' +
+    '<option value="">全部状态</option><option value="ok"' + (f.status === 'ok' ? ' selected' : '') + '>有效</option><option value="void"' + (f.status === 'void' ? ' selected' : '') + '>已作废</option></select></div>' +
+    (isT ? '' : '<div class="field"><label>' + partyLabel + '</label><select class="inp" id="fParty"><option value="">全部' + partyLabel + '</option>' +
+      parties.map(p => '<option value="' + p.id + '"' + (f.party === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select></div>') +
     '<div class="field"><label>经手人</label><select class="inp" id="fOp"><option value="">全部</option>' + ops.map(o => '<option value="' + esc(o) + '"' + (f.op === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label>排序</label><select class="inp" id="fSort">' + sorts.map(([k, lb]) => '<option value="' + k + '"' + (f.sort === k ? ' selected' : '') + '>' + lb + '</option>').join('') + '</select></div>' +
     '<div class="field grow"><label>关键词</label><input class="inp" id="fKw" placeholder="单号 / 物料 / 往来单位 / 备注" value="' + esc(f.kw) + '"></div>' +
     '<button class="btn" id="fReset">重置</button></div>' +
     '<div class="sum-chips"><span class="sum-chip">单据 <b>' + docs.length + '</b> 张</span><span class="sum-chip">有效数量 <b>' + fmt(qty) + '</b></span>' +
@@ -1491,12 +1627,26 @@ function mountReport(kind) {
   const meta = KIND_META[kind], f = filterOf(meta.report);
   const bind = () => {
     f.from = $('#fFrom').value; f.to = $('#fTo').value; f.wh = $('#fWh').value; f.op = $('#fOp').value; f.kw = $('#fKw').value;
+    f.status = $('#fStatus').value; f.cat = $('#fCat').value; f.sort = $('#fSort').value;
+    const p = $('#fParty'); f.party = p ? p.value : '';
     render();
   };
-  ['fFrom', 'fTo', 'fWh', 'fOp'].forEach(id => $('#' + id).addEventListener('change', bind));
+  ['fFrom', 'fTo', 'fWh', 'fOp', 'fStatus', 'fCat', 'fSort'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('change', bind); });
+  const party = $('#fParty'); if (party) party.addEventListener('change', bind);
   let timer = null;
   $('#fKw').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(bind, 260); });
-  $('#fReset').addEventListener('click', () => { S.filters[meta.report] = { from: monthStart(), to: today(), wh: '', kw: '', op: '' }; render(); });
+  $$('[data-range]').forEach(b => b.addEventListener('click', () => {
+    const r = b.dataset.range, d = new Date();
+    if (r === 'today') { f.from = today(); f.to = today(); }
+    else if (r === '7') { const s = new Date(); s.setDate(s.getDate() - 6); f.from = s.getFullYear() + '-' + pad(s.getMonth() + 1) + '-' + pad(s.getDate()); f.to = today(); }
+    else if (r === 'month') { f.from = monthStart(); f.to = today(); }
+    else { f.from = ''; f.to = ''; }
+    render();
+  }));
+  $('#fReset').addEventListener('click', () => {
+    S.filters[meta.report] = { from: monthStart(), to: today(), wh: '', kw: '', op: '', status: '', cat: '', party: '', sort: 'date-d' };
+    render();
+  });
   $('#expCsv').addEventListener('click', () => exportDocCsv(kind));
   $('#printRpt').addEventListener('click', () => window.print());
   $$('[data-doc]').forEach(b => b.addEventListener('click', () => showDocModal(kind, b.dataset.doc)));
@@ -1543,8 +1693,14 @@ function viewStock() {
     if (f.wh) { const only = cells.find(c => c.w.id === f.wh); rows.push({ it, cells, total: only ? only.q : 0 }); return; }
     rows.push({ it, cells, total });
   });
-  if (f.warn === '1') rows = rows.filter(r => num(r.it.safeStock) > 0 && r.total < num(r.it.safeStock));
-  rows.sort((a, b) => (a.it.name || '').localeCompare(b.it.name || '', 'zh'));
+  if (f.warn === '1' || f.st === 'warn') rows = rows.filter(r => num(r.it.safeStock) > 0 && r.total < num(r.it.safeStock));
+  if (f.st === 'zero') rows = rows.filter(r => Math.abs(r.total) < 1e-9);
+  if (f.st === 'have') rows = rows.filter(r => Math.abs(r.total) >= 1e-9);
+  if (f.cat) rows = rows.filter(r => (r.it.category || '') === f.cat);
+  if (f.sort === 'amt-d') rows.sort((a, b) => b.total * num(b.it.price) - a.total * num(a.it.price));
+  else if (f.sort === 'qty-d') rows.sort((a, b) => b.total - a.total);
+  else if (f.sort === 'price-d') rows.sort((a, b) => num(b.it.price) - num(a.it.price));
+  else rows.sort((a, b) => (a.it.name || '').localeCompare(b.it.name || '', 'zh'));
   let totQty = 0, totVal = 0;
   rows.forEach(r => { totQty += r.total; totVal += r.total * num(r.it.price); });
   const whCols = (f.wh ? whs.filter(w => w.id === f.wh) : whs);
@@ -1561,8 +1717,14 @@ function viewStock() {
     '<div class="sp"><button class="btn" id="expStock">导出 CSV</button><button class="btn" id="printStock">打印</button><button class="btn pri" data-goto="stockReport" id="refreshStock">刷新</button></div></div>' +
     '<div class="card"><div class="card-bd"><div class="filters">' +
     '<div class="field"><label>仓库</label><select class="inp" id="sWh"><option value="">全部仓库</option>' + whs.map(w => '<option value="' + w.id + '"' + (f.wh === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label>物料分类</label><select class="inp" id="sCat"><option value="">全部分类</option>' + catList().map(c => '<option value="' + esc(c) + '"' + (f.cat === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label>库存状态</label><select class="inp" id="sSt">' +
+    [['', '全部'], ['warn', '低于安全库存'], ['zero', '零库存'], ['have', '有库存']].map(([k, lb]) =>
+      '<option value="' + k + '"' + ((f.st || (f.warn === '1' ? 'warn' : '')) === k ? ' selected' : '') + '>' + lb + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label>排序</label><select class="inp" id="sSort">' +
+    [['name', '按名称'], ['amt-d', '按金额 ↓'], ['qty-d', '按数量 ↓'], ['price-d', '按单价 ↓']].map(([k, lb]) =>
+      '<option value="' + k + '"' + ((f.sort || 'name') === k ? ' selected' : '') + '>' + lb + '</option>').join('') + '</select></div>' +
     '<div class="field grow"><label>关键词</label><input class="inp" id="sKw" placeholder="物料名称 / 编码 / 规格" value="' + esc(f.kw) + '"></div>' +
-    '<label style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);padding-bottom:9px"><input type="checkbox" id="sWarn"' + (f.warn === '1' ? ' checked' : '') + '> 只看预警</label>' +
     '<button class="btn" id="sReset">重置</button></div>' +
     '<div class="sum-chips"><span class="sum-chip">物料 <b>' + rows.length + '</b> 种</span><span class="sum-chip">结存数量 <b>' + fmt(totQty) + '</b></span>' +
     '<span class="sum-chip">库存金额 <b>¥' + money(totVal) + '</b></span><span class="sum-chip">预警 <b>' + lowStockList().length + '</b> 种</span></div></div></div>' +
@@ -1575,10 +1737,12 @@ function viewStock() {
 function mountStock() {
   const f = filterOf('stock');
   $('#sWh').addEventListener('change', e => { f.wh = e.target.value; render(); });
+  const cat = $('#sCat'); if (cat) cat.addEventListener('change', e => { f.cat = e.target.value; render(); });
+  const st = $('#sSt'); if (st) st.addEventListener('change', e => { f.st = e.target.value; f.warn = ''; render(); });
+  const so = $('#sSort'); if (so) so.addEventListener('change', e => { f.sort = e.target.value; render(); });
   let tm = null;
   $('#sKw').addEventListener('input', e => { clearTimeout(tm); tm = setTimeout(() => { f.kw = e.target.value; render(); }, 260); });
-  $('#sWarn').addEventListener('change', e => { f.warn = e.target.checked ? '1' : ''; render(); });
-  $('#sReset').addEventListener('click', () => { S.filters.stock = { from: monthStart(), to: today(), wh: '', kw: '', op: '' }; render(); });
+  $('#sReset').addEventListener('click', () => { S.filters.stock = { from: monthStart(), to: today(), wh: '', kw: '', op: '', cat: '', st: '', sort: 'name' }; render(); });
   $('#refreshStock').addEventListener('click', () => render());
   $('#printStock').addEventListener('click', () => window.print());
   $('#expStock').addEventListener('click', () => {
@@ -1970,7 +2134,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.0 · 单文件版</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.1 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -1979,8 +2143,14 @@ function viewSettings() {
     '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" id="stSaveTeam">保存名称</button><button class="btn" id="stLogout">退出登录</button></div>' +
     '</div></div>' +
     '<div class="card"><div class="card-hd"><h3>AI 助手</h3><span class="sp"><span class="chip ' + (ai.key ? 'ok' : 'mute') + '">' + (ai.key ? '已接大模型' : '规则引擎') + '</span></span></div><div class="card-bd">' +
-    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">不填也能用：内置规则引擎可识别开单、查库存、预警、补货等指令。填入 OpenAI 兼容接口后，复杂问法交给大模型兜底；<b>AI 抽屉里的「图片识别」也依赖这里配置的视觉模型</b>（如 gpt-4o-mini、qwen-vl-max、glm-4v）。</p>' +
-    '<div class="field"><label>接口地址</label><input class="inp" id="aiUrl" placeholder="https://api.openai.com/v1/chat/completions" value="' + esc(ai.url || '') + '"></div>' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">不填也能用：内置规则引擎可识别开单、查库存、预警、补货等指令。填入 OpenAI 兼容接口后，复杂问法交给大模型兜底；<b>AI 抽屉里的「相机识图」用的就是这里的视觉模型</b>——选 ChatGPT 填上 Key 即可用 gpt-4o-mini 识别单据照片。</p>' +
+    '<div class="field"><label>识图服务商（一键填默认值）</label><select class="inp" id="aiPreset">' +
+    [['', '请选择（或手动填写下方地址）'],
+    ['openai', 'ChatGPT · OpenAI（gpt-4o-mini）'],
+    ['qwen', '通义千问 · 阿里云（qwen-vl-max）'],
+    ['glm', '智谱 GLM-4V（glm-4v）']].map(([k, lb]) =>
+      '<option value="' + k + '">' + lb + '</option>').join('') + '</select></div>' +
+    '<div class="field" style="margin-top:10px"><label>接口地址</label><input class="inp" id="aiUrl" placeholder="https://api.openai.com/v1/chat/completions" value="' + esc(ai.url || '') + '"></div>' +
     '<div class="form-2" style="margin-top:10px"><div class="field"><label>模型</label><input class="inp" id="aiModel" placeholder="gpt-4o-mini" value="' + esc(ai.model || '') + '"></div>' +
     '<div class="field"><label>API Key</label><input class="inp" type="password" id="aiKey" placeholder="sk-..." value="' + esc(ai.key || '') + '"></div></div>' +
     '<div class="note warn" style="margin-top:12px">Key 保存在本机浏览器，仅建议在可信电脑上使用；共享电脑请勿填写。</div>' +
@@ -2003,7 +2173,8 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '智仓 WMS v2.0 · 单文件网页版仓库管理，参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.1 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/zhichang-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
 }
@@ -2017,9 +2188,22 @@ function mountSettings() {
   $('#stLogout').addEventListener('click', () => confirmBox('退出登录', '退出后数据仍保留在本机，用同一账号可再次登录。', () => logout(), '退出'));
   $('#stSaveAI').addEventListener('click', () => {
     const cfg = { url: $('#aiUrl').value.trim(), model: $('#aiModel').value.trim(), key: $('#aiKey').value.trim() };
+    if (!cfg.model) cfg.model = 'gpt-4o-mini';
     Store.writeJSON(K_AI, cfg);
     $('#aiModeChip').textContent = cfg.key ? '大模型增强' : '规则引擎';
     notify('AI 配置已保存', 'ok');
+  });
+  const preset = $('#aiPreset');
+  if (preset) preset.addEventListener('change', () => {
+    const M = {
+      openai: ['https://api.openai.com/v1/chat/completions', 'gpt-4o-mini'],
+      qwen: ['https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', 'qwen-vl-max'],
+      glm: ['https://open.bigmodel.cn/api/paas/v4/chat/completions', 'glm-4v']
+    }[preset.value];
+    if (!M) return;
+    $('#aiUrl').value = M[0];
+    $('#aiModel').value = M[1];
+    notify('已填入 ' + M[1] + ' 默认地址，只需补 API Key', 'ok');
   });
   $('#stClearAI').addEventListener('click', () => { Store.del(K_AI); notify('已清除 AI 配置', 'ok'); render(); });
   $('#clSave').addEventListener('click', () => {
@@ -2050,7 +2234,7 @@ function exportBackup() {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = '智仓WMS备份_' + today() + '.json';
+  a.download = '特牛WMS备份_' + today() + '.json';
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
   notify('备份已导出', 'ok');
@@ -2587,6 +2771,12 @@ function bindShell() {
     });
   }
   $('#menuBtn').addEventListener('click', () => $('#side').classList.toggle('open'));
+  $('#mnav').addEventListener('click', e => {
+    const b = e.target.closest('[data-mnav]'); if (!b) return;
+    const v = b.dataset.mnav;
+    if (v === 'ai') { openDrawer(); return; }
+    route(v);
+  });
   $('#aiForm').addEventListener('submit', e => { e.preventDefault(); aiAsk($('#aiText').value); });
   $('#globalSearch').addEventListener('keydown', e => {
     if (e.key === 'Enter') {
@@ -2752,7 +2942,7 @@ function runSelfTest() {
     DB.root = realRoot; DB.sess = realSess;
   }
   const fail = out.filter(x => x.startsWith('FAIL')).length;
-  const text = '智仓 WMS 自检 ' + (out.length - fail) + '/' + out.length + ' 通过\n\n' + out.join('\n');
+  const text = '特牛 WMS 自检 ' + (out.length - fail) + '/' + out.length + ' 通过\n\n' + out.join('\n');
   const pre = document.getElementById('testOut');
   if (pre) { pre.style.display = 'block'; pre.textContent = text; }
   document.title = fail ? ('FAIL ' + fail + ' / ' + out.length) : ('PASS ' + out.length);
