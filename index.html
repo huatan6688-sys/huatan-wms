@@ -222,11 +222,25 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .form-grid .span2{grid-column:span 2}
 .form-grid .span3{grid-column:span 3}
 .form-grid .span4{grid-column:span 4}
-.lines-tbl{width:100%;border-collapse:collapse;font-size:13px}
-.lines-tbl th{background:#f7f9fd;color:var(--muted);font-size:11.5px;font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
-.lines-tbl td{padding:7px 8px;border-bottom:1px solid var(--line2)}
-.lines-tbl .inp{height:34px;font-size:13px}
-.lines-tbl .amt{font-family:var(--mono);font-size:12.5px;color:var(--ink2);padding-right:10px}
+.lines-tbl{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.lines-tbl th{background:#f7f9fd;color:var(--muted);font-size:11.5px;font-weight:600;text-align:center;padding:9px 8px;border-bottom:1px solid var(--line)}
+.lines-tbl td{padding:7px 6px;border-bottom:1px solid var(--line2);text-align:center;vertical-align:middle}
+.lines-tbl .inp{height:34px;font-size:13px;text-align:center;text-align-last:center}
+.lines-tbl .inp option{text-align:left}
+.lines-tbl .amt{font-family:var(--mono);font-size:12.5px;color:var(--ink2);padding-right:0;text-align:center}
+.lines-tbl .right{text-align:center}
+.form-grid.center .field{text-align:center}
+.form-grid.center .field .inp{text-align:center;text-align-last:center}
+/* 工作台仓库速览 */
+.wh-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.wh-slot{border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:linear-gradient(180deg,#fbfcff,#fff)}
+.wh-slot .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wh-slot .hd select{height:30px;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:0 6px;background:#fff;flex:1;min-width:0;text-align:center;text-align-last:center}
+.wh-slot .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);padding:3px 0}
+.wh-slot .row b{color:var(--ink);font-family:var(--mono);font-size:13px}
+.wh-slot .go{margin-top:8px;width:100%;height:30px;border-radius:8px;border:1px solid var(--line);font-size:12.5px;color:var(--pri2);background:#f7faff}
+.wh-slot .go:hover{background:#eef3ff}
+@media (max-width:1100px){.wh-slots{grid-template-columns:1fr}}
 .line-del{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:#98a6bb}
 .line-del:hover{background:var(--dan-weak);color:var(--dan)}
 .doc-total{display:flex;justify-content:flex-end;gap:26px;padding:13px 8px 2px;font-size:13px;color:var(--muted)}
@@ -462,6 +476,10 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   <div class="drawer-hd">
     <span class="ttl"><span class="spark">AI</span> 仓库助手</span>
     <span class="chip mute" id="aiModeChip" style="margin-left:2px">规则引擎</span>
+    <button class="icon-btn" id="aiImgBtn" type="button" title="上传单据照片，自动识别入库" aria-label="图片识别">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1.7" y="3.6" width="12.6" height="9" rx="2" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8.1" r="2.3" stroke="currentColor" stroke-width="1.4"/><path d="M5.6 3.6l.8-1.3h3.2l.8 1.3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    </button>
+    <input type="file" id="aiImgInput" accept="image/*" style="display:none">
     <button class="icon-btn" id="drawerClose" type="button" style="margin-left:auto" aria-label="关闭">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     </button>
@@ -610,13 +628,14 @@ const PERMS = {
 
 /* ---------- 数据初始化 ---------- */
 function emptyTeamData() {
-  return { items: [], warehouses: [], suppliers: [], customers: [], inbound: [], outbound: [], transfers: [], logs: [] };
+  return { items: [], warehouses: [], suppliers: [], customers: [], categories: [], inbound: [], outbound: [], transfers: [], logs: [] };
 }
 function seedData() {
   const ts = Date.now();
   const wh = (id, name, code, location) => ({ id, name, code, location, createdAt: ts });
   const it = (id, name, code, spec, unit, price, safeStock, category) => ({ id, name, code, spec, unit, price, safeStock, category, createdAt: ts });
   return {
+    categories: ['紧固件', '电气', '管材', '建材', '焊接', '五金', '设备', '劳保'],
     warehouses: [wh('w_main', '主仓（内罗毕）', 'WH01', 'Nairobi Industrial Area'), wh('w_athi', 'Athi River 仓', 'WH02', 'Athi River')],
     items: [
       it('i_bolt', 'M8 六角螺栓', 'BOLT-M8', 'M8×40 镀锌', '个', 0.8, 500, '紧固件'),
@@ -795,6 +814,31 @@ function totalOf(itemId) {
   return data().warehouses.reduce((a, w) => a + (m.get(itemId + '@' + w.id) || 0), 0);
 }
 function itemById(id) { return data().items.find(x => x.id === id); }
+/* 物料分类（母）/ 物料名称（子） */
+function catList() {
+  const d = data(), out = [];
+  const push = c => { const v = String(c == null ? '' : c).trim(); if (v && out.indexOf(v) < 0) out.push(v); };
+  (d.categories || []).forEach(push);
+  d.items.forEach(it => push(it.category));
+  return out;
+}
+function itemsOfCat(cat) { const l = data().items; return cat ? l.filter(it => String(it.category || '') === cat) : l; }
+function addCat(name) {
+  const v = String(name || '').trim();
+  if (!v) return '';
+  const d = data(); d.categories = d.categories || [];
+  if (d.categories.indexOf(v) < 0 && !d.items.some(it => String(it.category || '') === v)) d.categories.push(v);
+  return v;
+}
+function catOptions(sel, ph) {
+  return '<option value="">' + (ph || '全部分类') + '</option>' +
+    catList().map(c => '<option value="' + esc(c) + '"' + (sel === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+}
+function itemOptions(cat, sel) {
+  const list = cat ? itemsOfCat(cat) : data().items;
+  return '<option value="">' + (list.length ? '选择物料' : '该分类下暂无物料') + '</option>' +
+    list.map(it => '<option value="' + it.id + '" data-price="' + num(it.price) + '"' + (sel === it.id ? ' selected' : '') + '>' + esc(it.name + (it.spec ? ' · ' + it.spec : '')) + '</option>').join('');
+}
 function whById(id) { return data().warehouses.find(x => x.id === id); }
 function whName(id) { const w = whById(id); return w ? w.name : '—'; }
 function partnerName(kind, id) {
@@ -1177,6 +1221,27 @@ function viewDash() {
   const lowRows = k.low.slice(0, 5).map(x => '<tr><td><div class="name">' + esc(x.item.name) + '</div><div class="sub">' + esc(x.item.code || '') + '</div></td>' +
     '<td class="num right">' + fmt(x.qty) + '</td><td class="num right muted">' + fmt(x.safe) + '</td>' +
     '<td class="right"><span class="chip warn">缺 ' + fmt(x.gap) + '</span></td></tr>').join('');
+  const whs = data().warehouses;
+  S.whSlots = S.whSlots || [];
+  const whCard = i => {
+    const sel = S.whSlots[i] || (whs[i] && whs[i].id) || (whs[0] && whs[0].id) || '';
+    if (whs.length && !whById(sel)) S.whSlots[i] = whs[0].id;
+    const sm = stockMap();
+    let cnt = 0, qty = 0, val = 0, low = 0;
+    data().items.forEach(it => {
+      const q = sm.get(it.id + '@' + sel) || 0;
+      if (Math.abs(q) > 1e-9) { cnt++; qty += q; val += q * num(it.price); }
+      if (num(it.safeStock) > 0 && q < num(it.safeStock)) low++;
+    });
+    return '<div class="wh-slot"><div class="hd"><select class="inp" data-whslot="' + i + '">' +
+      whs.map(x => '<option value="' + x.id + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="row"><span>物料种类</span><b>' + cnt + '</b></div>' +
+      '<div class="row"><span>结存数量</span><b>' + fmt(qty) + '</b></div>' +
+      '<div class="row"><span>库存金额</span><b>¥' + money(val) + '</b></div>' +
+      '<div class="row"><span>低于安全库存</span><b style="color:' + (low ? 'var(--dan)' : 'var(--ok)') + '">' + low + ' 种</b></div>' +
+      '<button class="go" data-whgo="' + i + '">查看该仓库存 →</button></div>';
+  };
   return '<div class="page-head"><div><h1>' + esc(team().name) + '</h1><p>' + today() + ' · 库存与单据实时汇总</p></div>' +
     '<div class="sp"><button class="btn" data-goto="stockReport">查看库存</button><button class="btn pri" data-goto="inbound">+ 新建入库单</button></div></div>' +
     '<div class="kpis">' +
@@ -1185,6 +1250,8 @@ function viewDash() {
     '<div class="kpi"><div class="lb"><span class="ic">' + ICON.outbound + '</span>今日出库</div><div class="vl">' + fmt(k.todayOut) + '<small>件</small></div><div class="ft">' + k.todayOutDocs + ' 张出库单</div></div>' +
     '<div class="kpi ' + (k.lowCount ? 'dan' : '') + '"><div class="lb"><span class="ic">' + ICON.log + '</span>库存预警</div><div class="vl">' + k.lowCount + '<small>种</small></div><div class="ft">' + (k.lowCount ? '低于安全库存，需补货' : '库存健康') + '</div></div>' +
     '</div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>仓库库存速览</h3><span class="sp"><span class="muted" style="font-size:12px">每个卡片可单独切换仓库' + (whs.length < 3 ? '（仓不足 3 个时可重复选同一仓）' : '') + '</span><a href="#/stockReport" class="btn sm">全部库存</a></span></div>' +
+    '<div class="card-bd"><div class="wh-slots">' + [0, 1, 2].map(whCard).join('') + '</div></div></div>' +
     '<div style="display:grid;grid-template-columns:1.6fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>近 7 天出入库</h3><span class="sp legend"><span><i style="background:#2f5bea"></i>入库</span><span><i style="background:#f4764a"></i>出库</span></span></div>' +
     '<div class="card-bd"><div class="chart">' + chart + '</div></div></div>' +
@@ -1205,19 +1272,30 @@ function viewDash() {
 function mountDash() {
   $$('[data-goto]').forEach(b => b.addEventListener('click', () => route(b.dataset.goto)));
   const ask = $('#dashAskAI'); if (ask) ask.addEventListener('click', () => openDrawer('库存有什么风险？'));
+  $$('[data-whslot]').forEach(sel => sel.addEventListener('change', e => {
+    S.whSlots = S.whSlots || [];
+    S.whSlots[Number(sel.dataset.whslot)] = e.target.value;
+    render();
+  }));
+  $$('[data-whgo]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.whgo);
+    const wh = (S.whSlots && S.whSlots[i]) || '';
+    S.filters.stock = Object.assign({ from: monthStart(), to: today(), kw: '', op: '' }, filterOf('stock'), { wh });
+    route('stockReport');
+  }));
 }
 
 /* ---------- 单据页 ---------- */
 function lineRow(kind) {
   const withPrice = kind !== 'transfer';
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td style="width:34%"><select class="inp li-item"><option value="">选择物料</option>' +
-    data().items.map(it => '<option value="' + it.id + '" data-price="' + num(it.price) + '">' + esc(it.name + (it.spec ? ' · ' + it.spec : '')) + '</option>').join('') + '</select></td>' +
-    '<td class="right" style="width:96px"><span class="li-avail muted num">—</span></td>' +
-    '<td style="width:110px"><input class="inp li-qty" type="number" min="0" step="any" placeholder="0" inputmode="decimal"></td>' +
-    (withPrice ? '<td style="width:120px"><input class="inp li-price" type="number" min="0" step="any" placeholder="0.00" inputmode="decimal"></td>' : '') +
-    (withPrice ? '<td class="right amt li-amt" style="width:110px">0.00</td>' : '<td class="right amt li-amt" style="width:110px">—</td>') +
-    '<td style="width:44px" class="right"><button type="button" class="line-del" title="删除此行">✕</button></td>';
+  tr.innerHTML = '<td style="width:15%"><select class="inp li-cat" title="物料分类">' + catOptions('', '选择分类') + '</select></td>' +
+    '<td style="width:24%"><select class="inp li-item"><option value="">先选分类</option></select></td>' +
+    '<td style="width:11%"><span class="li-avail muted num">—</span></td>' +
+    '<td style="width:13%"><input class="inp li-qty" type="number" min="0" step="any" placeholder="0" inputmode="decimal"></td>' +
+    (withPrice ? '<td style="width:13%"><input class="inp li-price" type="number" min="0" step="any" placeholder="0.00" inputmode="decimal"></td>' : '') +
+    (withPrice ? '<td class="amt li-amt" style="width:12%">0.00</td>' : '<td class="amt li-amt" style="width:12%">—</td>') +
+    '<td style="width:8%"><button type="button" class="line-del" title="删除此行">✕</button></td>';
   return tr;
 }
 function viewDoc(kind) {
@@ -1234,7 +1312,7 @@ function viewDoc(kind) {
   return '<div class="page-head"><div><h1>新建' + meta.label + '</h1><p>' + (isT ? '同一物料在不同仓库之间转移，总库存不变' : '保存后立即影响库存，可随时查看报表或作废') + '</p></div>' +
     '<div class="sp"><span class="chip pri mono" id="docNoPreview">' + noPreview + '</span></div></div>' +
     (canWrite ? '' : '<div class="note warn" style="margin-bottom:12px">你当前是「' + ROLE_NAME[myRole()] + '」，只能查看数据，无法开单。需要开单请联系管理员调整角色。</div>') +
-    '<div class="card"><div class="card-bd"><div class="form-grid">' +
+    '<div class="card"><div class="card-bd"><div class="form-grid center">' +
     '<div class="field"><label>单据日期</label><input class="inp" type="date" id="docDate" value="' + date + '"></div>' +
     (isT
       ? '<div class="field"><label>调出仓库 <span class="req">*</span></label><select class="inp" id="docFromWh">' + whOpts('') + '</select></div>' +
@@ -1243,11 +1321,11 @@ function viewDoc(kind) {
         '<div class="field"><label>' + (kind === 'inbound' ? '供应商' : '客户') + '</label><select class="inp" id="docPartner">' +
         (kind === 'inbound' ? parOpts(data().suppliers, '不指定供应商') : parOpts(data().customers, '不指定客户')) + '</select></div>') +
     '<div class="field"><label>经手人</label><input class="inp" id="docOperator" value="' + esc(displayName(DB.sess.u)) + '"></div>' +
-    '<div class="field span2"><label>备注</label><input class="inp" id="docRemark" placeholder="选填，例如：订单号 / 车牌 / 用途"></div>' +
+    '<div class="field span4"><label>备注</label><input class="inp" id="docRemark" placeholder="选填，例如：订单号 / 车牌 / 用途"></div>' +
     '</div></div></div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>物料明细</h3><span class="sp"><span class="muted" style="font-size:12px">支持一行一种物料</span><button class="btn sm" type="button" id="addLine">+ 添加一行</button></span></div>' +
-    '<div class="card-bd tight"><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>物料</th><th class="right">可用库存</th><th>数量</th>' +
-    (isT ? '' : '<th>单价</th><th class="right">金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
+    '<div class="card-bd tight"><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>分类</th><th>物料</th><th>可用库存</th><th>数量</th>' +
+    (isT ? '' : '<th>单价</th><th>金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
     '<div class="doc-total"><span>合计数量 <b id="totQty">0</b></span>' + (isT ? '' : '<span>合计金额 <b id="totAmt">0.00</b></span>') + '</div></div>' +
     '<div class="doc-foot"><button class="btn" type="button" id="resetDoc">重置</button><button class="btn pri" type="button" id="saveDoc"' + (canWrite ? '' : ' disabled') + '>保存' + meta.label + '</button></div></div>' +
     '<div id="docResult" style="margin-top:14px"></div>';
@@ -1282,7 +1360,15 @@ function mountDoc(kind) {
   const addRow = () => {
     const tr = lineRow(kind);
     tbody.appendChild(tr);
-    $('.li-item', tr).addEventListener('change', e => {
+    const catSel = $('.li-cat', tr), itemSel = $('.li-item', tr);
+    const firstCat = catList()[0] || '';
+    if (firstCat) { catSel.value = firstCat; itemSel.innerHTML = itemOptions(firstCat, ''); }
+    catSel.addEventListener('change', () => {
+      itemSel.innerHTML = itemOptions(catSel.value, '');
+      const pe = $('.li-price', tr); if (pe) pe.value = '';
+      setAvail(tr); recalc();
+    });
+    itemSel.addEventListener('change', e => {
       const priceEl = $('.li-price', tr);
       if (priceEl) { const p = e.target.selectedOptions[0] && e.target.selectedOptions[0].dataset.price; priceEl.value = p && p !== '0' ? p : ''; }
       setAvail(tr); recalc();
@@ -1550,15 +1636,20 @@ function openCheckModal(itemId) {
 /* ---------- 基础数据 ---------- */
 function viewBase() {
   const tab = S.baseTab, kw = (S.baseKw || '').trim().toLowerCase();
+  const cat = tab === 'items' ? (S.baseCat || '') : '';
+  const sub = tab === 'items' ? (S.baseItemSel || '') : '';
   const tabs = [['items', '物料档案'], ['warehouses', '仓库'], ['suppliers', '供应商'], ['customers', '客户']];
   const tabsHtml = tabs.map(([k, n]) => '<button data-tab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + n + '</button>').join('');
   const addLabel = { items: '新增物料', warehouses: '新增仓库', suppliers: '新增供应商', customers: '新增客户' }[tab];
   let head = '', body = '', colspan = 6;
   if (tab === 'items') {
-    colspan = 8;
-    head = '<tr><th>物料</th><th>编码</th><th>规格</th><th>单位</th><th class="right">单价</th><th class="right">安全库存</th><th class="right">当前库存</th><th></th></tr>';
-    const rows = data().items.filter(it => !kw || (it.name + ' ' + (it.code || '') + ' ' + (it.spec || '') + ' ' + (it.category || '')).toLowerCase().includes(kw));
-    body = rows.map(it => '<tr><td><div class="name">' + esc(it.name) + '</div><div class="sub">' + esc(it.category || '未分类') + '</div></td>' +
+    colspan = 9;
+    head = '<tr><th>分类（母）</th><th>物料名称（子）</th><th>编码</th><th>规格</th><th>单位</th><th class="right">单价</th><th class="right">安全库存</th><th class="right">当前库存</th><th></th></tr>';
+    let rows = data().items.filter(it => !kw || (it.name + ' ' + (it.code || '') + ' ' + (it.spec || '') + ' ' + (it.category || '')).toLowerCase().includes(kw));
+    if (cat) rows = rows.filter(it => String(it.category || '') === cat);
+    if (sub) rows = rows.filter(it => it.id === sub);
+    body = rows.map(it => '<tr><td><span class="chip pri">' + esc(it.category || '未分类') + '</span></td>' +
+      '<td><div class="name">' + esc(it.name) + '</div></td>' +
       '<td class="mono" style="font-size:12px">' + esc(it.code || '—') + '</td><td>' + esc(it.spec || '—') + '</td><td>' + esc(it.unit || '—') + '</td>' +
       '<td class="num right">' + money(it.price) + '</td><td class="num right">' + fmt(it.safeStock) + '</td>' +
       '<td class="num right"><b>' + fmt(totalOf(it.id)) + '</b></td>' +
@@ -1583,16 +1674,30 @@ function viewBase() {
       .map(x => '<tr><td class="name">' + esc(x.name) + '</td><td>' + esc(x.contact || '—') + '</td><td class="mono" style="font-size:12.5px">' + esc(x.phone || '—') + '</td><td class="sub">' + esc(x.note || '—') + '</td>' +
         '<td><div class="acts"><button class="btn sm" data-edit="' + x.id + '">编辑</button>' + (can('base.write') ? '<button class="btn sm dan" data-del="' + x.id + '">删除</button>' : '') + '</div></td></tr>').join('');
   }
-  return '<div class="page-head"><div><h1>基础数据</h1><p>物料、仓库、往来单位是开单的基础，先维护好再记账</p></div>' +
-    '<div class="sp"><button class="btn" id="expBase">导出物料</button><button class="btn pri" id="addBase">+ ' + addLabel + '</button></div></div>' +
+  const subOpts = '<option value="">全部物料</option>' + (cat ? itemsOfCat(cat) : data().items)
+    .map(it => '<option value="' + it.id + '"' + (sub === it.id ? ' selected' : '') + '>' + esc(it.name) + '</option>').join('');
+  return '<div class="page-head"><div><h1>基础数据</h1><p>物料按「分类（母）→ 名称（子）」两级管理，可批量添加</p></div>' +
+    '<div class="sp">' + (tab === 'items' ? '<button class="btn" id="batchBase">批量添加</button>' : '') +
+    '<button class="btn" id="expBase">导出物料</button><button class="btn pri" id="addBase">+ ' + addLabel + '</button></div></div>' +
     '<div class="subtabs">' + tabsHtml + '</div>' +
-    '<div class="card"><div class="card-hd"><h3>' + tabs.filter(t => t[0] === tab)[0][1] + '</h3><span class="sp"><input class="inp sm" id="baseKw" placeholder="搜索…" style="width:200px" value="' + esc(S.baseKw) + '"></span></div>' +
+    '<div class="card"><div class="card-hd"><h3>' + tabs.filter(t => t[0] === tab)[0][1] + '</h3><span class="sp">' +
+    (tab === 'items'
+      ? '<select class="inp sm" id="baseCat" style="width:150px" title="物料分类（母）">' + catOptions(cat, '全部分类') + '</select>' +
+        '<select class="inp sm" id="baseItem" style="width:170px" title="物料名称（子）">' + subOpts + '</select>'
+      : '') +
+    '<input class="inp sm" id="baseKw" placeholder="搜索…" style="width:180px" value="' + esc(S.baseKw) + '"></span></div>' +
     '<div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead>' + head + '</thead><tbody>' +
     (body || '<tr><td colspan="' + colspan + '"><div class="tbl-empty"><div class="big">还没有数据</div><div class="sm">点右上角新增，或到「设置」恢复示例数据</div></div></td></tr>') +
     '</tbody></table></div></div></div>';
 }
 function mountBase() {
-  $$('.subtabs button').forEach(b => b.addEventListener('click', () => { S.baseTab = b.dataset.tab; render(); }));
+  $$('.subtabs button').forEach(b => b.addEventListener('click', () => { S.baseTab = b.dataset.tab; S.baseCat = ''; S.baseItemSel = ''; S.baseKw = ''; render(); }));
+  const cSel = $('#baseCat');
+  if (cSel) cSel.addEventListener('change', e => { S.baseCat = e.target.value; S.baseItemSel = ''; render(); });
+  const iSel = $('#baseItem');
+  if (iSel) iSel.addEventListener('change', e => { S.baseItemSel = e.target.value; render(); });
+  const bt = $('#batchBase');
+  if (bt) bt.addEventListener('click', () => openBatchItems());
   let tm = null;
   const kw = $('#baseKw');
   if (kw) kw.addEventListener('input', e => { clearTimeout(tm); tm = setTimeout(() => { S.baseKw = e.target.value; render(); const el = $('#baseKw'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 300); });
@@ -1637,10 +1742,21 @@ function openBaseModal(tab, id) {
   let fields = '', title = '';
   if (tab === 'items') {
     title = rec ? '编辑物料' : '新增物料';
-    fields = '<div class="field span2"><label>物料名称 <span class="req">*</span></label><input class="inp" id="mName" value="' + v('name') + '" placeholder="例如：M8 六角螺栓"></div>' +
+    const curCat = rec ? String(rec.category || '') : '';
+    const nameOpts = c => {
+      const names = (c ? itemsOfCat(c) : data().items).map(it => it.name);
+      if (rec && rec.name && names.indexOf(rec.name) < 0) names.push(rec.name);
+      return '<option value="">请选择物料名称</option>' +
+        names.map(n => '<option value="' + esc(n) + '"' + (rec && rec.name === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') +
+        '<option value="__new">＋ 新建物料名称…</option>';
+    };
+    fields = '<div class="field"><label>物料分类（母）<span class="req">*</span></label><select class="inp" id="mCat">' +
+        catOptions(curCat, '请先选择分类') + '<option value="__new">＋ 新建分类…</option></select></div>' +
+      '<div class="field"><label>新建分类名称</label><input class="inp" id="mCatNew" placeholder="选择「新建分类」后填写" disabled></div>' +
+      '<div class="field span2"><label>物料名称（子）<span class="req">*</span></label><select class="inp" id="mNameSel">' + nameOpts(curCat) + '</select></div>' +
+      '<div class="field span2"><label>新建名称</label><input class="inp" id="mName" value="' + (rec ? '' : '') + '" placeholder="选「＋ 新建」后填写" disabled></div>' +
       '<div class="field"><label>编码</label><input class="inp" id="mCode" value="' + v('code') + '" placeholder="BOLT-M8"></div>' +
-      '<div class="field"><label>分类</label><input class="inp" id="mCat" value="' + v('category') + '" placeholder="紧固件"></div>' +
-      '<div class="field span2"><label>规格</label><input class="inp" id="mSpec" value="' + v('spec') + '" placeholder="M8×40 镀锌"></div>' +
+      '<div class="field"><label>规格</label><input class="inp" id="mSpec" value="' + v('spec') + '" placeholder="M8×40 镀锌"></div>' +
       '<div class="field"><label>单位</label><select class="inp" id="mUnit">' + UNITS.map(u => '<option' + (rec && rec.unit === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>' +
       '<div class="field"><label>参考单价</label><input class="inp" id="mPrice" type="number" step="any" value="' + v('price', '0') + '"></div>' +
       '<div class="field"><label>安全库存</label><input class="inp" id="mSafe" type="number" step="any" value="' + v('safeStock', '0') + '" placeholder="低于该值预警"></div>';
@@ -1660,13 +1776,37 @@ function openBaseModal(tab, id) {
     title, body: '<div class="form-2">' + fields + '</div>',
     footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="bmSave">保存</button>'
   });
+  if (tab === 'items') {
+    const cs = $('#mCat', mask), cn = $('#mCatNew', mask), ns = $('#mNameSel', mask), nn = $('#mName', mask);
+    const fillNames = c => {
+      const names = (c ? itemsOfCat(c) : data().items).map(it => it.name);
+      ns.innerHTML = '<option value="">请选择物料名称</option>' +
+        names.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('') + '<option value="__new">＋ 新建物料名称…</option>';
+    };
+    cs.addEventListener('change', () => {
+      const isNew = cs.value === '__new';
+      cn.disabled = !isNew; if (!isNew) cn.value = '';
+      fillNames(isNew ? '' : cs.value);
+      ns.value = '__new'; nn.disabled = false; nn.value = rec ? rec.name : '';
+      if (isNew) cn.focus(); else nn.focus();
+    });
+    ns.addEventListener('change', () => {
+      const isNew = ns.value === '__new' || !ns.value;
+      nn.disabled = !isNew;
+      if (!isNew) nn.value = '';
+    });
+  }
   $('#bmSave', mask).addEventListener('click', () => {
     const get = s => { const el = $('#' + s, mask); return el ? el.value.trim() : ''; };
     const ts = Date.now();
     if (tab === 'items') {
-      const name = get('mName');
-      if (!name) { notify('物料名称必填', 'err'); return; }
-      const obj = { name, code: get('mCode'), category: get('mCat'), spec: get('mSpec'), unit: $('#mUnit', mask).value, price: num(get('mPrice')), safeStock: num(get('mSafe')) };
+      const catSelEl = $('#mCat', mask);
+      const category = addCat(catSelEl.value === '__new' ? get('mCatNew') : catSelEl.value);
+      const nsEl = $('#mNameSel', mask);
+      const name = String(nsEl && (nsEl.value === '__new' || !nsEl.value) ? get('mName') : (nsEl ? nsEl.value : '')).trim();
+      if (!category) { notify('请先选择物料分类（母菜单）', 'err'); return; }
+      if (!name) { notify('请选择或填写物料名称（子菜单）', 'err'); return; }
+      const obj = { name, code: get('mCode'), category, spec: get('mSpec'), unit: $('#mUnit', mask).value, price: num(get('mPrice')), safeStock: num(get('mSafe')) };
       if (rec) Object.assign(rec, obj); else d.items.push(Object.assign({ id: 'i_' + uid(), createdAt: ts }, obj));
       logAct(rec ? '编辑物料' : '新增物料', name);
     } else if (tab === 'warehouses') {
@@ -1684,6 +1824,53 @@ function openBaseModal(tab, id) {
       logAct(rec ? '编辑往来单位' : '新增往来单位', name);
     }
     persist(); closeModal(mask); notify('已保存', 'ok'); render(); renderNav();
+  });
+}
+
+/* ---------- 批量添加物料 ---------- */
+function openBatchItems() {
+  if (!can('base.write')) { notify('当前角色不能维护基础数据', 'err'); return; }
+  const body =
+    '<div class="field"><label>物料分类（母菜单）<span class="req">*</span></label><select class="inp" id="bCat">' +
+      catOptions('', '请选择分类') + '<option value="__new">＋ 新建分类…</option></select></div>' +
+    '<div class="field" id="bCatNewWrap" style="display:none;margin-top:10px"><label>新建分类名称</label><input class="inp" id="bCatNew" placeholder="例如：劳保"></div>' +
+    '<p class="muted" style="font-size:12.3px;line-height:1.8;margin:12px 0 8px">每行一种物料，用 Tab 或逗号分隔，顺序：<b>名称, 编码, 规格, 单位, 单价, 安全库存</b>；只有名称必填。可直接从 Excel 复制粘贴。</p>' +
+    '<textarea class="inp" id="bText" rows="9" style="height:auto;padding:10px 12px;line-height:1.7;font-family:var(--mono);font-size:12.5px" placeholder="M8 六角螺栓,BOLT-M8,M8×40 镀锌,个,0.8,500&#10;4×16 平方铠装电缆,CAB-416,YJV22,米,65,300"></textarea>' +
+    '<div id="bPreview" class="muted" style="font-size:12.3px;margin-top:8px">粘贴后点「解析预览」看结果</div>';
+  const mask = openModal({
+    title: '批量添加物料', wide: true, body,
+    footer: '<button class="btn" data-close="1">取消</button><button class="btn" id="bParse">解析预览</button><button class="btn pri" id="bSave">批量添加</button>'
+  });
+  const cs = $('#bCat', mask);
+  cs.addEventListener('change', () => { $('#bCatNewWrap', mask).style.display = cs.value === '__new' ? '' : 'none'; });
+  const parse = () => {
+    const rows = String($('#bText', mask).value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(line => {
+      const c = line.split(/\t|,|，/).map(s => s.trim());
+      return { name: c[0] || '', code: c[1] || '', spec: c[2] || '', unit: c[3] || '个', price: num(c[4]), safeStock: num(c[5]) };
+    }).filter(x => x.name);
+    const dup = rows.filter(x => data().items.some(it => it.name === x.name)).length;
+    $('#bPreview', mask).innerHTML = rows.length
+      ? '解析到 <b>' + rows.length + '</b> 行，预览前 5 行：<br>' + rows.slice(0, 5).map(x => '· ' + esc(x.name) + ' / ' + esc(x.code || '—') + ' / ' + esc(x.unit)).join('<br>') +
+        (dup ? '<br><span style="color:#b32631">其中 ' + dup + ' 个名称已存在，会跳过</span>' : '')
+      : '没有解析到有效行，请检查格式（第一列是名称）';
+    return rows;
+  };
+  $('#bParse', mask).addEventListener('click', parse);
+  $('#bSave', mask).addEventListener('click', () => {
+    const list = parse();
+    if (!list.length) { notify('没有可添加的物料', 'err'); return; }
+    const category = addCat(cs.value === '__new' ? $('#bCatNew', mask).value.trim() : cs.value);
+    if (!category) { notify('请先选择物料分类（母菜单）', 'err'); return; }
+    const d = data(); let n = 0, skip = 0;
+    list.forEach(x => {
+      if (d.items.some(it => it.name === x.name && String(it.category || '') === category)) { skip++; return; }
+      d.items.push(Object.assign({ id: 'i_' + uid(), createdAt: Date.now(), category }, x));
+      n++;
+    });
+    logAct('批量添加物料', category + ' · ' + n + ' 种' + (skip ? '（跳过重复 ' + skip + '）' : ''));
+    persist(); closeModal(mask);
+    notify('已添加 ' + n + ' 种物料' + (skip ? '，跳过重复 ' + skip : ''), 'ok');
+    render(); renderNav();
   });
 }
 
@@ -1792,7 +1979,7 @@ function viewSettings() {
     '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" id="stSaveTeam">保存名称</button><button class="btn" id="stLogout">退出登录</button></div>' +
     '</div></div>' +
     '<div class="card"><div class="card-hd"><h3>AI 助手</h3><span class="sp"><span class="chip ' + (ai.key ? 'ok' : 'mute') + '">' + (ai.key ? '已接大模型' : '规则引擎') + '</span></span></div><div class="card-bd">' +
-    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">不填也能用：内置规则引擎可识别开单、查库存、预警、补货等指令。填入 OpenAI 兼容接口后，复杂问法交给大模型兜底。</p>' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">不填也能用：内置规则引擎可识别开单、查库存、预警、补货等指令。填入 OpenAI 兼容接口后，复杂问法交给大模型兜底；<b>AI 抽屉里的「图片识别」也依赖这里配置的视觉模型</b>（如 gpt-4o-mini、qwen-vl-max、glm-4v）。</p>' +
     '<div class="field"><label>接口地址</label><input class="inp" id="aiUrl" placeholder="https://api.openai.com/v1/chat/completions" value="' + esc(ai.url || '') + '"></div>' +
     '<div class="form-2" style="margin-top:10px"><div class="field"><label>模型</label><input class="inp" id="aiModel" placeholder="gpt-4o-mini" value="' + esc(ai.model || '') + '"></div>' +
     '<div class="field"><label>API Key</label><input class="inp" type="password" id="aiKey" placeholder="sk-..." value="' + esc(ai.key || '') + '"></div></div>' +
@@ -1983,7 +2170,7 @@ function aiGreeting() {
   const t = team();
   const k = kpis();
   aiPush('sys', 'AI 助手 · 仅在本地计算，不上传数据');
-  aiPush('bot', '你好，' + esc(displayName(DB.sess.u)) + '。当前团队「' + esc(t.name) + '」有 ' + k.itemCount + ' 种物料、结存 ' + fmt(k.totalQty) + '，' + (k.lowCount ? '<b style="color:#b32631">' + k.lowCount + ' 种低于安全库存</b>' : '库存状态正常') + '。\n\n试试：「入库 M8六角螺栓 100个 到主仓」「查 电缆库存」「有什么要补货的」。');
+  aiPush('bot', '你好，' + esc(displayName(DB.sess.u)) + '。当前团队「' + esc(t.name) + '」有 ' + k.itemCount + ' 种物料、结存 ' + fmt(k.totalQty) + '，' + (k.lowCount ? '<b style="color:#b32631">' + k.lowCount + ' 种低于安全库存</b>' : '库存状态正常') + '。\n\n试试：「入库 M8六角螺栓 100个 到主仓」「查 电缆库存」「有什么要补货的」。点右上角相机，发一张送货单照片，我能自动读出明细生成入库单。');
   renderQuick();
 }
 function renderQuick() {
@@ -2107,7 +2294,7 @@ async function handleIntent(res, raw) {
     return;
   }
   if (res.intent === 'help') {
-    aiPush('bot', '我能做这些事：\n1. 开单：「入库 M8六角螺栓 100个 到主仓」「出库 电缆 50米」「从主仓调 20 个螺栓到 Athi River 仓」\n2. 查库存：「查 电缆库存」「M8 还有多少」\n3. 预警与补货：「库存预警」「补货建议」\n4. 分析：「呆滞物料」「出库 TOP」「今日出入库」\n5. 协作：「成员有哪些」「最近操作」\n\n开单必须点确认才会生效。');
+    aiPush('bot', '我能做这些事：\n1. 开单：「入库 M8六角螺栓 100个 到主仓」「出库 电缆 50米」「从主仓调 20 个螺栓到 Athi River 仓」\n2. 图片识别：点右上角相机上传送货单 / 入库单照片，自动读出明细并生成待确认的入库单（需在设置里配置视觉模型）\n3. 查库存：「查 电缆库存」「M8 还有多少」\n4. 预警与补货：「库存预警」「补货建议」\n5. 分析：「呆滞物料」「出库 TOP」「今日出入库」\n6. 协作：「成员有哪些」「最近操作」\n\n开单必须点确认才会生效。');
     return;
   }
   // 未知意图 → 大模型兜底
@@ -2138,6 +2325,113 @@ async function handleIntent(res, raw) {
 function bindAiGoto() {
   const box = $('#aiMsgs').lastElementChild;
   $$('[data-goto]', box).forEach(b => b.addEventListener('click', () => { route(b.dataset.goto); closeDrawer(); }));
+}
+
+/* ---------- AI 图片识别（单据照片 → 入库单） ---------- */
+function shrinkImage(file, maxPx, q) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('读取图片失败'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('图片格式不支持'));
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, maxPx / Math.max(img.width || 1, img.height || 1));
+          const cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(img.width * scale));
+          cv.height = Math.max(1, Math.round(img.height * scale));
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          resolve(cv.toDataURL('image/jpeg', q || 0.82));
+        } catch (e) { reject(e); }
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+async function aiImage(file) {
+  if (!file) return;
+  aiPush('me', '📷 单据照片：' + esc(file.name || 'image'));
+  if (!can('doc.write')) { aiPush('bot', '当前角色（' + ROLE_NAME[myRole()] + '）没有开单权限，识别出来也不能入库。'); return; }
+  const cfg = aiCfg();
+  if (!cfg.key || !cfg.url) {
+    aiPush('bot', '图片识别要用能「看图」的多模态模型，现在还没配置接口。\n\n到「设置 → AI 助手」填入 OpenAI 兼容地址 + 支持视觉的模型（如 gpt-4o-mini、qwen-vl-max、glm-4v），保存后再发照片，我会读出供应商、物料、数量，并生成一张待确认的入库单。' +
+      '<div class="act"><button data-goto="settings">去设置</button></div>');
+    bindAiGoto(); return;
+  }
+  if (S.aiBusy) return;
+  S.aiBusy = true;
+  const tip = aiPush('sys', '正在识别图片，请稍候…');
+  try {
+    const dataUrl = await shrinkImage(file, 1400, 0.82);
+    const itemsTxt = data().items.slice(0, 120).map(it => it.name + (it.code ? '/' + it.code : '')).join('、');
+    const whsTxt = data().warehouses.map(w => w.name).join('、');
+    const supTxt = data().suppliers.map(s => s.name).join('、');
+    const payload = {
+      model: cfg.model || 'gpt-4o-mini', temperature: 0,
+      messages: [
+        { role: 'system', content: '你是仓库入库单识别助手，只输出 JSON，不要解释。' },
+        { role: 'user', content: [
+          { type: 'text', text: '识别这张入库单 / 送货单 / 到货清单照片，输出 JSON：{"date":"YYYY-MM-DD 或空","supplier":"","warehouse":"","remark":"","lines":[{"name":"","spec":"","qty":0,"price":0}]}。\n已有物料：' + itemsTxt + '\n仓库：' + whsTxt + '\n供应商：' + supTxt + '\n物料名尽量对齐已有名称；认不准就照抄图上的字；qty 为数字，price 没有填 0。' },
+          { type: 'image_url', image_url: { url: dataUrl } }
+        ] }
+      ]
+    };
+    const res = await fetch(cfg.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.key },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('接口返回 HTTP ' + res.status);
+    const j = await res.json();
+    const txt = String(j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : '');
+    const s = txt.indexOf('{'), e2 = txt.lastIndexOf('}');
+    if (s < 0 || e2 < 0) throw new Error('模型没有返回可解析的 JSON');
+    const obj = JSON.parse(txt.slice(s, e2 + 1));
+    const lines = (obj.lines || []).map(l => ({
+      raw: l, item: findItem([l.name, l.spec].filter(Boolean).join(' ')), qty: num(l.qty), price: num(l.price)
+    })).filter(x => x.qty > 0);
+    if (!lines.length) { aiPush('bot', '这张图里没认出可入库的明细（数量都是 0）。可以换一张更清晰的照片，或手打「入库 物料 数量 到仓库」。'); return; }
+    const wHit = data().warehouses.find(w => {
+      const nm = String(w.name), base = nm.split(/[（(]/)[0];
+      const q = String(obj.warehouse || '');
+      return q && (q === nm || nm.indexOf(q) >= 0 || q.indexOf(base) >= 0 || (w.code && q.toLowerCase() === String(w.code).toLowerCase()));
+    });
+    const whId = (wHit && wHit.id) || ($('#docWh') && $('#docWh').value) || (data().warehouses[0] && data().warehouses[0].id) || '';
+    const sup = data().suppliers.find(x => obj.supplier && (String(x.name).indexOf(obj.supplier) >= 0 || String(obj.supplier).indexOf(String(x.name).split(/[（(]/)[0]) >= 0));
+    const okLines = lines.filter(l => l.item);
+    const miss = lines.filter(l => !l.item);
+    const rows = lines.map(l => '<tr><td>' + esc(l.raw.name || '—') + '</td><td>' + (l.item ? '<span class="chip ok">' + esc(l.item.name) + '</span>' : '<span class="chip dan">未匹配</span>') +
+      '</td><td class="right">' + fmt(l.qty) + '</td><td class="right">' + (l.price ? money(l.price) : '—') + '</td></tr>').join('');
+    window._aiDraft = {
+      whId,
+      supplierId: sup ? sup.id : '',
+      lines: okLines.map(l => ({ itemId: l.item.id, qty: l.qty, price: l.price || num(l.item.price) })),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(obj.date || '')) ? obj.date : today(),
+      remark: ('图片识别' + (obj.remark ? ' · ' + obj.remark : '')).slice(0, 200)
+    };
+    const el = aiPush('bot', '识别到 <b>' + lines.length + '</b> 行 · 仓库「' + esc(whName(whId)) + '」· 供应商「' + esc(sup ? sup.name : '未指定') + '」' +
+      '<table><tr><th>图上名称</th><th>匹配物料</th><th class="right">数量</th><th class="right">单价</th></tr>' + rows + '</table>' +
+      (miss.length ? '<div class="muted" style="font-size:11.5px;margin-top:6px">' + miss.length + ' 行没匹配到物料，已跳过。可以先去「基础数据」批量添加这些物料，再识别一次。</div>' : '') +
+      '<div class="act"><button class="btn sm pri" data-aiin="1">确认入库（' + okLines.length + ' 行）</button><button class="btn sm" data-aiin="0">放弃</button></div>');
+    $$('[data-aiin]', el).forEach(b => b.addEventListener('click', () => {
+      const act = el.querySelector('.act');
+      if (b.dataset.aiin === '0') { act.innerHTML = '<span class="muted" style="font-size:12px">已放弃，没有改动库存</span>'; return; }
+      const dft = window._aiDraft;
+      if (!dft || !dft.lines.length) { act.innerHTML = '<span class="muted" style="font-size:12px">没有可入库的明细</span>'; return; }
+      const r = commitDoc('inbound', { date: dft.date, whId: dft.whId, supplierId: dft.supplierId, operator: displayName(DB.sess.u), remark: dft.remark, lines: dft.lines });
+      if (!r.ok) { aiPush('bot', '入库失败：' + esc(r.msg)); return; }
+      act.innerHTML = '<span class="chip ok">已入库</span> <b class="mono">' + esc(r.doc.no) + '</b> <span class="muted" style="font-size:11.5px">合计 ' + fmt(sumQty(r.doc)) + '</span>';
+      window._aiDraft = null;
+      render(); renderNav();
+    }));
+  } catch (err) {
+    aiPush('bot', '图片识别失败：' + esc(err && err.message ? err.message : '未知错误') + '。可以换一张更清晰、正对镜头的照片，或在「设置 → AI 助手」换用支持视觉的模型（gpt-4o-mini / qwen-vl-max / glm-4v）。');
+  } finally {
+    S.aiBusy = false;
+    if (tip && tip.parentNode) tip.remove();
+  }
 }
 function buildAiContext() {
   const k = kpis();
@@ -2283,6 +2577,15 @@ function bindShell() {
   $('#aiOpenBtn').addEventListener('click', () => openDrawer());
   $('#aiTopBtn').addEventListener('click', () => openDrawer());
   $('#drawerClose').addEventListener('click', closeDrawer);
+  const imgBtn = $('#aiImgBtn'), imgInput = $('#aiImgInput');
+  if (imgBtn && imgInput) {
+    imgBtn.addEventListener('click', () => imgInput.click());
+    imgInput.addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (f) aiImage(f);
+    });
+  }
   $('#menuBtn').addEventListener('click', () => $('#side').classList.toggle('open'));
   $('#aiForm').addEventListener('submit', e => { e.preventDefault(); aiAsk($('#aiText').value); });
   $('#globalSearch').addEventListener('keydown', e => {
