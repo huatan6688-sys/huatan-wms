@@ -1,0 +1,2461 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智仓 WMS · 团队仓库管理系统</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1a33'/%3E%3Cpath d='M18 26l14-8 14 8v16l-14 8-14-8z' fill='none' stroke='%237dd3c0' stroke-width='3.5'/%3E%3Cpath d='M18 26l14 8 14-8M32 34v16' stroke='%237dd3c0' stroke-width='3.5' fill='none'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f3f5fa; --card:#fff; --ink:#0e1729; --ink2:#334155; --muted:#6b7a90;
+  --line:#e4e8f1; --line2:#eef1f7;
+  --pri:#2f5bea; --pri2:#1e40af; --pri-weak:#edf1ff;
+  --ok:#0f9d63; --ok-weak:#e7f7ef; --warn:#e08a00; --warn-weak:#fff5e2;
+  --dan:#d92d3a; --dan-weak:#feecec; --teal:#0d9488;
+  --side:#0f1a33; --side2:#16233f; --side-ink:#c8d3e6;
+  --r:14px; --r2:10px; --sh:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.14);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--pri);text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.right{text-align:right}
+.nowrap{white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- 通用控件 ---------- */
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;
+  background:#fff;border:1px solid var(--line);color:var(--ink2);font-weight:500;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#c9d3e6;background:#fafbff}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:linear-gradient(180deg,#3a66f0,#2b52d8);border-color:#2b52d8;color:#fff;box-shadow:0 6px 16px -8px rgba(47,91,234,.8)}
+.btn.pri:hover{background:linear-gradient(180deg,#335fee,#2449c9)}
+.btn.dan{color:var(--dan);border-color:#f4c6ca;background:#fff}
+.btn.dan:hover{background:var(--dan-weak)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{background:#f1f4fa;color:var(--ink2)}
+.btn.sm{height:30px;padding:0 10px;font-size:13px;border-radius:8px}
+.btn.block{width:100%;justify-content:center}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+.icon-btn{width:34px;height:34px;border-radius:9px;display:inline-grid;place-items:center;color:var(--ink2)}
+.icon-btn:hover{background:#eef2fa}
+
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.lbl{font-size:12.5px;font-weight:600;color:var(--ink2);letter-spacing:.2px}
+.field>label .req{color:var(--dan)}
+.inp,select.inp,textarea.inp{
+  height:38px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 11px;width:100%;
+  transition:.15s;appearance:none}
+select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%236b7a90' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;padding-right:30px}
+textarea.inp{height:auto;min-height:72px;padding:9px 11px;resize:vertical;line-height:1.6}
+.inp:focus{outline:none;border-color:#9db4ff;box-shadow:0 0 0 3px rgba(47,91,234,.13)}
+.inp::placeholder{color:#9aa8bd}
+.inp:disabled{background:#f6f8fc;color:var(--muted)}
+input[type=number].inp{-moz-appearance:textfield}
+input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.inp.sm{height:32px;font-size:13px}
+
+.chip{display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;background:#eef2f8;color:var(--ink2);white-space:nowrap}
+.chip.ok{background:var(--ok-weak);color:#0b7a4d}
+.chip.warn{background:var(--warn-weak);color:#a35f00}
+.chip.dan{background:var(--dan-weak);color:#b32631}
+.chip.pri{background:var(--pri-weak);color:var(--pri2)}
+.chip.mute{background:#f1f4f9;color:#7d8ca3}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+
+/* ---------- 登录 ---------- */
+.auth{position:fixed;inset:0;display:grid;grid-template-columns:1.05fr .95fr;background:#fff;z-index:50}
+.auth-left{position:relative;overflow:hidden;padding:48px 54px;color:#eaf0fb;
+  background:radial-gradient(1200px 600px at 10% 0%,#1d3a7a 0%,#0f1a33 55%,#0b1226 100%);display:flex;flex-direction:column}
+.auth-left:before{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(600px 400px at 30% 20%,#000 30%,transparent 78%)}
+.auth-left>*{position:relative}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.3px}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;
+  background:linear-gradient(150deg,#7dd3c0,#3b82f6);color:#08111f;font-weight:800}
+.auth-left h1{font-size:38px;line-height:1.28;margin:34px 0 14px;letter-spacing:.5px}
+.auth-left .sub{color:#9fb0cd;max-width:430px;font-size:14.5px;line-height:1.8;margin:0}
+.feat{list-style:none;margin:34px 0 0;padding:0;display:grid;gap:12px;max-width:460px}
+.feat li{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border-radius:12px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07)}
+.feat b{min-width:76px;font-size:13px;color:#dff1ec}
+.feat span{font-size:12.5px;color:#9aabc8}
+.auth-foot{margin-top:auto;padding-top:26px;font-size:12px;color:#6d7f9e;letter-spacing:.4px}
+.auth-right{display:grid;place-items:center;padding:32px;background:#fbfcfe}
+.auth-card{width:100%;max-width:388px}
+.tabs{display:flex;gap:4px;padding:4px;background:#eef2f8;border-radius:11px;margin-bottom:24px}
+.tabs button{flex:1;height:34px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--muted);transition:.15s}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.pane{display:none;flex-direction:column;gap:14px}
+.pane.on{display:flex}
+.pane h2{font-size:20px;margin:2px 0 2px;letter-spacing:.3px}
+.pane .lead{font-size:12.5px;color:var(--muted);margin:0 0 4px}
+.err{min-height:18px;font-size:12.5px;color:var(--dan)}
+.auth-hint{margin-top:18px;font-size:12px;color:#94a3b8;text-align:center;line-height:1.7}
+.auth-hint b{color:var(--ink2)}
+
+@media (max-width:900px){
+  .auth{grid-template-columns:1fr}
+  .auth-left{display:none}
+  .auth-right{padding:20px}
+}
+
+/* ---------- 应用框架 ---------- */
+.app{display:flex;min-height:100vh}
+.side{width:228px;flex:0 0 228px;background:linear-gradient(180deg,var(--side),#0b1425);color:var(--side-ink);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:30}
+.side-brand{display:flex;align-items:center;gap:9px;padding:18px 18px 14px;font-weight:700;color:#fff;font-size:15px}
+.side-brand .logo{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;
+  background:linear-gradient(150deg,#7dd3c0,#3b82f6);color:#08111f;font-weight:800}
+.team-switch{margin:0 12px 12px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:9px;width:calc(100% - 24px);text-align:left}
+.team-switch:hover{background:rgba(255,255,255,.1)}
+.team-switch .av{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;
+  background:#26406e;color:#cfe0ff;flex:0 0 auto}
+.team-switch .nm{font-size:13px;font-weight:600;color:#eaf0fb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team-switch .rl{font-size:11px;color:#8ba0c2}
+.side nav{flex:1;overflow:auto;padding:4px 10px 10px}
+.side nav::-webkit-scrollbar{width:6px}
+.side nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+.nav-grp{margin:12px 0 4px;padding:0 10px;font-size:11px;letter-spacing:1px;color:#63799c;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:9px;height:36px;padding:0 10px;border-radius:9px;color:#c8d3e6;
+  font-size:13.2px;cursor:pointer;transition:.14s;position:relative;text-decoration:none}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.on{background:linear-gradient(90deg,rgba(60,110,240,.34),rgba(60,110,240,.12));color:#fff;font-weight:600}
+.nav-item.on:before{content:"";position:absolute;left:-10px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#69a1ff}
+.nav-item svg{width:16px;height:16px;flex:0 0 auto;opacity:.9}
+.nav-item .badge{margin-left:auto;background:#e5484d;color:#fff;font-size:10.5px;font-weight:700;border-radius:20px;padding:1px 6px}
+.side-foot{padding:10px 12px 14px;border-top:1px solid rgba(255,255,255,.07);display:grid;gap:8px}
+.me{display:flex;align-items:center;gap:8px;padding:6px;border-radius:9px;cursor:pointer}
+.me:hover{background:rgba(255,255,255,.07)}
+.me .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;
+  background:#2f5bea;color:#fff}
+.me .nm{font-size:12.5px;color:#e6edf9;font-weight:600;line-height:1.2}
+.me .sub{font-size:11px;color:#7f94b4}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:12px;padding:0 20px;background:rgba(255,255,255,.86);
+  backdrop-filter:saturate(180%) blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:25}
+.crumb{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+.crumb b{color:var(--ink);font-weight:600}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:9px}
+.top-search{position:relative}
+.top-search input{height:34px;width:210px;border-radius:9px;border:1px solid var(--line);background:#f8fafd;padding:0 11px 0 31px;font-size:13px}
+.top-search input:focus{outline:none;background:#fff;border-color:#9db4ff;box-shadow:0 0 0 3px rgba(47,91,234,.1)}
+.top-search svg{position:absolute;left:10px;top:9px;width:15px;height:15px;color:#94a3b8}
+.avatar{width:31px;height:31px;border-radius:50%;background:linear-gradient(150deg,#3b82f6,#2f5bea);color:#fff;
+  display:grid;place-items:center;font-size:12.5px;font-weight:700;cursor:pointer}
+.menu{position:absolute;right:14px;top:52px;background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 12px 40px -12px rgba(16,24,40,.3);padding:6px;min-width:210px;z-index:60}
+.menu .mi{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;font-size:13px;cursor:pointer;color:var(--ink2)}
+.menu .mi:hover{background:#f3f6fc}
+.menu .mi.dan{color:var(--dan)}
+.menu .sp{height:1px;background:var(--line2);margin:5px 4px}
+.menu .hd{padding:8px 10px 4px;font-size:11px;color:#94a3b8;letter-spacing:.6px}
+#viewRoot{padding:20px 22px 40px;max-width:1500px;width:100%;margin:0 auto}
+
+/* ---------- 页头 / 卡片 ---------- */
+.page-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.page-head h1{font-size:21px;margin:0;letter-spacing:.3px}
+.page-head p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.page-head .sp{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.card-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.card-hd h3{margin:0;font-size:14.5px;letter-spacing:.2px}
+.card-hd .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+.card-bd{padding:16px}
+.card-bd.tight{padding:0}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.kpi .lb{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);font-weight:500}
+.kpi .ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--pri-weak);color:var(--pri)}
+.kpi .vl{font-size:25px;font-weight:700;letter-spacing:.4px;margin-top:9px;line-height:1.1}
+.kpi .vl small{font-size:12.5px;font-weight:600;color:var(--muted);margin-left:4px}
+.kpi .ft{margin-top:6px;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.kpi.teal .ic{background:#e3f6f3;color:var(--teal)}
+.kpi.warn .ic{background:var(--warn-weak);color:var(--warn)}
+.kpi.dan .ic{background:var(--dan-weak);color:var(--dan)}
+
+/* ---------- 表格 ---------- */
+.tbl-wrap{overflow:auto}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tbl th{position:sticky;top:0;background:#f7f9fd;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.4px;
+  text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.tbl tbody tr:hover{background:#fbfcff}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl .num{font-family:var(--mono);font-size:12.5px}
+.tbl .name{font-weight:600;color:var(--ink)}
+.tbl .sub{font-size:11.5px;color:var(--muted)}
+.tbl .acts{display:flex;gap:4px;justify-content:flex-end}
+.tbl-empty{padding:48px 20px;text-align:center;color:var(--muted)}
+.tbl-empty .big{font-size:15px;color:var(--ink2);font-weight:600;margin-bottom:6px}
+.tbl-empty .sm{font-size:12.5px}
+
+/* ---------- 图表 ---------- */
+.chart{display:flex;align-items:flex-end;gap:10px;height:150px;padding:8px 4px 0}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.chart .bars{display:flex;align-items:flex-end;gap:3px;height:118px;width:100%;justify-content:center}
+.chart .bar{width:11px;border-radius:3px 3px 0 0;background:#cfdcff;min-height:2px;transition:.3s}
+.chart .bar.in{background:linear-gradient(180deg,#5b86ff,#2f5bea)}
+.chart .bar.out{background:linear-gradient(180deg,#ffb59b,#f4764a)}
+.chart .lb{font-size:10.5px;color:#8c9bb2;white-space:nowrap}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:5px}
+
+/* ---------- 单据表单 ---------- */
+.form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+.form-grid .span2{grid-column:span 2}
+.form-grid .span3{grid-column:span 3}
+.form-grid .span4{grid-column:span 4}
+.lines-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.lines-tbl th{background:#f7f9fd;color:var(--muted);font-size:11.5px;font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+.lines-tbl td{padding:7px 8px;border-bottom:1px solid var(--line2)}
+.lines-tbl .inp{height:34px;font-size:13px}
+.lines-tbl .amt{font-family:var(--mono);font-size:12.5px;color:var(--ink2);padding-right:10px}
+.line-del{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:#98a6bb}
+.line-del:hover{background:var(--dan-weak);color:var(--dan)}
+.doc-total{display:flex;justify-content:flex-end;gap:26px;padding:13px 8px 2px;font-size:13px;color:var(--muted)}
+.doc-total b{color:var(--ink);font-size:15px;font-family:var(--mono)}
+.doc-foot{display:flex;gap:9px;justify-content:flex-end;padding:14px 16px;border-top:1px solid var(--line2)}
+
+/* ---------- 筛选条 ---------- */
+.filters{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.filters .field{min-width:132px}
+.filters .grow{flex:1;min-width:160px}
+.sum-chips{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 0}
+.sum-chip{display:flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:9px;background:#f7f9fd;border:1px solid var(--line2);font-size:12px;color:var(--muted)}
+.sum-chip b{font-size:15px;color:var(--ink);font-family:var(--mono)}
+
+/* ---------- 基础数据 tabs ---------- */
+.subtabs{display:flex;gap:3px;padding:4px;background:#eef2f8;border-radius:10px;width:max-content;margin-bottom:14px;flex-wrap:wrap}
+.subtabs button{height:31px;padding:0 13px;border-radius:8px;font-size:13px;color:var(--muted);font-weight:500}
+.subtabs button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.1)}
+
+/* ---------- 空态 / 提醒 ---------- */
+.empty{padding:54px 20px;text-align:center}
+.empty .ic{width:52px;height:52px;border-radius:15px;margin:0 auto 12px;display:grid;place-items:center;background:#f0f4fb;color:#9aabc8}
+.empty h4{margin:0 0 6px;font-size:15px}
+.empty p{margin:0 0 14px;font-size:12.5px;color:var(--muted)}
+.note{display:flex;gap:9px;padding:11px 13px;border-radius:10px;background:#f3f7ff;border:1px solid #dbe6ff;font-size:12.5px;color:#3a4a68;line-height:1.7}
+.note.warn{background:var(--warn-weak);border-color:#f7dfae;color:#7a5200}
+.note.dan{background:var(--dan-weak);border-color:#f6cdd1;color:#8c1c26}
+
+/* ---------- AI 抽屉 ---------- */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:392px;max-width:92vw;background:#fff;border-left:1px solid var(--line);
+  box-shadow:-24px 0 60px -30px rgba(16,24,40,.4);display:flex;flex-direction:column;z-index:70;
+  transform:translateX(102%);transition:transform .26s ease}
+.drawer.open{transform:none}
+.drawer-hd{height:56px;display:flex;align-items:center;gap:9px;padding:0 15px;border-bottom:1px solid var(--line)}
+.drawer-hd .ttl{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.drawer-hd .spark{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(150deg,#7dd3c0,#2f5bea);color:#fff;font-size:12px;font-weight:800}
+.msgs{flex:1;overflow:auto;padding:16px 15px;display:flex;flex-direction:column;gap:12px;background:#fbfcfe}
+.msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;overflow:hidden}
+.msg .tw{overflow-x:auto;margin-top:6px}
+.msg.bot{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.msg.me{background:linear-gradient(180deg,#3a66f0,#2b52d8);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+.msg.sys{align-self:center;background:#eef2f8;color:var(--muted);font-size:11.5px;padding:4px 10px;border-radius:20px}
+.msg .act{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);display:flex;gap:7px;flex-wrap:wrap}
+.msg table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.msg th,.msg td{padding:4px 6px;border-bottom:1px solid var(--line2);text-align:left}
+.msg th{color:var(--muted);font-weight:600}
+.quick{display:flex;gap:6px;padding:9px 12px;flex-wrap:wrap;border-top:1px solid var(--line2);background:#fff}
+.quick button{font-size:12px;padding:5px 9px;border-radius:20px;border:1px solid var(--line);color:var(--ink2);background:#fbfcff}
+.quick button:hover{background:#eef3ff;border-color:#c3d2f7}
+.ai-form{display:flex;gap:8px;padding:11px 12px 14px;border-top:1px solid var(--line);background:#fff}
+.ai-form input{flex:1;height:39px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fafbfe}
+.ai-form input:focus{outline:none;border-color:#9db4ff;box-shadow:0 0 0 3px rgba(47,91,234,.1)}
+.ai-form button{width:39px;height:39px;border-radius:10px;background:var(--pri);color:#fff;display:grid;place-items:center}
+
+/* ---------- 弹窗 ---------- */
+.mask{position:fixed;inset:0;background:rgba(11,18,38,.46);backdrop-filter:blur(2px);display:flex;align-items:flex-start;
+  justify-content:center;padding:56px 16px 24px;z-index:80;overflow:auto;animation:fade .16s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:16px;box-shadow:0 30px 80px -20px rgba(11,18,38,.5);width:100%;max-width:560px;
+  animation:pop .18s ease;margin:auto}
+.modal.wide{max-width:840px}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+.modal-hd{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line2)}
+.modal-hd h3{margin:0;font-size:15.5px}
+.modal-hd .x{margin-left:auto;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.modal-hd .x:hover{background:#f1f4fa;color:var(--ink)}
+.modal-bd{padding:18px;max-height:66vh;overflow:auto}
+.modal-ft{display:flex;gap:9px;justify-content:flex-end;padding:14px 18px;border-top:1px solid var(--line2)}
+.form-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-2 .span2{grid-column:span 2}
+
+/* ---------- Toast ---------- */
+#toastRoot{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{padding:9px 16px;border-radius:10px;background:#0f1a33;color:#fff;font-size:13px;box-shadow:0 10px 30px -10px rgba(15,26,51,.6);
+  animation:tin .2s ease;display:flex;gap:8px;align-items:center;max-width:80vw}
+.toast.ok{background:#0b7a4d}.toast.err{background:#b32631}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+/* ---------- 单据详情 / 打印 ---------- */
+.doc-view{font-size:13px;color:var(--ink2)}
+.doc-view .dv-hd{text-align:center;margin-bottom:14px}
+.doc-view .dv-hd h2{margin:0 0 4px;font-size:17px;letter-spacing:2px;color:var(--ink)}
+.doc-view .dv-hd .no{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.doc-view .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 14px;font-size:12.5px;margin-bottom:12px;padding:12px;background:#f8fafd;border-radius:9px}
+.doc-view .meta span{color:var(--muted)}
+.doc-view table{width:100%;border-collapse:collapse;font-size:12.5px}
+.doc-view th{background:#f7f9fd;color:var(--muted);font-weight:600;padding:8px;border:1px solid var(--line);text-align:left}
+.doc-view td{padding:8px;border:1px solid var(--line)}
+.doc-view .tot{display:flex;justify-content:flex-end;gap:26px;padding:12px 4px 0;font-size:12.5px}
+.doc-view .sign{display:flex;justify-content:space-between;margin-top:26px;font-size:12px;color:var(--muted)}
+@media print{
+  body{background:#fff}
+  .side,.topbar,.drawer,.page-head,.filters,.doc-foot,.modal-ft,#toastRoot,.subtabs,.sum-chips,.tbl-wrap{display:none!important}
+  .mask{position:static;background:#fff;padding:0;overflow:visible;backdrop-filter:none}
+  .modal{box-shadow:none;max-width:none;border-radius:0}
+  .modal-hd{display:none}
+  .modal-bd{max-height:none;overflow:visible;padding:0}
+  .print-area{display:block!important}
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1180px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .form-grid{grid-template-columns:repeat(2,1fr)}
+  .form-grid .span3,.form-grid .span4{grid-column:span 2}
+}
+@media (max-width:860px){
+  .side{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .22s ease}
+  .side.open{transform:none;box-shadow:20px 0 60px -30px rgba(0,0,0,.5)}
+  .top-search{display:none}
+  #viewRoot{padding:14px}
+  .kpis{grid-template-columns:1fr 1fr;gap:10px}
+  .form-grid{grid-template-columns:1fr}
+  .form-grid .span2,.form-grid .span3,.form-grid .span4{grid-column:span 1}
+  .page-head h1{font-size:18px}
+  .doc-view .meta{grid-template-columns:1fr 1fr}
+  .dash-grid,.dash-grid2{grid-template-columns:1fr!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 登录 / 注册 / 加入团队 ================= -->
+<div id="authView" class="auth hidden">
+  <div class="auth-left">
+    <div class="brand"><span class="logo">仓</span> 智仓 WMS</div>
+    <h1>让仓库账目<br>像聊天一样简单</h1>
+    <p class="sub">入库、出库、调库、四张报表，一个网页全搞定。团队共用一套库存数据，AI 帮你开单、查库存、做补货预警。</p>
+    <ul class="feat">
+      <li><b>7 大模块</b><span>入库 / 出库 / 调库 + 入库、出库、调库、库存四张报表</span></li>
+      <li><b>团队协作</b><span>邀请码加入同一团队，角色分权，每一步操作留痕</span></li>
+      <li><b>AI 助手</b><span>一句话生成入库单，库存预警、补货建议、呆滞分析</span></li>
+      <li><b>数据自持</b><span>本地存储即开即用，JSON 备份，可选云端同步</span></li>
+    </ul>
+    <div class="auth-foot">单文件 · 免安装 · 离线可用 · 数据留在你自己的浏览器</div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="tabs" id="authTabs">
+        <button type="button" data-tab="login" class="on">登录</button>
+        <button type="button" data-tab="reg">注册</button>
+        <button type="button" data-tab="join">加入团队</button>
+      </div>
+
+      <form class="pane on" id="loginForm" autocomplete="off">
+        <h2>欢迎回来</h2>
+        <p class="lead">用账号密码登录，历史数据自动恢复。</p>
+        <div class="field"><label>账号</label><input class="inp" id="loginUser" placeholder="请输入账号" autocomplete="username"></div>
+        <div class="field"><label>密码</label><input class="inp" id="loginPwd" type="password" placeholder="请输入密码" autocomplete="current-password"></div>
+        <div class="err" id="loginErr"></div>
+        <button class="btn pri block" type="submit">登录</button>
+      </form>
+
+      <form class="pane" id="regForm" autocomplete="off">
+        <h2>创建账号</h2>
+        <p class="lead">不需要手机号，注册即自动创建一个属于你的团队。</p>
+        <div class="field"><label>账号 <span class="req">*</span></label><input class="inp" id="regUser" placeholder="3–20 位，字母/数字/下划线/中文"></div>
+        <div class="field"><label>显示名称</label><input class="inp" id="regName" placeholder="同事看到的名字，可留空"></div>
+        <div class="field"><label>密码 <span class="req">*</span></label><input class="inp" id="regPwd" type="password" placeholder="至少 6 位"></div>
+        <div class="field"><label>确认密码 <span class="req">*</span></label><input class="inp" id="regPwd2" type="password" placeholder="再输入一次"></div>
+        <div class="field"><label>团队名称</label><input class="inp" id="regTeam" value="特牛采购部" placeholder="例如：特牛采购部"></div>
+        <div class="err" id="regErr"></div>
+        <button class="btn pri block" type="submit">注册并进入</button>
+        <p class="auth-hint">已注册过？切到「登录」。已有同事的邀请码？切到「加入团队」。</p>
+      </form>
+
+      <form class="pane" id="joinForm" autocomplete="off">
+        <h2>加入团队</h2>
+        <p class="lead">向团队管理员索要 8 位邀请码，加入后与同事共用库存数据。</p>
+        <div class="field"><label>账号 <span class="req">*</span></label><input class="inp" id="joinUser" placeholder="你的登录账号"></div>
+        <div class="field"><label>密码 <span class="req">*</span></label><input class="inp" id="joinPwd" type="password" placeholder="你的登录密码"></div>
+        <div class="field"><label>邀请码 <span class="req">*</span></label><input class="inp mono" id="joinCode" placeholder="例如：K7Q2M9XD" style="letter-spacing:2px;text-transform:uppercase"></div>
+        <div class="err" id="joinErr"></div>
+        <button class="btn pri block" type="submit">加入并登录</button>
+        <p class="auth-hint">还没有账号？先到「注册」创建账号，再回来加入团队。</p>
+      </form>
+
+      <p class="auth-hint">数据默认保存在本机浏览器，<b>不会上传</b>。换电脑请在「设置 → 数据备份」导出后导入，或配置云同步。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 主应用 ================= -->
+<div id="appView" class="app hidden">
+  <aside class="side" id="side">
+    <div class="side-brand"><span class="logo">仓</span> 智仓 WMS</div>
+    <button class="team-switch" id="teamSwitchBtn" type="button">
+      <span class="av" id="teamAv">仓</span>
+      <span style="min-width:0;flex:1">
+        <span class="nm" id="teamName">—</span>
+        <span class="rl" id="teamRole">—</span>
+      </span>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 7l4-4 4 4" stroke="#8ba0c2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <button class="btn" id="aiOpenBtn" type="button" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#dce7f8;justify-content:center">
+        <span style="width:16px;height:16px;border-radius:5px;background:linear-gradient(150deg,#7dd3c0,#3b82f6);color:#08111f;font-size:10px;font-weight:800;display:grid;place-items:center">AI</span>
+        AI 仓库助手
+      </button>
+      <div class="me" id="meBox">
+        <span class="av" id="meAv">—</span>
+        <span style="min-width:0;flex:1">
+          <span class="nm" id="meName" style="display:block">—</span>
+          <span class="sub" id="meRole" style="display:block">—</span>
+        </span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 7l4-4 4 4" stroke="#7f94b4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="菜单">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <div class="crumb" id="crumb"><span>概览</span><span style="color:#c3ccdb">/</span><b>工作台</b></div>
+      <div class="top-actions">
+        <div class="top-search">
+          <svg viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.5"/><path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input id="globalSearch" placeholder="搜索物料 / 单号" aria-label="全局搜索">
+        </div>
+        <button class="btn sm" id="aiTopBtn" type="button">AI 助手</button>
+        <div class="avatar" id="avatarBtn">—</div>
+      </div>
+    </header>
+    <main id="viewRoot"></main>
+  </div>
+</div>
+
+<!-- ================= AI 抽屉 ================= -->
+<div class="drawer" id="drawer">
+  <div class="drawer-hd">
+    <span class="ttl"><span class="spark">AI</span> 仓库助手</span>
+    <span class="chip mute" id="aiModeChip" style="margin-left:2px">规则引擎</span>
+    <button class="icon-btn" id="drawerClose" type="button" style="margin-left:auto" aria-label="关闭">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="msgs" id="aiMsgs"></div>
+  <div class="quick" id="aiQuick"></div>
+  <form class="ai-form" id="aiForm">
+    <input id="aiText" placeholder="例如：入库 M8六角螺栓 100个 到主仓" autocomplete="off">
+    <button type="submit" aria-label="发送">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8l12-6-4.6 12-2.2-4.8L2 8z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    </button>
+  </form>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+<pre id="testOut" style="display:none"></pre>
+
+
+<script>
+/* ============================================================
+   智仓 WMS v2 · 单文件仓库管理（团队协作版）
+   数据层：localStorage（可选 Supabase 云同步）
+   ============================================================ */
+
+/* ---------- 基础工具 ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const pad = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const round3 = n => Math.round((num(n) + Number.EPSILON) * 1000) / 1000;
+const fmt = n => round3(n).toLocaleString('zh-CN', { maximumFractionDigits: 3 });
+const money = n => (Math.round(num(n) * 100) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const monthStart = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-01'; };
+const timeStr = ts => new Date(ts).toLocaleString('zh-CN', { hour12: false });
+const shortTime = ts => { const d = new Date(ts); return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const sumQty = doc => (doc.lines || []).reduce((a, l) => a + num(l.qty), 0);
+const sumAmt = doc => (doc.lines || []).reduce((a, l) => a + num(l.qty) * num(l.price), 0);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const UNITS = ['个', '件', '箱', '套', '米', '吨', '公斤', '包', '卷', '根', '张', '台', '桶', '只'];
+
+/* ---------- SHA-256（纯前端，无依赖） ---------- */
+function utf8Bin(str) {
+  if (typeof TextEncoder !== 'undefined') {
+    return Array.from(new TextEncoder().encode(str)).map(b => String.fromCharCode(b)).join('');
+  }
+  return unescape(encodeURIComponent(str));
+}
+function sha256(input) {
+  const ascii = utf8Bin(String(input));
+  const rr = (v, a) => (v >>> a) | (v << (32 - a));
+  const maxWord = Math.pow(2, 32);
+  let result = '', words = [], asciiBitLength = ascii.length * 8;
+  const hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [];
+  let primeCounter = k.length, isComposite = {};
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (Math.pow(candidate, .5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  let s = ascii + '\x80';
+  while (s.length % 64 - 56) s += '\x00';
+  for (let i = 0; i < s.length; i++) {
+    const j = s.charCodeAt(i);
+    words[i >> 2] |= j << ((3 - i) % 4) * 8;
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+  let h = hash.slice(0, 8);
+  for (let j = 0; j < words.length; j += 16) {
+    const w = words.slice(j, j + 16), oldHash = h;
+    h = h.slice(0, 8);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15], w2 = w[i - 2], a = h[0], e = h[4];
+      const temp1 = h[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & h[5]) ^ ((~e) & h[6])) + k[i] +
+        (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      const temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+      h = [(temp1 + temp2) | 0].concat(h);
+      h[4] = (h[4] + temp1) | 0;
+    }
+    for (let i = 0; i < 8; i++) h[i] = (h[i] + oldHash[i]) | 0;
+  }
+  for (let i = 0; i < 8; i++) {
+    for (let j = 3; j + 1; j--) {
+      const b = (h[i] >> (j * 8)) & 255;
+      result += ((b < 16) ? 0 : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+function hashPwd(pwd, salt) {
+  let s = salt + '::' + pwd + '::zcwms';
+  for (let i = 0; i < 3; i++) s = sha256(s + i);
+  return s;
+}
+
+/* ---------- 存储层（localStorage / 内存，便于自检） ---------- */
+const Store = {
+  mem: false,
+  box: {},
+  get(k) {
+    if (this.mem) return Object.prototype.hasOwnProperty.call(this.box, k) ? this.box[k] : null;
+    try { return localStorage.getItem(k); } catch (e) { return null; }
+  },
+  set(k, v) {
+    if (this.mem) { this.box[k] = v; return true; }
+    try { localStorage.setItem(k, v); return true; }
+    catch (e) { notify('本地存储写入失败，可能是隐私模式或空间已满', 'err'); return false; }
+  },
+  del(k) {
+    if (this.mem) { delete this.box[k]; return true; }
+    try { localStorage.removeItem(k); return true; } catch (e) { return false; }
+  },
+  readJSON(k, def) {
+    const s = this.get(k);
+    if (!s) return def;
+    try { return JSON.parse(s); } catch (e) { return def; }
+  },
+  writeJSON(k, v) { return this.set(k, JSON.stringify(v)); }
+};
+
+const K_ROOT = 'zcwms.v2.root';
+const K_SESS = 'zcwms.v2.session';
+const K_CLOUD = 'zcwms.v2.cloud';
+const K_AI = 'zcwms.v2.ai';
+
+const ROLE_NAME = { owner: '拥有者', admin: '管理员', keeper: '仓管', viewer: '查看者' };
+const ROLE_RANK = { viewer: 1, keeper: 2, admin: 3, owner: 4 };
+const PERMS = {
+  'doc.write': ['keeper', 'admin', 'owner'],
+  'doc.void': ['admin', 'owner'],
+  'doc.delete': ['owner'],
+  'base.write': ['keeper', 'admin', 'owner'],
+  'base.wh': ['admin', 'owner'],
+  'member.manage': ['admin', 'owner'],
+  'team.setting': ['admin', 'owner'],
+  'team.delete': ['owner'],
+  'data.backup': ['owner', 'admin'],
+  'data.restore': ['owner', 'admin']
+};
+
+/* ---------- 数据初始化 ---------- */
+function emptyTeamData() {
+  return { items: [], warehouses: [], suppliers: [], customers: [], inbound: [], outbound: [], transfers: [], logs: [] };
+}
+function seedData() {
+  const ts = Date.now();
+  const wh = (id, name, code, location) => ({ id, name, code, location, createdAt: ts });
+  const it = (id, name, code, spec, unit, price, safeStock, category) => ({ id, name, code, spec, unit, price, safeStock, category, createdAt: ts });
+  return {
+    warehouses: [wh('w_main', '主仓（内罗毕）', 'WH01', 'Nairobi Industrial Area'), wh('w_athi', 'Athi River 仓', 'WH02', 'Athi River')],
+    items: [
+      it('i_bolt', 'M8 六角螺栓', 'BOLT-M8', 'M8×40 镀锌', '个', 0.8, 500, '紧固件'),
+      it('i_cable', '4×16 平方铠装电缆', 'CAB-416', 'YJV22 4×16mm²', '米', 65, 300, '电气'),
+      it('i_pipe', '50 镀锌管', 'PIPE-50', 'DN50×3.5mm', '根', 210, 60, '管材'),
+      it('i_cement', '辛巴水泥', 'CEM-SIMBA', '50kg/包 PPC32.5', '包', 780, 200, '建材'),
+      it('i_brc', 'BRC 网片', 'BRC-01', '1.8m×3m 孔距 100mm', '张', 1450, 40, '建材'),
+      it('i_wire', '硼砂埋弧焊丝', 'WIRE-SA', 'Φ1.2mm 20kg/卷', '卷', 3600, 15, '焊接'),
+      it('i_wheel', '重型万向轮', 'CST-125', '5 寸 承重 200kg', '个', 320, 80, '五金'),
+      it('i_tank', '铁水箱', 'TANK-10T', '10 吨 加厚', '台', 42000, 3, '设备')
+    ],
+    suppliers: [{ id: 's_devki', name: 'Devki Steel', contact: 'Peter', phone: '+254 700 000 001', createdAt: ts },
+      { id: 's_simba', name: '辛巴水泥（Simba Cement）', contact: 'Sales', phone: '+254 700 000 002', createdAt: ts }],
+    customers: [{ id: 'c_site', name: 'Athi River 工地', contact: 'John', phone: '+254 700 000 011', createdAt: ts },
+      { id: 'c_shop', name: '内罗毕五金店', contact: 'Mary', phone: '+254 700 000 012', createdAt: ts }],
+    inbound: [], outbound: [], transfers: [], logs: []
+  };
+}
+function emptyRoot() { return { v: 2, users: {}, teams: {} }; }
+function loadRoot() {
+  const r = Store.readJSON(K_ROOT, null);
+  if (!r || r.v !== 2) return emptyRoot();
+  r.users = r.users || {}; r.teams = r.teams || {};
+  return r;
+}
+function saveRoot() { return Store.writeJSON(K_ROOT, DB.root); }
+
+/* 运行期状态 */
+const DB = { root: emptyRoot(), sess: null };
+const S = { view: 'dash', filters: {}, baseTab: 'items', baseKw: '', search: '', baseWh: '', aiBusy: false };
+let pendingDoc = null;
+
+function session() { return Store.readJSON(K_SESS, null); }
+function saveSession(s) { s ? Store.writeJSON(K_SESS, s) : Store.del(K_SESS); }
+function me() {
+  if (!DB.sess) return null;
+  const u = DB.root.users[DB.sess.u];
+  if (!u) return null;
+  return { u: u.u, name: u.name, teamId: DB.sess.teamId };
+}
+function team() {
+  if (!DB.sess) return null;
+  return DB.root.teams[DB.sess.teamId] || null;
+}
+function myMember() {
+  const t = team(), m = me();
+  if (!t || !m) return null;
+  return (t.members || []).find(x => x.u === m.u) || null;
+}
+function myRole() { const m = myMember(); return m ? m.role : 'viewer'; }
+function can(perm) {
+  const roles = PERMS[perm];
+  if (!roles) return true;
+  return roles.indexOf(myRole()) >= 0;
+}
+function data() { const t = team(); return t ? t.data : emptyTeamData(); }
+function members() { const t = team(); return (t && t.members) || []; }
+function displayName(u) {
+  const usr = DB.root.users[u];
+  return usr ? (usr.name || usr.u) : u;
+}
+function logAct(action, detail) {
+  const t = team();
+  if (!t) return;
+  t.data.logs.unshift({ id: uid(), ts: Date.now(), u: DB.sess ? DB.sess.u : '-', name: DB.sess ? displayName(DB.sess.u) : '系统', action, detail: detail || '' });
+  if (t.data.logs.length > 500) t.data.logs.length = 500;
+  t.updatedAt = Date.now();
+}
+function persist(opts) {
+  const t = team();
+  if (t) t.updatedAt = Date.now();
+  const ok = saveRoot();
+  if (ok && !(opts && opts.silent)) { /* 占位：云同步由显式操作触发 */ }
+  return ok;
+}
+
+/* ---------- 注册 / 登录 / 团队 ---------- */
+function randomCode(len) {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < (len || 8); i++) s += alphabet[Math.floor(Math.random() * alphabet.length)];
+  return s;
+}
+function uniqueInvite() {
+  const codes = Object.keys(DB.root.teams).map(k => DB.root.teams[k].inviteCode);
+  let c = randomCode(8);
+  while (codes.indexOf(c) >= 0) c = randomCode(8);
+  return c;
+}
+function registerUser(username, pwd, name, teamName) {
+  const u = String(username || '').trim();
+  if (!/^[\w\u4e00-\u9fa5]{3,20}$/.test(u)) return { ok: false, msg: '账号需 3–20 位，可用字母、数字、下划线或中文' };
+  if (String(pwd || '').length < 6) return { ok: false, msg: '密码至少 6 位' };
+  if (DB.root.users[u]) return { ok: false, msg: '该账号已存在，请直接登录' };
+  const salt = randomCode(10);
+  const teamId = 't_' + uid();
+  const nm = String(name || '').trim() || u;
+  DB.root.users[u] = { u, name: nm, salt, hash: hashPwd(pwd, salt), teams: [teamId], createdAt: Date.now(), lastLogin: Date.now() };
+  DB.root.teams[teamId] = {
+    id: teamId, name: String(teamName || '').trim() || '特牛采购部', owner: u, inviteCode: uniqueInvite(),
+    createdAt: Date.now(), updatedAt: Date.now(),
+    members: [{ u, name: nm, role: 'owner', joinedAt: Date.now() }],
+    data: seedData(), counters: {}
+  };
+  saveRoot();
+  DB.sess = { u, teamId };
+  saveSession(DB.sess);
+  return { ok: true };
+}
+function loginUser(username, pwd) {
+  const u = String(username || '').trim();
+  const usr = DB.root.users[u];
+  if (!usr) return { ok: false, msg: '账号不存在，请先注册' };
+  if (usr.hash !== hashPwd(pwd, usr.salt)) return { ok: false, msg: '密码不正确' };
+  const teamId = usr.teams.find(id => DB.root.teams[id]) || null;
+  if (!teamId) return { ok: false, msg: '账号没有可用团队，请重新注册' };
+  usr.lastLogin = Date.now();
+  DB.sess = { u, teamId };
+  saveSession(DB.sess);
+  saveRoot();
+  return { ok: true };
+}
+function joinTeam(username, pwd, code) {
+  const u = String(username || '').trim();
+  const usr = DB.root.users[u];
+  if (!usr) return { ok: false, msg: '账号不存在，请先注册' };
+  if (usr.hash !== hashPwd(pwd, usr.salt)) return { ok: false, msg: '密码不正确' };
+  const c = String(code || '').trim().toUpperCase();
+  const t = Object.keys(DB.root.teams).map(k => DB.root.teams[k]).find(x => x.inviteCode === c);
+  if (!t) return { ok: false, msg: '邀请码无效，请向管理员确认' };
+  if (!t.members.some(m => m.u === u)) {
+    t.members.push({ u, name: usr.name || u, role: 'keeper', joinedAt: Date.now() });
+  }
+  if (usr.teams.indexOf(t.id) < 0) usr.teams.push(t.id);
+  DB.sess = { u, teamId: t.id };
+  saveSession(DB.sess);
+  saveRoot();
+  return { ok: true, team: t };
+}
+function logout() {
+  saveSession(null);
+  DB.sess = null;
+  pendingDoc = null;
+  showAuth();
+}
+
+/* ---------- 库存与单据 ---------- */
+const KIND_META = {
+  inbound: { label: '入库单', prefix: 'RK', key: 'inbound', view: 'inbound', report: 'inboundReport' },
+  outbound: { label: '出库单', prefix: 'CK', key: 'outbound', view: 'outbound', report: 'outboundReport' },
+  transfer: { label: '调库单', prefix: 'DB', key: 'transfers', view: 'transfer', report: 'transferReport' }
+};
+function activeDocs(kind) {
+  const list = data()[KIND_META[kind].key] || [];
+  return list.filter(d => d.status !== 'void');
+}
+function docList(kind) { return data()[KIND_META[kind].key] || []; }
+function allDocs() {
+  return [].concat(docList('inbound'), docList('outbound'), docList('transfer'));
+}
+function stockMap() {
+  const m = new Map();
+  const add = (itemId, whId, q) => {
+    if (!itemId || !whId) return;
+    const k = itemId + '@' + whId;
+    m.set(k, (m.get(k) || 0) + q);
+  };
+  activeDocs('inbound').forEach(d => (d.lines || []).forEach(l => add(l.itemId, d.whId, num(l.qty))));
+  activeDocs('outbound').forEach(d => (d.lines || []).forEach(l => add(l.itemId, d.whId, -num(l.qty))));
+  activeDocs('transfer').forEach(d => (d.lines || []).forEach(l => { add(l.itemId, d.fromWh, -num(l.qty)); add(l.itemId, d.toWh, num(l.qty)); }));
+  return m;
+}
+function qtyOf(itemId, whId) { return stockMap().get(itemId + '@' + whId) || 0; }
+function totalOf(itemId) {
+  const m = stockMap();
+  return data().warehouses.reduce((a, w) => a + (m.get(itemId + '@' + w.id) || 0), 0);
+}
+function itemById(id) { return data().items.find(x => x.id === id); }
+function whById(id) { return data().warehouses.find(x => x.id === id); }
+function whName(id) { const w = whById(id); return w ? w.name : '—'; }
+function partnerName(kind, id) {
+  if (!id) return '';
+  const d = data();
+  const l = kind === 'inbound' ? d.suppliers : d.customers;
+  const x = l.find(y => y.id === id);
+  return x ? x.name : '';
+}
+function stockStatus(qty, safe) {
+  const s = num(safe);
+  if (qty <= 0) return { key: 'out', label: '无库存', cls: 'mute' };
+  if (s > 0 && qty < s) return { key: 'low', label: '低于安全库存', cls: 'warn' };
+  if (s > 0 && qty < s * 1.3) return { key: 'near', label: '接近下限', cls: 'warn' };
+  return { key: 'ok', label: '正常', cls: 'ok' };
+}
+function lowStockList() {
+  return data().items.map(it => {
+    const q = totalOf(it.id);
+    const safe = num(it.safeStock);
+    return { item: it, qty: q, safe, gap: Math.max(0, safe - q) };
+  }).filter(x => x.safe > 0 && x.qty < x.safe).sort((a, b) => (a.qty / (a.safe || 1)) - (b.qty / (b.safe || 1)));
+}
+function nextNo(prefix, date) {
+  const t = team();
+  t.counters = t.counters || {};
+  const key = prefix + String(date || today()).replace(/-/g, '').slice(2);
+  const used = new Set(allDocs().map(d => d.no));
+  let n = (t.counters[key] || 0) + 1, no;
+  do { no = key + '-' + String(n).padStart(3, '0'); n++; } while (used.has(no));
+  t.counters[key] = n - 1;
+  return no;
+}
+function mergeLines(lines) {
+  const map = new Map();
+  (lines || []).forEach(l => {
+    const itemId = l.itemId, qty = round3(l.qty), price = round3(l.price);
+    if (!itemId || !(qty > 0)) return;
+    const k = itemId + '|' + price;
+    if (map.has(k)) map.get(k).qty = round3(map.get(k).qty + qty);
+    else map.set(k, { itemId, qty, price });
+  });
+  return Array.from(map.values());
+}
+function commitDoc(kind, opt) {
+  if (!team()) return { ok: false, msg: '登录状态已失效，请重新登录' };
+  if (!can('doc.write')) return { ok: false, msg: '当前角色（' + ROLE_NAME[myRole()] + '）只能查看，不能开单' };
+  const meta = KIND_META[kind];
+  if (!meta) return { ok: false, msg: '未知单据类型' };
+  const date = opt.date || today();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, msg: '单据日期格式应为 YYYY-MM-DD' };
+  const lines = mergeLines(opt.lines);
+  if (!lines.length) return { ok: false, msg: '请至少填写一行：物料 + 数量（大于 0）' };
+  const bad = lines.find(l => !itemById(l.itemId));
+  if (bad) return { ok: false, msg: '明细中存在已删除的物料，请重新选择' };
+
+  if (kind === 'transfer') {
+    if (!opt.fromWh || !opt.toWh) return { ok: false, msg: '请选择调出仓库和调入仓库' };
+    if (opt.fromWh === opt.toWh) return { ok: false, msg: '调出仓库与调入仓库不能相同' };
+    if (!whById(opt.fromWh) || !whById(opt.toWh)) return { ok: false, msg: '仓库不存在，请刷新后重试' };
+  } else if (!opt.whId || !whById(opt.whId)) {
+    return { ok: false, msg: '请选择' + (kind === 'inbound' ? '入库' : '出库') + '仓库' };
+  }
+
+  const sm = stockMap();
+  for (const l of lines) {
+    const item = itemById(l.itemId);
+    if (kind === 'outbound') {
+      const avail = sm.get(l.itemId + '@' + opt.whId) || 0;
+      if (avail + 1e-9 < l.qty) {
+        return { ok: false, msg: '「' + item.name + '」在 ' + whName(opt.whId) + ' 库存不足：现有 ' + fmt(avail) + '，需出库 ' + fmt(l.qty) };
+      }
+    }
+    if (kind === 'transfer') {
+      const avail = sm.get(l.itemId + '@' + opt.fromWh) || 0;
+      if (avail + 1e-9 < l.qty) {
+        return { ok: false, msg: '「' + item.name + '」在 ' + whName(opt.fromWh) + ' 库存不足：现有 ' + fmt(avail) + '，需调出 ' + fmt(l.qty) };
+      }
+    }
+  }
+
+  const doc = {
+    id: uid(), no: nextNo(meta.prefix, date), kind, date, status: 'ok',
+    operator: (opt.operator || '').trim() || displayName(DB.sess.u),
+    remark: String(opt.remark || '').slice(0, 200),
+    lines: lines.map(l => {
+      const it = itemById(l.itemId);
+      return { itemId: l.itemId, name: it.name, code: it.code || '', spec: it.spec || '', unit: it.unit || '', qty: l.qty, price: num(l.price) };
+    }),
+    createdAt: Date.now(), createdBy: DB.sess.u, createdByName: displayName(DB.sess.u)
+  };
+  if (kind === 'inbound') { doc.whId = opt.whId; doc.whName = whName(opt.whId); doc.supplierId = opt.supplierId || ''; doc.supplierName = partnerName('inbound', opt.supplierId); }
+  if (kind === 'outbound') { doc.whId = opt.whId; doc.whName = whName(opt.whId); doc.customerId = opt.customerId || ''; doc.customerName = partnerName('outbound', opt.customerId); }
+  if (kind === 'transfer') { doc.fromWh = opt.fromWh; doc.toWh = opt.toWh; doc.fromWhName = whName(opt.fromWh); doc.toWhName = whName(opt.toWh); }
+
+  data()[meta.key].unshift(doc);
+  logAct('新建' + meta.label, doc.no + ' · ' + doc.lines.length + ' 行 · 合计 ' + fmt(sumQty(doc)) + ' ' + (doc.lines[0] ? doc.lines[0].unit : ''));
+  persist();
+  return { ok: true, doc };
+}
+function findDoc(kind, id) { return docList(kind).find(d => d.id === id); }
+function voidDoc(kind, id) {
+  if (!can('doc.void')) return { ok: false, msg: '只有管理员可以作废单据' };
+  const d = findDoc(kind, id);
+  if (!d) return { ok: false, msg: '单据不存在' };
+  if (d.status === 'void') return { ok: false, msg: '该单据已作废' };
+  d.status = 'void'; d.voidAt = Date.now(); d.voidBy = DB.sess.u; d.voidByName = displayName(DB.sess.u);
+  logAct('作废' + KIND_META[kind].label, d.no + '（库存已自动回冲）');
+  persist();
+  return { ok: true, doc: d };
+}
+function removeDoc(kind, id) {
+  if (!can('doc.delete')) return { ok: false, msg: '只有团队拥有者可以删除单据' };
+  const list = docList(kind);
+  const i = list.findIndex(d => d.id === id);
+  if (i < 0) return { ok: false, msg: '单据不存在' };
+  const d = list.splice(i, 1)[0];
+  logAct('删除' + KIND_META[kind].label, d.no + '（物理删除）');
+  persist();
+  return { ok: true };
+}
+function logStockAdjust(itemId, whId, targetQty, remark) {
+  if (!can('doc.write')) return { ok: false, msg: '当前角色不能调整库存' };
+  const q = round3(qtyOf(itemId, whId));
+  const diff = round3(num(targetQty) - q);
+  if (Math.abs(diff) < 1e-9) return { ok: true, doc: null };
+  const kind = diff > 0 ? 'inbound' : 'outbound';
+  const res = commitDoc(kind, {
+    date: today(), whId, remark: remark || ('盘点调整：' + q + ' → ' + num(targetQty)),
+    lines: [{ itemId, qty: Math.abs(diff), price: num((itemById(itemId) || {}).price) }]
+  });
+  return res;
+}
+
+/* ---------- 统计 / 报表 ---------- */
+function filterOf(view) {
+  const f = S.filters[view];
+  if (f) return f;
+  S.filters[view] = { from: monthStart(), to: today(), wh: '', kw: '', op: '' };
+  return S.filters[view];
+}
+function reportDocs(kind, f) {
+  const kw = (f.kw || '').trim().toLowerCase();
+  return docList(kind).filter(d => {
+    if (f.from && d.date < f.from) return false;
+    if (f.to && d.date > f.to) return false;
+    if (f.wh) {
+      const hit = d.whId === f.wh || d.fromWh === f.wh || d.toWh === f.wh;
+      if (!hit) return false;
+    }
+    if (f.op && d.operator !== f.op) return false;
+    if (kw) {
+      const hay = [d.no, d.whName, d.supplierName, d.customerName, d.fromWhName, d.toWhName, d.operator, d.remark, d.status === 'void' ? '已作废' : '有效']
+        .concat((d.lines || []).map(l => l.name + ' ' + l.code + ' ' + l.spec))
+        .join(' ').toLowerCase();
+      if (hay.indexOf(kw) < 0) return false;
+    }
+    return true;
+  });
+}
+function kpis() {
+  const sm = stockMap();
+  let totalQty = 0, totalVal = 0;
+  data().items.forEach(it => data().warehouses.forEach(w => {
+    const q = sm.get(it.id + '@' + w.id) || 0;
+    totalQty += q; totalVal += q * num(it.price);
+  }));
+  const t = today();
+  const inToday = docList('inbound').filter(d => d.status !== 'void' && d.date === t);
+  const outToday = docList('outbound').filter(d => d.status !== 'void' && d.date === t);
+  const low = lowStockList();
+  return {
+    totalQty, totalVal, lowCount: low.length, itemCount: data().items.length,
+    todayIn: inToday.reduce((a, d) => a + sumQty(d), 0), todayInDocs: inToday.length,
+    todayOut: outToday.reduce((a, d) => a + sumQty(d), 0), todayOutDocs: outToday.length,
+    low
+  };
+}
+function last7() {
+  const out = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const inQ = docList('inbound').filter(x => x.status !== 'void' && x.date === key).reduce((a, x) => a + sumQty(x), 0);
+    const outQ = docList('outbound').filter(x => x.status !== 'void' && x.date === key).reduce((a, x) => a + sumQty(x), 0);
+    out.push({ date: key, label: (d.getMonth() + 1) + '/' + d.getDate(), inQ: round3(inQ), outQ: round3(outQ) });
+  }
+  return out;
+}
+function insights() {
+  const list = [];
+  const k = kpis();
+  if (k.low.length) {
+    const names = k.low.slice(0, 3).map(x => '「' + x.item.name + '」').join('、');
+    list.push({ level: 'warn', text: k.low.length + ' 种物料低于安全库存：' + names + (k.low.length > 3 ? ' 等' : '') + '，建议尽快补货。' });
+  }
+  const limit = Date.now() - 30 * 86400000;
+  const idle = data().items.map(it => {
+    const q = totalOf(it.id);
+    if (q <= 0.0005) return null;
+    const lastOut = docList('outbound').filter(d => d.status !== 'void' && (d.lines || []).some(l => l.itemId === it.id))
+      .map(d => d.date).sort().pop();
+    const stale = !lastOut || new Date(lastOut).getTime() < limit;
+    return stale ? { it, q, lastOut } : null;
+  }).filter(Boolean);
+  if (idle.length) {
+    list.push({ level: 'info', text: idle.length + ' 种物料 30 天没有出库记录（如「' + idle[0].it.name + '」结存 ' + fmt(idle[0].q) + (idle[0].it.unit || '') + '），可考虑清库或促销。' });
+  }
+  const outMap = new Map();
+  docList('outbound').filter(d => d.status !== 'void').forEach(d => (d.lines || []).forEach(l => outMap.set(l.itemId, (outMap.get(l.itemId) || 0) + num(l.qty))));
+  const top = Array.from(outMap.entries()).sort((a, b) => b[1] - a[1])[0];
+  if (top) {
+    const it = itemById(top[0]);
+    if (it) list.push({ level: 'ok', text: '累计出库最多的是「' + it.name + '」，共 ' + fmt(top[1]) + (it.unit || '') + '，建议保持不低于安全库存的备货。' });
+  }
+  if (!list.length) list.push({ level: 'ok', text: '库存结构健康，暂无预警。可以先用「入库」记一笔收货试试。' });
+  return list;
+}
+function itemStockRows(itemId) {
+  const sm = stockMap();
+  return data().warehouses.map(w => ({ wh: w, qty: sm.get(itemId + '@' + w.id) || 0 }));
+}
+
+/* ============================================================
+   UI 层
+   ============================================================ */
+const ICON = {
+  dash: '<svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/></svg>',
+  inbound: '<svg viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0l3-3m-3 3L5 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  outbound: '<svg viewBox="0 0 16 16" fill="none"><path d="M8 13V5m0 0l3 3M8 5L5 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  transfer: '<svg viewBox="0 0 16 16" fill="none"><path d="M3 6h8l-2.2-2.2M13 10H5l2.2 2.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  report: '<svg viewBox="0 0 16 16" fill="none"><path d="M3 13V3h7l3 3v7z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 9.5h5M5.5 11.5h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  stock: '<svg viewBox="0 0 16 16" fill="none"><path d="M2 5.5L8 2l6 3.5v5L8 14l-6-3.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M2 5.5L8 9l6-3.5M8 9v5" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+  base: '<svg viewBox="0 0 16 16" fill="none"><ellipse cx="8" cy="4" rx="5" ry="2" stroke="currentColor" stroke-width="1.3"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4" stroke="currentColor" stroke-width="1.3"/><path d="M3 8c0 1.1 2.2 2 5 2s5-.9 5-2" stroke="currentColor" stroke-width="1.3"/></svg>',
+  member: '<svg viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5.5" r="2.4" stroke="currentColor" stroke-width="1.3"/><path d="M2 13c0-2.2 1.8-3.4 4-3.4s4 1.2 4 3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M11 4.2a2.3 2.3 0 010 4.4M12.2 12.8c0-1.5-.5-2.4-1.4-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  log: '<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3.2l2 1.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  set: '<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8v1.6M8 12.6v1.6M14.2 8h-1.6M3.4 8H1.8M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1M12.4 12.4l-1.1-1.1M4.7 4.7L3.6 3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'
+};
+const TITLES = {
+  dash: ['概览', '工作台'], inbound: ['单据', '入库'], outbound: ['单据', '出库'], transfer: ['单据', '调库'],
+  inboundReport: ['报表', '入库报表'], outboundReport: ['报表', '出库报表'], transferReport: ['报表', '调库报表'], stockReport: ['报表', '库存报表'],
+  base: ['管理', '基础数据'], members: ['管理', '团队成员'], logs: ['管理', '操作日志'], settings: ['管理', '设置']
+};
+const NAVS = [
+  { g: '概览', items: [['dash', '工作台', ICON.dash]] },
+  { g: '单据', items: [['inbound', '入库', ICON.inbound], ['outbound', '出库', ICON.outbound], ['transfer', '调库', ICON.transfer]] },
+  { g: '报表', items: [['inboundReport', '入库报表', ICON.report], ['outboundReport', '出库报表', ICON.report], ['transferReport', '调库报表', ICON.report], ['stockReport', '库存报表', ICON.stock]] },
+  { g: '管理', items: [['base', '基础数据', ICON.base], ['members', '团队成员', ICON.member], ['logs', '操作日志', ICON.log], ['settings', '设置', ICON.set]] }
+];
+
+/* ---------- 基础提示 ---------- */
+function notify(msg, type) {
+  const root = document.getElementById('toastRoot');
+  if (!root) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || '');
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(() => { el.style.transition = '.2s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2400);
+}
+const toast = notify;
+
+function openModal(opts) {
+  const mask = document.createElement('div');
+  mask.className = 'mask';
+  mask.innerHTML = '<div class="modal ' + (opts.wide ? 'wide' : '') + '">' +
+    '<div class="modal-hd"><h3>' + esc(opts.title || '') + '</h3><button class="x" data-close="1" aria-label="关闭">✕</button></div>' +
+    '<div class="modal-bd">' + (opts.body || '') + '</div>' +
+    (opts.footer === false ? '' : '<div class="modal-ft">' + (opts.footer || '<button class="btn" data-close="1">关闭</button>') + '</div>') +
+    '</div>';
+  document.getElementById('modalRoot').appendChild(mask);
+  mask.addEventListener('click', e => {
+    if (e.target === mask || e.target.closest('[data-close]')) closeModal(mask);
+  });
+  if (opts.onMount) opts.onMount(mask);
+  return mask;
+}
+function closeModal(mask) { if (mask && mask.parentNode) mask.parentNode.removeChild(mask); }
+function closeAllModals() { const r = document.getElementById('modalRoot'); if (r) r.innerHTML = ''; }
+function confirmBox(title, msg, onOk, okText) {
+  const mask = openModal({
+    title,
+    body: '<p style="margin:0;color:var(--ink2);line-height:1.8">' + msg + '</p>',
+    footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="cfmOk">' + esc(okText || '确定') + '</button>'
+  });
+  $('#cfmOk', mask).addEventListener('click', () => { closeModal(mask); onOk && onOk(); });
+  return mask;
+}
+
+/* ---------- 登录 / 应用切换 ---------- */
+function showAuth() {
+  closeAllModals();
+  const app = document.getElementById('appView'); if (app) app.classList.add('hidden');
+  const auth = document.getElementById('authView'); if (auth) auth.classList.remove('hidden');
+  const first = document.getElementById('loginUser');
+  if (first) setTimeout(() => first.focus(), 60);
+}
+function switchAuthTab(tab) {
+  $$('#authTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#loginForm').classList.toggle('on', tab === 'login');
+  $('#regForm').classList.toggle('on', tab === 'reg');
+  $('#joinForm').classList.toggle('on', tab === 'join');
+}
+function startApp() {
+  document.getElementById('authView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  $('#meName').textContent = displayName(DB.sess.u);
+  $('#meRole').textContent = ROLE_NAME[myRole()];
+  $('#meAv').textContent = (displayName(DB.sess.u) || '?').slice(0, 1);
+  $('#avatarBtn').textContent = (displayName(DB.sess.u) || '?').slice(0, 1);
+  const t = team();
+  $('#teamName').textContent = t ? t.name : '—';
+  $('#teamRole').textContent = t ? (t.members.length + ' 人 · ' + (ROLE_NAME[myRole()] || '')) : '—';
+  $('#teamAv').textContent = t ? (t.name || '仓').slice(0, 1) : '仓';
+  $('#aiModeChip').textContent = aiCfg().key ? '大模型增强' : '规则引擎';
+  renderNav();
+  const initial = (location.hash || '').replace(/^#\//, '') || 'dash';
+  route(TITLES[initial] ? initial : 'dash', true);
+  if (!AIState.greeted) { AIState.greeted = true; setTimeout(() => aiGreeting(), 400); }
+}
+
+/* ---------- 路由 ---------- */
+function renderNav() {
+  const low = lowStockList().length;
+  const html = NAVS.map(g => '<div class="nav-grp">' + g.g + '</div>' + g.items.map(([v, label, icon]) =>
+    '<a class="nav-item ' + (S.view === v ? 'on' : '') + '" data-view="' + v + '" href="#/' + v + '">' + icon + '<span>' + label + '</span>' +
+    (v === 'stockReport' && low ? '<span class="badge">' + low + '</span>' : '') + '</a>').join('')).join('');
+  $('#nav').innerHTML = html;
+  $$('#nav .nav-item').forEach(el => el.addEventListener('click', e => {
+    e.preventDefault();
+    route(el.dataset.view);
+    $('#side').classList.remove('open');
+  }));
+}
+function renderCrumb() {
+  const t = TITLES[S.view] || ['', ''];
+  $('#crumb').innerHTML = '<span>' + t[0] + '</span><span style="color:#c3ccdb">/</span><b>' + t[1] + '</b>';
+}
+function route(view, silent) {
+  if (!TITLES[view]) view = 'dash';
+  S.view = view;
+  try {
+    if (location.hash !== '#/' + view) history.replaceState(null, '', '#/' + view);
+  } catch (e) { location.hash = '#/' + view; }
+  $$('#nav .nav-item').forEach(el => el.classList.toggle('on', el.dataset.view === view));
+  renderCrumb();
+  render();
+  window.scrollTo(0, 0);
+}
+function render() {
+  const root = $('#viewRoot');
+  const fn = {
+    dash: viewDash, inbound: () => viewDoc('inbound'), outbound: () => viewDoc('outbound'), transfer: () => viewDoc('transfer'),
+    inboundReport: () => viewReport('inbound'), outboundReport: () => viewReport('outbound'), transferReport: () => viewReport('transfer'),
+    stockReport: viewStock, base: viewBase, members: viewMembers, logs: viewLogs, settings: viewSettings
+  }[S.view];
+  root.innerHTML = fn ? fn() : '';
+  const mount = {
+    dash: mountDash, inbound: () => mountDoc('inbound'), outbound: () => mountDoc('outbound'), transfer: () => mountDoc('transfer'),
+    inboundReport: () => mountReport('inbound'), outboundReport: () => mountReport('outbound'), transferReport: () => mountReport('transfer'),
+    stockReport: mountStock, base: mountBase, members: mountMembers, logs: mountLogs, settings: mountSettings
+  }[S.view];
+  if (mount) mount();
+}
+
+/* ---------- 工作台 ---------- */
+function viewDash() {
+  const k = kpis(), days = last7();
+  const maxV = Math.max(1, ...days.map(d => Math.max(d.inQ, d.outQ)));
+  const chart = days.map(d => '<div class="col"><div class="bars">' +
+    '<div class="bar in" style="height:' + clamp(d.inQ / maxV * 112, 2, 112) + 'px" title="入库 ' + fmt(d.inQ) + '"></div>' +
+    '<div class="bar out" style="height:' + clamp(d.outQ / maxV * 112, 2, 112) + 'px" title="出库 ' + fmt(d.outQ) + '"></div>' +
+    '</div><span class="lb">' + d.label + '</span></div>').join('');
+  const ins = insights();
+  const recent = [].concat(
+    docList('inbound').slice(0, 5).map(d => ({ d, kind: 'inbound' })),
+    docList('outbound').slice(0, 5).map(d => ({ d, kind: 'outbound' })),
+    docList('transfer').slice(0, 5).map(d => ({ d, kind: 'transfer' }))
+  ).sort((a, b) => (b.d.createdAt - a.d.createdAt) || String(b.d.no || '').localeCompare(String(a.d.no || ''))).slice(0, 6);
+  const lowRows = k.low.slice(0, 5).map(x => '<tr><td><div class="name">' + esc(x.item.name) + '</div><div class="sub">' + esc(x.item.code || '') + '</div></td>' +
+    '<td class="num right">' + fmt(x.qty) + '</td><td class="num right muted">' + fmt(x.safe) + '</td>' +
+    '<td class="right"><span class="chip warn">缺 ' + fmt(x.gap) + '</span></td></tr>').join('');
+  return '<div class="page-head"><div><h1>' + esc(team().name) + '</h1><p>' + today() + ' · 库存与单据实时汇总</p></div>' +
+    '<div class="sp"><button class="btn" data-goto="stockReport">查看库存</button><button class="btn pri" data-goto="inbound">+ 新建入库单</button></div></div>' +
+    '<div class="kpis">' +
+    '<div class="kpi"><div class="lb"><span class="ic">' + ICON.stock + '</span>库存总量</div><div class="vl">' + fmt(k.totalQty) + '<small>件/单位</small></div><div class="ft">' + k.itemCount + ' 种物料 · 库存金额 ¥' + money(k.totalVal) + '</div></div>' +
+    '<div class="kpi teal"><div class="lb"><span class="ic">' + ICON.inbound + '</span>今日入库</div><div class="vl">' + fmt(k.todayIn) + '<small>件</small></div><div class="ft">' + k.todayInDocs + ' 张入库单</div></div>' +
+    '<div class="kpi"><div class="lb"><span class="ic">' + ICON.outbound + '</span>今日出库</div><div class="vl">' + fmt(k.todayOut) + '<small>件</small></div><div class="ft">' + k.todayOutDocs + ' 张出库单</div></div>' +
+    '<div class="kpi ' + (k.lowCount ? 'dan' : '') + '"><div class="lb"><span class="ic">' + ICON.log + '</span>库存预警</div><div class="vl">' + k.lowCount + '<small>种</small></div><div class="ft">' + (k.lowCount ? '低于安全库存，需补货' : '库存健康') + '</div></div>' +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:1.6fr 1fr;gap:14px" class="dash-grid">' +
+    '<div class="card"><div class="card-hd"><h3>近 7 天出入库</h3><span class="sp legend"><span><i style="background:#2f5bea"></i>入库</span><span><i style="background:#f4764a"></i>出库</span></span></div>' +
+    '<div class="card-bd"><div class="chart">' + chart + '</div></div></div>' +
+    '<div class="card"><div class="card-hd"><h3>AI 洞察</h3><span class="sp"><button class="btn sm" id="dashAskAI">问 AI</button></span></div><div class="card-bd"><ul style="margin:0;padding-left:18px;font-size:12.8px;line-height:1.9;color:var(--ink2)">' +
+    ins.map(x => '<li style="margin-bottom:8px">' + esc(x.text) + '</li>').join('') + '</ul></div></div>' +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px" class="dash-grid2">' +
+    '<div class="card"><div class="card-hd"><h3>库存预警</h3><span class="sp"><a href="#/stockReport" class="btn sm">全部</a></span></div>' +
+    (k.low.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>物料</th><th class="right">现有</th><th class="right">安全库存</th><th class="right">缺口</th></tr></thead><tbody>' + lowRows + '</tbody></table></div>'
+      : '<div class="tbl-empty"><div class="big">暂无预警</div><div class="sm">所有物料都高于安全库存</div></div>') + '</div>' +
+    '<div class="card"><div class="card-hd"><h3>最近单据</h3><span class="sp"><a href="#/inboundReport" class="btn sm">单据报表</a></span></div>' +
+    (recent.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>单号</th><th>类型</th><th class="right">数量</th><th class="right">操作人</th></tr></thead><tbody>' +
+      recent.map(r => '<tr><td class="mono" style="font-size:12px">' + esc(r.d.no) + '</td><td><span class="chip ' + (r.kind === 'inbound' ? 'ok' : r.kind === 'outbound' ? 'warn' : 'pri') + '">' + KIND_META[r.kind].label + '</span>' +
+        (r.d.status === 'void' ? ' <span class="chip dan">已作废</span>' : '') + '</td><td class="num right">' + fmt(sumQty(r.d)) + '</td><td class="right sub">' + esc(r.d.operator) + '</td></tr>').join('') +
+      '</tbody></table></div>' : '<div class="tbl-empty"><div class="big">还没有单据</div><div class="sm">去「入库」记第一笔收货</div></div>') + '</div>' +
+    '</div>';
+}
+function mountDash() {
+  $$('[data-goto]').forEach(b => b.addEventListener('click', () => route(b.dataset.goto)));
+  const ask = $('#dashAskAI'); if (ask) ask.addEventListener('click', () => openDrawer('库存有什么风险？'));
+}
+
+/* ---------- 单据页 ---------- */
+function lineRow(kind) {
+  const withPrice = kind !== 'transfer';
+  const tr = document.createElement('tr');
+  tr.innerHTML = '<td style="width:34%"><select class="inp li-item"><option value="">选择物料</option>' +
+    data().items.map(it => '<option value="' + it.id + '" data-price="' + num(it.price) + '">' + esc(it.name + (it.spec ? ' · ' + it.spec : '')) + '</option>').join('') + '</select></td>' +
+    '<td class="right" style="width:96px"><span class="li-avail muted num">—</span></td>' +
+    '<td style="width:110px"><input class="inp li-qty" type="number" min="0" step="any" placeholder="0" inputmode="decimal"></td>' +
+    (withPrice ? '<td style="width:120px"><input class="inp li-price" type="number" min="0" step="any" placeholder="0.00" inputmode="decimal"></td>' : '') +
+    (withPrice ? '<td class="right amt li-amt" style="width:110px">0.00</td>' : '<td class="right amt li-amt" style="width:110px">—</td>') +
+    '<td style="width:44px" class="right"><button type="button" class="line-del" title="删除此行">✕</button></td>';
+  return tr;
+}
+function viewDoc(kind) {
+  const meta = KIND_META[kind], isT = kind === 'transfer';
+  const date = today();
+  const noPreview = (() => {
+    const t = team(); t.counters = t.counters || {};
+    const key = meta.prefix + date.replace(/-/g, '').slice(2);
+    return key + '-' + String((t.counters[key] || 0) + 1).padStart(3, '0');
+  })();
+  const whOpts = sel => '<option value="">请选择仓库</option>' + data().warehouses.map(w => '<option value="' + w.id + '"' + (sel === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
+  const parOpts = (list, ph) => '<option value="">' + ph + '</option>' + list.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
+  const canWrite = can('doc.write');
+  return '<div class="page-head"><div><h1>新建' + meta.label + '</h1><p>' + (isT ? '同一物料在不同仓库之间转移，总库存不变' : '保存后立即影响库存，可随时查看报表或作废') + '</p></div>' +
+    '<div class="sp"><span class="chip pri mono" id="docNoPreview">' + noPreview + '</span></div></div>' +
+    (canWrite ? '' : '<div class="note warn" style="margin-bottom:12px">你当前是「' + ROLE_NAME[myRole()] + '」，只能查看数据，无法开单。需要开单请联系管理员调整角色。</div>') +
+    '<div class="card"><div class="card-bd"><div class="form-grid">' +
+    '<div class="field"><label>单据日期</label><input class="inp" type="date" id="docDate" value="' + date + '"></div>' +
+    (isT
+      ? '<div class="field"><label>调出仓库 <span class="req">*</span></label><select class="inp" id="docFromWh">' + whOpts('') + '</select></div>' +
+        '<div class="field"><label>调入仓库 <span class="req">*</span></label><select class="inp" id="docToWh">' + whOpts('') + '</select></div>'
+      : '<div class="field"><label>' + (kind === 'inbound' ? '入库' : '出库') + '仓库 <span class="req">*</span></label><select class="inp" id="docWh">' + whOpts(data().warehouses[0] && data().warehouses[0].id) + '</select></div>' +
+        '<div class="field"><label>' + (kind === 'inbound' ? '供应商' : '客户') + '</label><select class="inp" id="docPartner">' +
+        (kind === 'inbound' ? parOpts(data().suppliers, '不指定供应商') : parOpts(data().customers, '不指定客户')) + '</select></div>') +
+    '<div class="field"><label>经手人</label><input class="inp" id="docOperator" value="' + esc(displayName(DB.sess.u)) + '"></div>' +
+    '<div class="field span2"><label>备注</label><input class="inp" id="docRemark" placeholder="选填，例如：订单号 / 车牌 / 用途"></div>' +
+    '</div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>物料明细</h3><span class="sp"><span class="muted" style="font-size:12px">支持一行一种物料</span><button class="btn sm" type="button" id="addLine">+ 添加一行</button></span></div>' +
+    '<div class="card-bd tight"><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>物料</th><th class="right">可用库存</th><th>数量</th>' +
+    (isT ? '' : '<th>单价</th><th class="right">金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
+    '<div class="doc-total"><span>合计数量 <b id="totQty">0</b></span>' + (isT ? '' : '<span>合计金额 <b id="totAmt">0.00</b></span>') + '</div></div>' +
+    '<div class="doc-foot"><button class="btn" type="button" id="resetDoc">重置</button><button class="btn pri" type="button" id="saveDoc"' + (canWrite ? '' : ' disabled') + '>保存' + meta.label + '</button></div></div>' +
+    '<div id="docResult" style="margin-top:14px"></div>';
+}
+function mountDoc(kind) {
+  const tbody = $('#linesBody');
+  const isT = kind === 'transfer';
+  const whSel = () => (isT ? $('#docFromWh').value : $('#docWh').value);
+  const recalc = () => {
+    let q = 0, a = 0;
+    $$('tr', tbody).forEach(tr => {
+      const qty = num($('.li-qty', tr).value);
+      const priceEl = $('.li-price', tr);
+      const price = priceEl ? num(priceEl.value) : 0;
+      const amt = qty * price;
+      q += qty; a += amt;
+      const cell = $('.li-amt', tr); if (cell) cell.textContent = isT ? '—' : money(amt);
+    });
+    $('#totQty').textContent = fmt(q);
+    if (!isT) $('#totAmt').textContent = money(a);
+  };
+  const setAvail = tr => {
+    const itemId = $('.li-item', tr).value;
+    const wh = whSel();
+    const span = $('.li-avail', tr);
+    if (!itemId || !wh) { span.textContent = '—'; span.className = 'li-avail muted num'; return; }
+    const q = qtyOf(itemId, wh);
+    span.textContent = fmt(q);
+    span.className = 'li-avail num ' + (q <= 0 ? 'chip dan' : '');
+    if (q <= 0) { span.className = 'li-avail num'; span.style.color = 'var(--dan)'; } else { span.style.color = ''; }
+  };
+  const addRow = () => {
+    const tr = lineRow(kind);
+    tbody.appendChild(tr);
+    $('.li-item', tr).addEventListener('change', e => {
+      const priceEl = $('.li-price', tr);
+      if (priceEl) { const p = e.target.selectedOptions[0] && e.target.selectedOptions[0].dataset.price; priceEl.value = p && p !== '0' ? p : ''; }
+      setAvail(tr); recalc();
+    });
+    $$('input', tr).forEach(inp => inp.addEventListener('input', () => { setAvail(tr); recalc(); }));
+    $('.line-del', tr).addEventListener('click', () => { tr.remove(); if (!$$('tr', tbody).length) addRow(); recalc(); });
+    recalc();
+    return tr;
+  };
+  addRow(); addRow(); addRow();
+  $('#addLine').addEventListener('click', () => { const tr = addRow(); $('.li-item', tr).focus(); });
+  if (isT) { $('#docFromWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
+  else { $('#docWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
+  $('#resetDoc').addEventListener('click', () => { route(kind); });
+  $('#saveDoc').addEventListener('click', () => {
+    if (!can('doc.write')) { notify('当前角色不能开单', 'err'); return; }
+    const lines = $$('tr', tbody).map(tr => ({
+      itemId: $('.li-item', tr).value,
+      qty: num($('.li-qty', tr).value),
+      price: isT ? 0 : num($('.li-price', tr).value)
+    })).filter(l => l.itemId && l.qty > 0);
+    const opt = {
+      date: $('#docDate').value, operator: $('#docOperator').value, remark: $('#docRemark').value.trim(), lines
+    };
+    if (isT) { opt.fromWh = $('#docFromWh').value; opt.toWh = $('#docToWh').value; }
+    else { opt.whId = $('#docWh').value; if (kind === 'inbound') opt.supplierId = $('#docPartner').value; else opt.customerId = $('#docPartner').value; }
+    const res = commitDoc(kind, opt);
+    if (!res.ok) { notify(res.msg, 'err'); return; }
+    notify(metaLabel(kind) + ' ' + res.doc.no + ' 已保存', 'ok');
+    const r = $('#docResult');
+    r.innerHTML = '<div class="card" style="border-color:#cfe7d9;background:#f7fdfa"><div class="card-bd" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+      '<span class="chip ok">已保存</span><b class="mono">' + esc(res.doc.no) + '</b>' +
+      '<span class="muted">合计 ' + fmt(sumQty(res.doc)) + ' · ' + res.doc.lines.length + ' 行</span>' +
+      '<span style="margin-left:auto;display:flex;gap:8px"><button class="btn sm" data-viewdoc="' + res.doc.id + '">查看单据</button>' +
+      '<button class="btn sm" data-goto="' + KIND_META[kind].report + '">去报表</button></span></div></div>';
+    $$('[data-viewdoc]', r).forEach(b => b.addEventListener('click', () => showDocModal(kind, b.dataset.viewdoc)));
+    $$('[data-goto]', r).forEach(b => b.addEventListener('click', () => route(b.dataset.goto)));
+    $$('tr', tbody).forEach(tr => tr.remove());
+    addRow(); addRow();
+    renderNav();
+    const t = team(); t.counters = t.counters || {};
+    const key = KIND_META[kind].prefix + today().replace(/-/g, '').slice(2);
+    $('#docNoPreview').textContent = key + '-' + String((t.counters[key] || 0) + 1).padStart(3, '0');
+  });
+}
+function metaLabel(kind) { return KIND_META[kind].label; }
+
+/* ---------- 单据详情 ---------- */
+function showDocModal(kind, id) {
+  const d = findDoc(kind, id);
+  if (!d) { notify('单据不存在', 'err'); return; }
+  const isT = kind === 'transfer';
+  const rows = (d.lines || []).map((l, i) => '<tr><td class="right">' + (i + 1) + '</td><td>' + esc(l.name) + (l.spec ? '<div style="font-size:11px;color:#7d8ca3">' + esc(l.spec) + '</div>' : '') + '</td>' +
+    '<td>' + esc(l.code || '') + '</td><td class="right">' + fmt(l.qty) + ' ' + esc(l.unit || '') + '</td>' +
+    (isT ? '' : '<td class="right">' + money(l.price) + '</td><td class="right">' + money(num(l.qty) * num(l.price)) + '</td>') + '</tr>').join('');
+  const body = '<div class="doc-view print-area"><div class="dv-hd"><h2>' + KIND_META[kind].label + '</h2><div class="no">单号 ' + esc(d.no) + (d.status === 'void' ? '（已作废）' : '') + '</div></div>' +
+    '<div class="meta"><div><span>日期：</span>' + esc(d.date) + '</div>' +
+    (isT ? '<div><span>调出：</span>' + esc(d.fromWhName) + '</div><div><span>调入：</span>' + esc(d.toWhName) + '</div>'
+      : '<div><span>仓库：</span>' + esc(d.whName) + '</div><div><span>' + (kind === 'inbound' ? '供应商' : '客户') + '：</span>' + esc((kind === 'inbound' ? d.supplierName : d.customerName) || '—') + '</div>') +
+    '<div><span>经手人：</span>' + esc(d.operator) + '</div><div><span>制单：</span>' + esc(d.createdByName || '') + '</div><div><span>备注：</span>' + esc(d.remark || '—') + '</div></div>' +
+    '<table><thead><tr><th class="right" style="width:38px">#</th><th>物料</th><th style="width:110px">编码</th><th class="right" style="width:96px">数量</th>' +
+    (isT ? '' : '<th class="right" style="width:90px">单价</th><th class="right" style="width:100px">金额</th>') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="tot"><span>合计数量 <b>' + fmt(sumQty(d)) + '</b></span>' + (isT ? '' : '<span>合计金额 <b>¥' + money(sumAmt(d)) + '</b></span>') + '</div>' +
+    '<div class="sign"><span>制单人：' + esc(d.createdByName || '') + '</span><span>仓管员：____________</span><span>日期：' + esc(d.date) + '</span></div></div>';
+  const mask = openModal({
+    title: '单据详情', wide: true, body,
+    footer: '<button class="btn" data-close="1">关闭</button>' + (can('doc.void') && d.status !== 'void' ? '<button class="btn dan" id="voidDocBtn">作废此单</button>' : '') +
+      '<button class="btn pri" id="printDocBtn">打印</button>'
+  });
+  const p = $('#printDocBtn', mask); if (p) p.addEventListener('click', () => window.print());
+  const v = $('#voidDocBtn', mask);
+  if (v) v.addEventListener('click', () => confirmBox('作废单据', '作废后库存会自动回冲，单据保留在报表中并标记为「已作废」。确定作废 ' + esc(d.no) + ' 吗？', () => {
+    const r = voidDoc(kind, d.id);
+    if (!r.ok) { notify(r.msg, 'err'); return; }
+    notify('已作废，库存已回冲', 'ok');
+    closeAllModals(); render();
+  }, '确认作废'));
+}
+
+/* ---------- 报表 ---------- */
+function viewReport(kind) {
+  const meta = KIND_META[kind], isT = kind === 'transfer';
+  const f = filterOf(meta.report);
+  const docs = reportDocs(kind, f);
+  const valid = docs.filter(d => d.status !== 'void');
+  const qty = valid.reduce((a, d) => a + sumQty(d), 0);
+  const amt = valid.reduce((a, d) => a + sumAmt(d), 0);
+  const whOpts = '<option value="">全部仓库</option>' + data().warehouses.map(w => '<option value="' + w.id + '"' + (f.wh === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
+  const ops = Array.from(new Set(docList(kind).map(d => d.operator).filter(Boolean)));
+  const rows = docs.map(d => '<tr>' +
+    '<td class="mono" style="font-size:12px">' + esc(d.no) + '</td>' +
+    '<td class="nowrap">' + esc(d.date) + '</td>' +
+    '<td>' + esc(isT ? (d.fromWhName + ' → ' + d.toWhName) : d.whName) + '</td>' +
+    '<td>' + esc(isT ? '—' : ((kind === 'inbound' ? d.supplierName : d.customerName) || '—')) + '</td>' +
+    '<td class="num right">' + fmt(sumQty(d)) + '</td>' +
+    (isT ? '' : '<td class="num right">' + money(sumAmt(d)) + '</td>') +
+    '<td>' + esc(d.operator) + '</td>' +
+    '<td>' + (d.status === 'void' ? '<span class="chip dan">已作废</span>' : '<span class="chip ok">有效</span>') + '</td>' +
+    '<td><div class="acts"><button class="btn sm" data-doc="' + d.id + '">查看</button>' +
+    (can('doc.void') && d.status !== 'void' ? '<button class="btn sm dan" data-void="' + d.id + '">作废</button>' : '') + '</div></td></tr>').join('');
+  return '<div class="page-head"><div><h1>' + meta.label.replace('单', '报表') + '</h1><p>按日期、仓库、关键词筛选，可导出 CSV 或打印</p></div>' +
+    '<div class="sp"><button class="btn" id="expCsv">导出 CSV</button><button class="btn" id="printRpt">打印</button><button class="btn pri" data-goto="' + meta.view + '">+ 新建' + meta.label + '</button></div></div>' +
+    '<div class="card"><div class="card-bd"><div class="filters">' +
+    '<div class="field"><label>开始日期</label><input class="inp" type="date" id="fFrom" value="' + esc(f.from) + '"></div>' +
+    '<div class="field"><label>结束日期</label><input class="inp" type="date" id="fTo" value="' + esc(f.to) + '"></div>' +
+    '<div class="field"><label>仓库</label><select class="inp" id="fWh">' + whOpts + '</select></div>' +
+    '<div class="field"><label>经手人</label><select class="inp" id="fOp"><option value="">全部</option>' + ops.map(o => '<option value="' + esc(o) + '"' + (f.op === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></div>' +
+    '<div class="field grow"><label>关键词</label><input class="inp" id="fKw" placeholder="单号 / 物料 / 往来单位 / 备注" value="' + esc(f.kw) + '"></div>' +
+    '<button class="btn" id="fReset">重置</button></div>' +
+    '<div class="sum-chips"><span class="sum-chip">单据 <b>' + docs.length + '</b> 张</span><span class="sum-chip">有效数量 <b>' + fmt(qty) + '</b></span>' +
+    (isT ? '' : '<span class="sum-chip">有效金额 <b>¥' + money(amt) + '</b></span>') +
+    '<span class="sum-chip">作废 <b>' + (docs.length - valid.length) + '</b> 张</span></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>单号</th><th>日期</th><th>仓库</th>' +
+    '<th>' + (isT ? '方向' : (kind === 'inbound' ? '供应商' : '客户')) + '</th><th class="right">数量</th>' + (isT ? '' : '<th class="right">金额</th>') +
+    '<th>经手人</th><th>状态</th><th></th></tr></thead><tbody>' +
+    (docs.length ? rows : '<tr><td colspan="9"><div class="tbl-empty"><div class="big">该条件下没有单据</div><div class="sm">调整日期范围或关键词试试</div></div></td></tr>') +
+    '</tbody></table></div></div></div>';
+}
+function mountReport(kind) {
+  const meta = KIND_META[kind], f = filterOf(meta.report);
+  const bind = () => {
+    f.from = $('#fFrom').value; f.to = $('#fTo').value; f.wh = $('#fWh').value; f.op = $('#fOp').value; f.kw = $('#fKw').value;
+    render();
+  };
+  ['fFrom', 'fTo', 'fWh', 'fOp'].forEach(id => $('#' + id).addEventListener('change', bind));
+  let timer = null;
+  $('#fKw').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(bind, 260); });
+  $('#fReset').addEventListener('click', () => { S.filters[meta.report] = { from: monthStart(), to: today(), wh: '', kw: '', op: '' }; render(); });
+  $('#expCsv').addEventListener('click', () => exportDocCsv(kind));
+  $('#printRpt').addEventListener('click', () => window.print());
+  $$('[data-doc]').forEach(b => b.addEventListener('click', () => showDocModal(kind, b.dataset.doc)));
+  $$('[data-void]').forEach(b => b.addEventListener('click', () => {
+    const d = findDoc(kind, b.dataset.void);
+    confirmBox('作废单据', '作废 ' + esc(d.no) + ' 后库存自动回冲，单据仍保留在报表里。确定吗？', () => {
+      const r = voidDoc(kind, d.id); notify(r.ok ? '已作废' : r.msg, r.ok ? 'ok' : 'err'); render();
+    }, '确认作废');
+  }));
+  $$('[data-goto]').forEach(b => b.addEventListener('click', () => route(b.dataset.goto)));
+}
+function exportDocCsv(kind) {
+  const meta = KIND_META[kind], f = filterOf(meta.report);
+  const docs = reportDocs(kind, f);
+  const isT = kind === 'transfer';
+  const head = ['单号', '日期', '类型', '仓库', isT ? '调出→调入' : (kind === 'inbound' ? '供应商' : '客户'), '数量', '金额', '经手人', '状态', '物料明细', '备注'];
+  const rows = docs.map(d => [d.no, d.date, meta.label, isT ? '' : d.whName, isT ? (d.fromWhName + '→' + d.toWhName) : ((kind === 'inbound' ? d.supplierName : d.customerName) || ''),
+    sumQty(d), isT ? '' : sumAmt(d).toFixed(2), d.operator, d.status === 'void' ? '已作废' : '有效',
+  (d.lines || []).map(l => l.name + '×' + l.qty + (l.unit || '')).join('; '), d.remark || '']);
+  exportCSV(meta.label + '_' + today() + '.csv', head, rows);
+}
+function exportCSV(filename, headers, rows) {
+  const csv = [headers].concat(rows).map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  notify('已导出 ' + filename, 'ok');
+}
+
+/* ---------- 库存报表 ---------- */
+function viewStock() {
+  const f = filterOf('stock');
+  const kw = (f.kw || '').trim().toLowerCase();
+  const whs = data().warehouses;
+  const sm = stockMap();
+  let rows = [];
+  data().items.forEach(it => {
+    if (kw && !((it.name + ' ' + (it.code || '') + ' ' + (it.spec || '') + ' ' + (it.category || '')).toLowerCase().includes(kw))) return;
+    const cells = whs.map(w => ({ w, q: sm.get(it.id + '@' + w.id) || 0 }));
+    const total = cells.reduce((a, c) => a + c.q, 0);
+    if (f.wh && !cells.some(c => c.w.id === f.wh)) return;
+    if (f.wh) { const only = cells.find(c => c.w.id === f.wh); rows.push({ it, cells, total: only ? only.q : 0 }); return; }
+    rows.push({ it, cells, total });
+  });
+  if (f.warn === '1') rows = rows.filter(r => num(r.it.safeStock) > 0 && r.total < num(r.it.safeStock));
+  rows.sort((a, b) => (a.it.name || '').localeCompare(b.it.name || '', 'zh'));
+  let totQty = 0, totVal = 0;
+  rows.forEach(r => { totQty += r.total; totVal += r.total * num(r.it.price); });
+  const whCols = (f.wh ? whs.filter(w => w.id === f.wh) : whs);
+  const body = rows.map(r => {
+    const st = stockStatus(r.total, r.it.safeStock);
+    return '<tr><td><div class="name">' + esc(r.it.name) + '</div><div class="sub">' + esc(r.it.code || '') + (r.it.spec ? ' · ' + esc(r.it.spec) : '') + '</div></td>' +
+      whCols.map(w => '<td class="num right' + ((r.cells.find(c => c.w.id === w.id) || {}).q ? '' : ' muted') + '">' + fmt((r.cells.find(c => c.w.id === w.id) || {}).q || 0) + '</td>').join('') +
+      '<td class="num right"><b>' + fmt(r.total) + '</b> <span class="muted">' + esc(r.it.unit || '') + '</span></td>' +
+      '<td class="num right">' + money(num(r.it.price)) + '</td><td class="num right">' + money(r.total * num(r.it.price)) + '</td>' +
+      '<td class="right">' + fmt(r.it.safeStock) + '</td><td><span class="chip ' + st.cls + '">' + st.label + '</span></td>' +
+      '<td><div class="acts"><button class="btn sm" data-detail="' + r.it.id + '">明细</button>' + (can('doc.write') ? '<button class="btn sm" data-check="' + r.it.id + '">盘点</button>' : '') + '</div></td></tr>';
+  }).join('');
+  return '<div class="page-head"><div><h1>库存报表</h1><p>按仓库汇总实时结存，支持盘点调整与导出</p></div>' +
+    '<div class="sp"><button class="btn" id="expStock">导出 CSV</button><button class="btn" id="printStock">打印</button><button class="btn pri" data-goto="stockReport" id="refreshStock">刷新</button></div></div>' +
+    '<div class="card"><div class="card-bd"><div class="filters">' +
+    '<div class="field"><label>仓库</label><select class="inp" id="sWh"><option value="">全部仓库</option>' + whs.map(w => '<option value="' + w.id + '"' + (f.wh === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('') + '</select></div>' +
+    '<div class="field grow"><label>关键词</label><input class="inp" id="sKw" placeholder="物料名称 / 编码 / 规格" value="' + esc(f.kw) + '"></div>' +
+    '<label style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);padding-bottom:9px"><input type="checkbox" id="sWarn"' + (f.warn === '1' ? ' checked' : '') + '> 只看预警</label>' +
+    '<button class="btn" id="sReset">重置</button></div>' +
+    '<div class="sum-chips"><span class="sum-chip">物料 <b>' + rows.length + '</b> 种</span><span class="sum-chip">结存数量 <b>' + fmt(totQty) + '</b></span>' +
+    '<span class="sum-chip">库存金额 <b>¥' + money(totVal) + '</b></span><span class="sum-chip">预警 <b>' + lowStockList().length + '</b> 种</span></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>物料</th>' +
+    whCols.map(w => '<th class="right">' + esc(w.name) + '</th>').join('') +
+    '<th class="right">合计</th><th class="right">单价</th><th class="right">金额</th><th class="right">安全库存</th><th>状态</th><th></th></tr></thead><tbody>' +
+    (rows.length ? body : '<tr><td colspan="' + (whCols.length + 8) + '"><div class="tbl-empty"><div class="big">没有匹配的物料</div><div class="sm">换个关键词，或到「基础数据」新增物料</div></div></td></tr>') +
+    '</tbody></table></div></div></div>';
+}
+function mountStock() {
+  const f = filterOf('stock');
+  $('#sWh').addEventListener('change', e => { f.wh = e.target.value; render(); });
+  let tm = null;
+  $('#sKw').addEventListener('input', e => { clearTimeout(tm); tm = setTimeout(() => { f.kw = e.target.value; render(); }, 260); });
+  $('#sWarn').addEventListener('change', e => { f.warn = e.target.checked ? '1' : ''; render(); });
+  $('#sReset').addEventListener('click', () => { S.filters.stock = { from: monthStart(), to: today(), wh: '', kw: '', op: '' }; render(); });
+  $('#refreshStock').addEventListener('click', () => render());
+  $('#printStock').addEventListener('click', () => window.print());
+  $('#expStock').addEventListener('click', () => {
+    const whs = data().warehouses;
+    const head = ['物料', '编码', '规格', '单位'].concat(whs.map(w => w.name)).concat(['合计', '单价', '金额', '安全库存', '状态']);
+    const rows = $$('.tbl tbody tr').map(tr => $$('td', tr).map(td => td.innerText.trim())).filter(r => r.length >= 6 && r[0] && !/没有匹配/.test(r[0]));
+    exportCSV('库存报表_' + today() + '.csv', head, rows);
+  });
+  $$('[data-detail]').forEach(b => b.addEventListener('click', () => showItemStockModal(b.dataset.detail)));
+  $$('[data-check]').forEach(b => b.addEventListener('click', () => openCheckModal(b.dataset.check)));
+}
+function showItemStockModal(itemId) {
+  const it = itemById(itemId); if (!it) return;
+  const rows = itemStockRows(itemId).map(r => '<tr><td>' + esc(r.wh.name) + '</td><td class="num right">' + fmt(r.qty) + ' ' + esc(it.unit || '') + '</td><td class="num right">' + money(r.qty * num(it.price)) + '</td></tr>').join('');
+  const moves = [].concat(
+    docList('inbound').filter(d => d.status !== 'void').map(d => ({ d, sign: '+' })),
+    docList('outbound').filter(d => d.status !== 'void').map(d => ({ d, sign: '-' })),
+    docList('transfer').filter(d => d.status !== 'void').map(d => ({ d, sign: '⇄' }))
+  ).map(x => {
+    const q = (x.d.lines || []).filter(l => l.itemId === itemId).reduce((a, l) => a + num(l.qty), 0);
+    return { d: x.d, q, sign: x.sign };
+  }).filter(x => x.q > 0).sort((a, b) => (b.d.createdAt - a.d.createdAt) || String(b.d.no || '').localeCompare(String(a.d.no || ''))).slice(0, 8);
+  openModal({
+    title: it.name, wide: true,
+    body: '<div class="sum-chips" style="margin-top:0"><span class="sum-chip">编码 <b>' + esc(it.code || '—') + '</b></span><span class="sum-chip">规格 <b>' + esc(it.spec || '—') + '</b></span>' +
+      '<span class="sum-chip">单价 <b>¥' + money(it.price) + '</b></span><span class="sum-chip">安全库存 <b>' + fmt(it.safeStock) + '</b></span></div>' +
+      '<table class="tbl" style="margin-top:14px"><thead><tr><th>仓库</th><th class="right">结存</th><th class="right">金额</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      (moves.length ? '<h4 style="margin:18px 0 8px;font-size:13px">最近出入库</h4><table class="tbl"><thead><tr><th>单号</th><th>日期</th><th class="right">数量</th></tr></thead><tbody>' +
+        moves.map(m => '<tr><td class="mono" style="font-size:12px">' + esc(m.d.no) + '</td><td>' + esc(m.d.date) + '</td><td class="num right">' + esc(m.sign) + fmt(m.q) + '</td></tr>').join('') + '</tbody></table>' : '')
+  });
+}
+function openCheckModal(itemId) {
+  const it = itemById(itemId); if (!it) return;
+  const whs = data().warehouses;
+  const body = '<div class="field"><label>仓库</label><select class="inp" id="ckWh">' + whs.map(w => '<option value="' + w.id + '">' + esc(w.name) + '</option>').join('') + '</select></div>' +
+    '<div class="field" style="margin-top:12px"><label>盘点后实际数量</label><input class="inp" id="ckQty" type="number" step="any" placeholder="0"></div>' +
+    '<div class="note" style="margin-top:12px">盘点会按差额自动生成一张入库单或出库单，原因写入单据备注，可追溯。</div>';
+  const mask = openModal({
+    title: '盘点调整 · ' + it.name, body,
+    footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="ckOk">确认调整</button>',
+    onMount: m => {
+      const cur = $('#ckWh', m).value; $('#ckQty', m).value = fmt(qtyOf(itemId, cur)).replace(/,/g, '');
+      $('#ckWh', m).addEventListener('change', e => { $('#ckQty', m).value = fmt(qtyOf(itemId, e.target.value)).replace(/,/g, ''); });
+    }
+  });
+  $('#ckOk', mask).addEventListener('click', () => {
+    const wh = $('#ckWh').value, target = num($('#ckQty').value);
+    const r = logStockAdjust(itemId, wh, target, '盘点调整：系统 ' + fmt(qtyOf(itemId, wh)) + ' → 实际 ' + target);
+    if (!r.ok) { notify(r.msg, 'err'); return; }
+    notify(r.doc ? '已生成盘点调整单 ' + r.doc.no : '数量一致，无需调整', 'ok');
+    closeAllModals(); render(); renderNav();
+  });
+}
+
+/* ---------- 基础数据 ---------- */
+function viewBase() {
+  const tab = S.baseTab, kw = (S.baseKw || '').trim().toLowerCase();
+  const tabs = [['items', '物料档案'], ['warehouses', '仓库'], ['suppliers', '供应商'], ['customers', '客户']];
+  const tabsHtml = tabs.map(([k, n]) => '<button data-tab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + n + '</button>').join('');
+  const addLabel = { items: '新增物料', warehouses: '新增仓库', suppliers: '新增供应商', customers: '新增客户' }[tab];
+  let head = '', body = '', colspan = 6;
+  if (tab === 'items') {
+    colspan = 8;
+    head = '<tr><th>物料</th><th>编码</th><th>规格</th><th>单位</th><th class="right">单价</th><th class="right">安全库存</th><th class="right">当前库存</th><th></th></tr>';
+    const rows = data().items.filter(it => !kw || (it.name + ' ' + (it.code || '') + ' ' + (it.spec || '') + ' ' + (it.category || '')).toLowerCase().includes(kw));
+    body = rows.map(it => '<tr><td><div class="name">' + esc(it.name) + '</div><div class="sub">' + esc(it.category || '未分类') + '</div></td>' +
+      '<td class="mono" style="font-size:12px">' + esc(it.code || '—') + '</td><td>' + esc(it.spec || '—') + '</td><td>' + esc(it.unit || '—') + '</td>' +
+      '<td class="num right">' + money(it.price) + '</td><td class="num right">' + fmt(it.safeStock) + '</td>' +
+      '<td class="num right"><b>' + fmt(totalOf(it.id)) + '</b></td>' +
+      '<td><div class="acts"><button class="btn sm" data-edit="' + it.id + '">编辑</button>' + (can('base.write') ? '<button class="btn sm dan" data-del="' + it.id + '">删除</button>' : '') + '</div></td></tr>').join('');
+  } else if (tab === 'warehouses') {
+    colspan = 6;
+    head = '<tr><th>仓库</th><th>编码</th><th>位置</th><th class="right">物料种类</th><th class="right">结存数量</th><th></th></tr>';
+    const sm = stockMap();
+    const rows = data().warehouses.filter(w => !kw || (w.name + ' ' + (w.code || '') + ' ' + (w.location || '')).toLowerCase().includes(kw));
+    body = rows.map(w => {
+      const items = data().items.filter(it => Math.abs(sm.get(it.id + '@' + w.id) || 0) > 0.0005);
+      const qty = items.reduce((a, it) => a + (sm.get(it.id + '@' + w.id) || 0), 0);
+      return '<tr><td class="name">' + esc(w.name) + '</td><td class="mono" style="font-size:12px">' + esc(w.code || '—') + '</td><td>' + esc(w.location || '—') + '</td>' +
+        '<td class="num right">' + items.length + '</td><td class="num right">' + fmt(qty) + '</td>' +
+        '<td><div class="acts"><button class="btn sm" data-edit="' + w.id + '">编辑</button>' + (can('base.wh') ? '<button class="btn sm dan" data-del="' + w.id + '">删除</button>' : '') + '</div></td></tr>';
+    }).join('');
+  } else {
+    colspan = 5;
+    const list = tab === 'suppliers' ? data().suppliers : data().customers;
+    head = '<tr><th>名称</th><th>联系人</th><th>电话</th><th>备注</th><th></th></tr>';
+    body = list.filter(x => !kw || (x.name + ' ' + (x.contact || '') + ' ' + (x.phone || '')).toLowerCase().includes(kw))
+      .map(x => '<tr><td class="name">' + esc(x.name) + '</td><td>' + esc(x.contact || '—') + '</td><td class="mono" style="font-size:12.5px">' + esc(x.phone || '—') + '</td><td class="sub">' + esc(x.note || '—') + '</td>' +
+        '<td><div class="acts"><button class="btn sm" data-edit="' + x.id + '">编辑</button>' + (can('base.write') ? '<button class="btn sm dan" data-del="' + x.id + '">删除</button>' : '') + '</div></td></tr>').join('');
+  }
+  return '<div class="page-head"><div><h1>基础数据</h1><p>物料、仓库、往来单位是开单的基础，先维护好再记账</p></div>' +
+    '<div class="sp"><button class="btn" id="expBase">导出物料</button><button class="btn pri" id="addBase">+ ' + addLabel + '</button></div></div>' +
+    '<div class="subtabs">' + tabsHtml + '</div>' +
+    '<div class="card"><div class="card-hd"><h3>' + tabs.filter(t => t[0] === tab)[0][1] + '</h3><span class="sp"><input class="inp sm" id="baseKw" placeholder="搜索…" style="width:200px" value="' + esc(S.baseKw) + '"></span></div>' +
+    '<div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead>' + head + '</thead><tbody>' +
+    (body || '<tr><td colspan="' + colspan + '"><div class="tbl-empty"><div class="big">还没有数据</div><div class="sm">点右上角新增，或到「设置」恢复示例数据</div></div></td></tr>') +
+    '</tbody></table></div></div></div>';
+}
+function mountBase() {
+  $$('.subtabs button').forEach(b => b.addEventListener('click', () => { S.baseTab = b.dataset.tab; render(); }));
+  let tm = null;
+  const kw = $('#baseKw');
+  if (kw) kw.addEventListener('input', e => { clearTimeout(tm); tm = setTimeout(() => { S.baseKw = e.target.value; render(); const el = $('#baseKw'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 300); });
+  const add = $('#addBase');
+  if (add) add.addEventListener('click', () => openBaseModal(S.baseTab, null));
+  $$('[data-edit]').forEach(b => b.addEventListener('click', () => openBaseModal(S.baseTab, b.dataset.edit)));
+  $$('[data-del]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.del;
+    const tab = S.baseTab;
+    const target = tab === 'items' ? itemById(id) : tab === 'warehouses' ? whById(id) : (tab === 'suppliers' ? data().suppliers : data().customers).find(x => x.id === id);
+    if (!target) return;
+    if (tab === 'warehouses' && data().warehouses.length <= 1) { notify('至少保留一个仓库', 'err'); return; }
+    if (tab === 'items') {
+      const used = allDocs().some(d => (d.lines || []).some(l => l.itemId === id));
+      if (used) { notify('该物料已被单据引用，不能删除；可停用或改名', 'err'); return; }
+    }
+    confirmBox('删除确认', '删除「' + esc(target.name) + '」后不可恢复。确定吗？', () => {
+      const d = data();
+      if (tab === 'items') d.items = d.items.filter(x => x.id !== id);
+      if (tab === 'warehouses') d.warehouses = d.warehouses.filter(x => x.id !== id);
+      if (tab === 'suppliers') d.suppliers = d.suppliers.filter(x => x.id !== id);
+      if (tab === 'customers') d.customers = d.customers.filter(x => x.id !== id);
+      logAct('删除' + ({ items: '物料', warehouses: '仓库', suppliers: '供应商', customers: '客户' }[tab]), target.name);
+      persist(); notify('已删除', 'ok'); render();
+    }, '删除');
+  }));
+  const exp = $('#expBase');
+  if (exp) exp.addEventListener('click', () => {
+    const rows = data().items.map(it => [it.name, it.code || '', it.spec || '', it.unit || '', num(it.price), num(it.safeStock), it.category || '', totalOf(it.id)]);
+    exportCSV('物料档案_' + today() + '.csv', ['物料', '编码', '规格', '单位', '单价', '安全库存', '分类', '当前库存'], rows);
+  });
+}
+function openBaseModal(tab, id) {
+  const d = data();
+  let rec = null;
+  if (id) {
+    rec = tab === 'items' ? d.items.find(x => x.id === id)
+      : tab === 'warehouses' ? d.warehouses.find(x => x.id === id)
+        : (tab === 'suppliers' ? d.suppliers : d.customers).find(x => x.id === id);
+  }
+  const v = (k, dv) => esc(rec ? (rec[k] == null ? '' : rec[k]) : (dv || ''));
+  let fields = '', title = '';
+  if (tab === 'items') {
+    title = rec ? '编辑物料' : '新增物料';
+    fields = '<div class="field span2"><label>物料名称 <span class="req">*</span></label><input class="inp" id="mName" value="' + v('name') + '" placeholder="例如：M8 六角螺栓"></div>' +
+      '<div class="field"><label>编码</label><input class="inp" id="mCode" value="' + v('code') + '" placeholder="BOLT-M8"></div>' +
+      '<div class="field"><label>分类</label><input class="inp" id="mCat" value="' + v('category') + '" placeholder="紧固件"></div>' +
+      '<div class="field span2"><label>规格</label><input class="inp" id="mSpec" value="' + v('spec') + '" placeholder="M8×40 镀锌"></div>' +
+      '<div class="field"><label>单位</label><select class="inp" id="mUnit">' + UNITS.map(u => '<option' + (rec && rec.unit === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>参考单价</label><input class="inp" id="mPrice" type="number" step="any" value="' + v('price', '0') + '"></div>' +
+      '<div class="field"><label>安全库存</label><input class="inp" id="mSafe" type="number" step="any" value="' + v('safeStock', '0') + '" placeholder="低于该值预警"></div>';
+  } else if (tab === 'warehouses') {
+    title = rec ? '编辑仓库' : '新增仓库';
+    fields = '<div class="field span2"><label>仓库名称 <span class="req">*</span></label><input class="inp" id="wName" value="' + v('name') + '" placeholder="例如：Athi River 仓"></div>' +
+      '<div class="field"><label>编码</label><input class="inp" id="wCode" value="' + v('code') + '" placeholder="WH03"></div>' +
+      '<div class="field span2"><label>位置</label><input class="inp" id="wLoc" value="' + v('location') + '" placeholder="城市 / 园区"></div>';
+  } else {
+    title = rec ? '编辑' + (tab === 'suppliers' ? '供应商' : '客户') : '新增' + (tab === 'suppliers' ? '供应商' : '客户');
+    fields = '<div class="field span2"><label>名称 <span class="req">*</span></label><input class="inp" id="pName" value="' + v('name') + '"></div>' +
+      '<div class="field"><label>联系人</label><input class="inp" id="pContact" value="' + v('contact') + '"></div>' +
+      '<div class="field"><label>电话</label><input class="inp" id="pPhone" value="' + v('phone') + '"></div>' +
+      '<div class="field span2"><label>备注</label><input class="inp" id="pNote" value="' + v('note') + '"></div>';
+  }
+  const mask = openModal({
+    title, body: '<div class="form-2">' + fields + '</div>',
+    footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="bmSave">保存</button>'
+  });
+  $('#bmSave', mask).addEventListener('click', () => {
+    const get = s => { const el = $('#' + s, mask); return el ? el.value.trim() : ''; };
+    const ts = Date.now();
+    if (tab === 'items') {
+      const name = get('mName');
+      if (!name) { notify('物料名称必填', 'err'); return; }
+      const obj = { name, code: get('mCode'), category: get('mCat'), spec: get('mSpec'), unit: $('#mUnit', mask).value, price: num(get('mPrice')), safeStock: num(get('mSafe')) };
+      if (rec) Object.assign(rec, obj); else d.items.push(Object.assign({ id: 'i_' + uid(), createdAt: ts }, obj));
+      logAct(rec ? '编辑物料' : '新增物料', name);
+    } else if (tab === 'warehouses') {
+      const name = get('wName');
+      if (!name) { notify('仓库名称必填', 'err'); return; }
+      const obj = { name, code: get('wCode'), location: get('wLoc') };
+      if (rec) Object.assign(rec, obj); else d.warehouses.push(Object.assign({ id: 'w_' + uid(), createdAt: ts }, obj));
+      logAct(rec ? '编辑仓库' : '新增仓库', name);
+    } else {
+      const name = get('pName');
+      if (!name) { notify('名称必填', 'err'); return; }
+      const list = tab === 'suppliers' ? d.suppliers : d.customers;
+      const obj = { name, contact: get('pContact'), phone: get('pPhone'), note: get('pNote') };
+      if (rec) Object.assign(rec, obj); else list.push(Object.assign({ id: 'p_' + uid(), createdAt: ts }, obj));
+      logAct(rec ? '编辑往来单位' : '新增往来单位', name);
+    }
+    persist(); closeModal(mask); notify('已保存', 'ok'); render(); renderNav();
+  });
+}
+
+/* ---------- 成员 / 日志 / 设置 ---------- */
+function viewMembers() {
+  const t = team(), my = myMember();
+  const rows = members().map(m => '<tr><td><div class="name">' + esc(m.name || m.u) + '</div><div class="sub">' + esc(m.u) + '</div></td>' +
+    '<td>' + (m.role === 'owner' ? '<span class="chip pri">' + ROLE_NAME.owner + '</span>'
+      : can('member.manage') ? '<select class="inp sm" data-role="' + esc(m.u) + '" style="width:110px">' +
+        ['admin', 'keeper', 'viewer'].map(r => '<option value="' + r + '"' + (m.role === r ? ' selected' : '') + '>' + ROLE_NAME[r] + '</option>').join('') + '</select>'
+        : '<span class="chip">' + ROLE_NAME[m.role] + '</span>') + '</td>' +
+    '<td class="sub">' + shortTime(m.joinedAt) + '</td>' +
+    '<td class="sub">' + (m.u === DB.sess.u ? '当前登录' : '') + '</td>' +
+    '<td><div class="acts">' + (can('member.manage') && m.role !== 'owner' ? '<button class="btn sm dan" data-rm="' + esc(m.u) + '">移除</button>' : '') + '</div></td></tr>').join('');
+  const myTeams = (DB.root.users[DB.sess.u].teams || []).map(id => DB.root.teams[id]).filter(Boolean);
+  return '<div class="page-head"><div><h1>团队成员</h1><p>同一团队的成员共用一套库存数据，按角色控制权限</p></div>' +
+    '<div class="sp">' + (can('member.manage') ? '<button class="btn" id="regenCode">重置邀请码</button>' : '') + '<button class="btn pri" id="newTeam">+ 新建团队</button></div></div>' +
+    '<div style="display:grid;grid-template-columns:1.8fr 1fr;gap:14px" class="dash-grid">' +
+    '<div class="card"><div class="card-hd"><h3>成员（' + members().length + '）</h3><span class="sp"><span class="muted" style="font-size:12px">角色越高权限越大</span></span></div>' +
+    '<div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>成员</th><th>角色</th><th>加入时间</th><th>备注</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div></div>' +
+    '<div class="card"><div class="card-hd"><h3>邀请同事</h3></div><div class="card-bd">' +
+    '<p class="muted" style="margin:0 0 10px;font-size:12.5px;line-height:1.7">把邀请码发给同事。同事在本机或同一浏览器打开页面，注册账号后用「加入团队」填入邀请码即可共用数据。</p>' +
+    '<div style="display:flex;align-items:center;gap:9px;padding:12px;border:1px dashed #c9d6f2;border-radius:11px;background:#f8fbff">' +
+    '<span class="mono" id="inviteCode" style="font-size:20px;letter-spacing:4px;font-weight:700;color:var(--pri2)">' + esc(t.inviteCode) + '</span>' +
+    '<button class="btn sm" id="copyCode" style="margin-left:auto">复制</button></div>' +
+    '<div class="note" style="margin-top:12px">跨设备协作需要开启「设置 → 云同步」，把团队数据同步到云端（可选，不影响本地使用）。</div>' +
+    '<h4 style="margin:16px 0 8px;font-size:13px">我的团队</h4>' +
+    myTeams.map(x => '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line2)"><span style="flex:1;font-size:13px">' + esc(x.name) + '</span>' +
+      (x.id === t.id ? '<span class="chip ok">当前</span>' : '<button class="btn sm" data-switch="' + x.id + '">切换</button>') + '</div>').join('') +
+    '</div></div></div>';
+}
+function mountMembers() {
+  const copy = $('#copyCode');
+  if (copy) copy.addEventListener('click', async () => {
+    const code = team().inviteCode;
+    try { await navigator.clipboard.writeText(code); notify('邀请码已复制', 'ok'); }
+    catch (e) { notify('复制失败，请手动记录：' + code, 'err'); }
+  });
+  const rg = $('#regenCode');
+  if (rg) rg.addEventListener('click', () => confirmBox('重置邀请码', '重置后旧邀请码立即失效，已加入的成员不受影响。继续吗？', () => {
+    team().inviteCode = uniqueInvite(); logAct('重置邀请码', '新码 ' + team().inviteCode); persist(); render();
+  }, '重置'));
+  const nt = $('#newTeam');
+  if (nt) nt.addEventListener('click', () => {
+    const body = '<div class="field"><label>团队名称 <span class="req">*</span></label><input class="inp" id="ntName" placeholder="例如：蒙巴萨分仓"></div>' +
+      '<label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px"><input type="checkbox" id="ntSeed" checked> 带入示例物料与仓库</label>';
+    const mask = openModal({
+      title: '新建团队', body,
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="ntOk">创建并切换</button>'
+    });
+    $('#ntOk', mask).addEventListener('click', () => {
+      const name = $('#ntName', mask).value.trim();
+      if (!name) { notify('请填写团队名称', 'err'); return; }
+      const id = 't_' + uid();
+      DB.root.teams[id] = {
+        id, name, owner: DB.sess.u, inviteCode: uniqueInvite(), createdAt: Date.now(), updatedAt: Date.now(),
+        members: [{ u: DB.sess.u, name: displayName(DB.sess.u), role: 'owner', joinedAt: Date.now() }],
+        data: $('#ntSeed', mask).checked ? seedData() : emptyTeamData(), counters: {}
+      };
+      DB.root.users[DB.sess.u].teams.push(id);
+      DB.sess.teamId = id; saveSession(DB.sess); saveRoot();
+      closeModal(mask); notify('团队已创建', 'ok'); startApp();
+    });
+  });
+  $$('[data-role]').forEach(sel => sel.addEventListener('change', () => {
+    const u = sel.dataset.role, role = sel.value;
+    const m = members().find(x => x.u === u);
+    if (!m) return;
+    if (role === 'admin' && myRole() !== 'owner') { notify('只有拥有者可以设置管理员', 'err'); sel.value = m.role; return; }
+    m.role = role;
+    logAct('调整角色', displayName(u) + ' → ' + ROLE_NAME[role]);
+    persist(); notify('已更新角色', 'ok'); render();
+  }));
+  $$('[data-rm]').forEach(b => b.addEventListener('click', () => {
+    const u = b.dataset.rm;
+    confirmBox('移除成员', '移除「' + esc(displayName(u)) + '」后，对方将无法再访问该团队数据（账号仍保留）。', () => {
+      const t = team();
+      t.members = t.members.filter(m => m.u !== u);
+      const usr = DB.root.users[u]; if (usr) usr.teams = usr.teams.filter(id => id !== t.id);
+      logAct('移除成员', displayName(u)); persist(); notify('已移除', 'ok'); render();
+    }, '移除');
+  }));
+  $$('[data-switch]').forEach(b => b.addEventListener('click', () => {
+    DB.sess.teamId = b.dataset.switch; saveSession(DB.sess); startApp();
+  }));
+}
+function viewLogs() {
+  const logs = data().logs || [];
+  const rows = logs.map(l => '<tr><td class="nowrap sub">' + shortTime(l.ts) + '</td><td>' + esc(l.name) + '</td><td><span class="chip">' + esc(l.action) + '</span></td><td class="sub">' + esc(l.detail || '') + '</td></tr>').join('');
+  return '<div class="page-head"><div><h1>操作日志</h1><p>记录团队内每一次开单、作废、改档，便于追溯</p></div>' +
+    '<div class="sp"><span class="chip mute">最多保留 500 条</span></div></div>' +
+    '<div class="card"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:130px">时间</th><th style="width:110px">操作人</th><th style="width:150px">动作</th><th>详情</th></tr></thead><tbody>' +
+    (logs.length ? rows : '<tr><td colspan="4"><div class="tbl-empty"><div class="big">还没有操作记录</div><div class="sm">开一张单就会出现</div></div></td></tr>') +
+    '</tbody></table></div></div></div>';
+}
+function mountLogs() { }
+function viewSettings() {
+  const t = team(), u = DB.root.users[DB.sess.u];
+  const cloud = cloudCfg(), ai = aiCfg();
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.0 · 单文件版</span></div></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
+    '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
+    '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
+    '<div class="field" style="margin-top:12px"><label>邀请码</label><div style="display:flex;gap:8px"><input class="inp mono" value="' + esc(t.inviteCode) + '" readonly><button class="btn" id="stCopy">复制</button></div></div>' +
+    '<div class="field" style="margin-top:12px"><label>我的账号</label><input class="inp" value="' + esc(u.u) + ' · ' + esc(ROLE_NAME[myRole()]) + '" readonly></div>' +
+    '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" id="stSaveTeam">保存名称</button><button class="btn" id="stLogout">退出登录</button></div>' +
+    '</div></div>' +
+    '<div class="card"><div class="card-hd"><h3>AI 助手</h3><span class="sp"><span class="chip ' + (ai.key ? 'ok' : 'mute') + '">' + (ai.key ? '已接大模型' : '规则引擎') + '</span></span></div><div class="card-bd">' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">不填也能用：内置规则引擎可识别开单、查库存、预警、补货等指令。填入 OpenAI 兼容接口后，复杂问法交给大模型兜底。</p>' +
+    '<div class="field"><label>接口地址</label><input class="inp" id="aiUrl" placeholder="https://api.openai.com/v1/chat/completions" value="' + esc(ai.url || '') + '"></div>' +
+    '<div class="form-2" style="margin-top:10px"><div class="field"><label>模型</label><input class="inp" id="aiModel" placeholder="gpt-4o-mini" value="' + esc(ai.model || '') + '"></div>' +
+    '<div class="field"><label>API Key</label><input class="inp" type="password" id="aiKey" placeholder="sk-..." value="' + esc(ai.key || '') + '"></div></div>' +
+    '<div class="note warn" style="margin-top:12px">Key 保存在本机浏览器，仅建议在可信电脑上使用；共享电脑请勿填写。</div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" id="stSaveAI">保存</button><button class="btn" id="stClearAI">清除</button></div>' +
+    '</div></div>' +
+    '<div class="card"><div class="card-hd"><h3>云同步（可选）</h3><span class="sp"><span class="chip ' + (cloud.url && cloud.key ? 'ok' : 'mute') + '">' + (cloud.url && cloud.key ? '已配置' : '未配置') + '</span></span></div><div class="card-bd">' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">用 Supabase 免费项目做后端，团队成员就能跨设备共用数据。不配置也不影响本机使用。</p>' +
+    '<div class="field"><label>项目地址</label><input class="inp" id="clUrl" placeholder="https://xxxx.supabase.co" value="' + esc(cloud.url || '') + '"></div>' +
+    '<div class="field" style="margin-top:10px"><label>anon key</label><input class="inp" type="password" id="clKey" value="' + esc(cloud.key || '') + '"></div>' +
+    '<div class="form-2" style="margin-top:10px"><div class="field"><label>表名</label><input class="inp" id="clTable" value="' + esc(cloud.table || 'wms_teams') + '"></div>' +
+    '<div class="field" style="display:flex;align-items:flex-end"><button class="btn block" id="clSql">查看建表 SQL</button></div></div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="clSave">保存配置</button><button class="btn" id="clPush">上传到云</button><button class="btn" id="clPull">从云下载</button></div>' +
+    '</div></div>' +
+    '<div class="card"><div class="card-hd"><h3>数据</h3></div><div class="card-bd">' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">数据默认只存在这台电脑的浏览器里。换电脑或清理浏览器前，先导出备份。</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="stExport">导出备份 JSON</button><button class="btn" id="stImport">导入备份</button>' +
+    '<button class="btn" id="stSeed">恢复示例数据</button><button class="btn" id="stV1">导入旧版数据</button></div>' +
+    '<input type="file" id="stFile" accept=".json,application/json" class="hidden">' +
+    '<div class="note dan" style="margin-top:14px">危险操作：<a href="javascript:void(0)" id="stWipe" style="color:#b32631;font-weight:600">清空本团队全部业务数据</a>（物料、仓库、单据、日志），操作不可恢复。</div>' +
+    '</div></div>' +
+    '</div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
+    '智仓 WMS v2.0 · 单文件网页版仓库管理，参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
+    '</div></div>';
+}
+function mountSettings() {
+  $('#stCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(team().inviteCode); notify('已复制', 'ok'); } catch (e) { notify(team().inviteCode, 'ok'); } });
+  $('#stSaveTeam').addEventListener('click', () => {
+    const n = $('#stTeamName').value.trim();
+    if (!n) { notify('团队名称不能为空', 'err'); return; }
+    team().name = n; logAct('修改团队名称', n); persist(); $('#teamName').textContent = n; notify('已保存', 'ok');
+  });
+  $('#stLogout').addEventListener('click', () => confirmBox('退出登录', '退出后数据仍保留在本机，用同一账号可再次登录。', () => logout(), '退出'));
+  $('#stSaveAI').addEventListener('click', () => {
+    const cfg = { url: $('#aiUrl').value.trim(), model: $('#aiModel').value.trim(), key: $('#aiKey').value.trim() };
+    Store.writeJSON(K_AI, cfg);
+    $('#aiModeChip').textContent = cfg.key ? '大模型增强' : '规则引擎';
+    notify('AI 配置已保存', 'ok');
+  });
+  $('#stClearAI').addEventListener('click', () => { Store.del(K_AI); notify('已清除 AI 配置', 'ok'); render(); });
+  $('#clSave').addEventListener('click', () => {
+    Store.writeJSON(K_CLOUD, { url: $('#clUrl').value.trim(), key: $('#clKey').value.trim(), table: $('#clTable').value.trim() || 'wms_teams' });
+    notify('云同步配置已保存', 'ok'); render();
+  });
+  $('#clSql').addEventListener('click', showCloudSql);
+  $('#clPush').addEventListener('click', () => cloudSync('push'));
+  $('#clPull').addEventListener('click', () => cloudSync('pull'));
+  $('#stExport').addEventListener('click', exportBackup);
+  $('#stImport').addEventListener('click', () => $('#stFile').click());
+  $('#stFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importBackup(f); e.target.value = ''; });
+  $('#stSeed').addEventListener('click', () => confirmBox('恢复示例数据', '将用示例物料与仓库覆盖当前基础数据，单据保留。确定吗？', () => {
+    const s = seedData(), d = data();
+    d.items = s.items; d.warehouses = s.warehouses; d.suppliers = s.suppliers; d.customers = s.customers;
+    logAct('恢复示例数据', '覆盖基础资料'); persist(); notify('已恢复示例数据', 'ok'); render();
+  }, '恢复'));
+  $('#stV1').addEventListener('click', importV1Flow);
+  $('#stWipe').addEventListener('click', () => confirmBox('清空业务数据', '将清空本团队的物料、仓库、供应商、客户、全部单据与日志。<b>此操作不可恢复</b>，建议先导出备份。', () => {
+    const d = data();
+    d.items = []; d.warehouses = []; d.suppliers = []; d.customers = [];
+    d.inbound = []; d.outbound = []; d.transfers = []; d.logs = [];
+    logAct('清空业务数据', '由 ' + displayName(DB.sess.u) + ' 执行'); persist(); notify('已清空', 'ok'); render(); renderNav();
+  }, '确认清空'));
+}
+function exportBackup() {
+  const payload = { app: 'zcwms', v: 2, exportedAt: new Date().toISOString(), team: team() };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '智仓WMS备份_' + today() + '.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  notify('备份已导出', 'ok');
+}
+function importBackup(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const obj = JSON.parse(fr.result);
+      const t = obj.team || obj;
+      if (!t || !t.data || !Array.isArray(t.data.items)) throw new Error('格式不对');
+      confirmBox('导入备份', '将用备份中的「' + esc(t.name || '未命名团队') + '」数据覆盖当前团队业务数据（单据、基础资料、日志）。确定吗？', () => {
+        const d = data(), src = t.data;
+        d.items = src.items || []; d.warehouses = src.warehouses || []; d.suppliers = src.suppliers || []; d.customers = src.customers || [];
+        d.inbound = src.inbound || []; d.outbound = src.outbound || []; d.transfers = src.transfers || []; d.logs = src.logs || [];
+        team().counters = t.counters || {};
+        logAct('导入备份', file.name); persist(); notify('导入完成', 'ok'); render(); renderNav();
+      }, '导入');
+    } catch (e) { notify('文件解析失败，请选择本应用导出的 JSON', 'err'); }
+  };
+  fr.readAsText(file);
+}
+function importV1Flow() {
+  const body = '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">读取旧版（单文件 v1）在同一浏览器里留下的数据，合并到当前团队。输入旧版登录过的账号名即可。</p>' +
+    '<div class="field"><label>旧版账号</label><input class="inp" id="v1User" placeholder="例如：admin"></div>';
+  const mask = openModal({
+    title: '导入旧版数据', body,
+    footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="v1Ok">开始导入</button>'
+  });
+  $('#v1Ok', mask).addEventListener('click', () => {
+    const u = $('#v1User', mask).value.trim();
+    const raw = Store.readJSON('wms_data_v1_' + u, null);
+    if (!raw) { notify('没有找到该账号的旧版数据（需在同一浏览器）', 'err'); return; }
+    const d = data();
+    const map = { items: 'items', warehouses: 'warehouses', suppliers: 'suppliers', customers: 'customers' };
+    let n = 0;
+    Object.keys(map).forEach(k => { if (Array.isArray(raw[k])) { d[k] = d[k].concat(raw[k]); n += raw[k].length; } });
+    ['inbound', 'outbound', 'transfers'].forEach(k => { if (Array.isArray(raw[k])) { d[k] = d[k].concat(raw[k]); n += raw[k].length; } });
+    logAct('导入旧版数据', u + ' · ' + n + ' 条'); persist();
+    closeModal(mask); notify('已导入 ' + n + ' 条记录', 'ok'); render(); renderNav();
+  });
+}
+
+/* ---------- 云同步（Supabase） ---------- */
+function cloudCfg() { return Store.readJSON(K_CLOUD, { url: '', key: '', table: 'wms_teams' }); }
+function aiCfg() { return Store.readJSON(K_AI, { url: '', key: '', model: '' }); }
+function showCloudSql() {
+  const sql = 'create table if not exists wms_teams (\n  id text primary key,\n  payload jsonb not null,\n  updated_at timestamptz default now()\n);\n\nalter table wms_teams enable row level security;\n\n-- 仅演示用的宽松策略：任何持有 anon key 的人都能读写，正式环境请改成登录用户校验\ncreate policy "wms read" on wms_teams for select using (true);\ncreate policy "wms insert" on wms_teams for insert with check (true);\ncreate policy "wms update" on wms_teams for update using (true);';
+  const mask = openModal({
+    title: '云同步建表 SQL', wide: true,
+    body: '<p class="muted" style="margin:0 0 10px;font-size:12.5px">在 Supabase 控制台 → SQL Editor 里执行：</p>' +
+      '<pre class="mono" style="background:#0f1a33;color:#d8e3f6;padding:14px;border-radius:10px;overflow:auto;font-size:12px;line-height:1.7">' + esc(sql) + '</pre>' +
+      '<div class="note warn" style="margin-top:12px">上面的 RLS 策略是「信任 anon key」的简化版，只适合内部小团队；对公网开放请务必改为带用户校验的策略。</div>',
+    footer: '<button class="btn" id="copySql">复制 SQL</button><button class="btn pri" data-close="1">知道了</button>'
+  });
+  $('#copySql', mask).addEventListener('click', async () => { try { await navigator.clipboard.writeText(sql); notify('SQL 已复制', 'ok'); } catch (e) { notify('复制失败', 'err'); } });
+}
+async function cloudSync(action) {
+  const cfg = cloudCfg();
+  if (!cfg.url || !cfg.key) { notify('请先填写并保存云同步配置', 'err'); return; }
+  const base = cfg.url.replace(/\/+$/, '') + '/rest/v1/' + (cfg.table || 'wms_teams');
+  const headers = { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: 'Bearer ' + cfg.key };
+  try {
+    if (action === 'push') {
+      notify('正在上传…');
+      const res = await fetch(base, {
+        method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headers),
+        body: JSON.stringify([{ id: team().id, payload: team(), updated_at: new Date().toISOString() }])
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      notify('已上传到云端', 'ok'); logAct('云同步', '上传团队数据'); persist();
+    } else {
+      notify('正在下载…');
+      const res = await fetch(base + '?id=eq.' + encodeURIComponent(team().id) + '&select=payload', { headers });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const arr = await res.json();
+      if (!arr || !arr.length) { notify('云端还没有这份团队数据，先上传一次', 'err'); return; }
+      const remote = arr[0].payload;
+      confirmBox('从云下载', '将用云端数据覆盖本团队的物料、单据与日志（成员保留本机设置）。确定吗？', () => {
+        const t = team();
+        t.data = remote.data; t.counters = remote.counters || {};
+        t.name = remote.name || t.name;
+        logAct('云同步', '下载云端数据'); persist(); notify('已同步云端数据', 'ok'); startApp();
+      }, '覆盖');
+    }
+  } catch (e) {
+    notify('云同步失败：' + e.message + '（检查地址/Key/表名与网络）', 'err');
+  }
+}
+
+/* ---------- AI 助手 ---------- */
+const AIState = { greeted: false, history: [] };
+function openDrawer(prefill) {
+  $('#drawer').classList.add('open');
+  if (!$('#aiMsgs').childElementCount) aiGreeting();
+  if (prefill) { $('#aiText').value = prefill; setTimeout(() => $('#aiText').focus(), 120); }
+}
+function closeDrawer() { $('#drawer').classList.remove('open'); }
+function aiPush(role, html) {
+  const box = $('#aiMsgs');
+  const el = document.createElement('div');
+  el.className = 'msg ' + role;
+  el.innerHTML = html;
+  Array.prototype.forEach.call(el.querySelectorAll('table'), tb => {
+    const w = document.createElement('div');
+    w.className = 'tw';
+    tb.parentNode.insertBefore(w, tb);
+    w.appendChild(tb);
+  });
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  return el;
+}
+function aiGreeting() {
+  if (AIState.greeted && $('#aiMsgs').childElementCount) return;
+  AIState.greeted = true;
+  const t = team();
+  const k = kpis();
+  aiPush('sys', 'AI 助手 · 仅在本地计算，不上传数据');
+  aiPush('bot', '你好，' + esc(displayName(DB.sess.u)) + '。当前团队「' + esc(t.name) + '」有 ' + k.itemCount + ' 种物料、结存 ' + fmt(k.totalQty) + '，' + (k.lowCount ? '<b style="color:#b32631">' + k.lowCount + ' 种低于安全库存</b>' : '库存状态正常') + '。\n\n试试：「入库 M8六角螺栓 100个 到主仓」「查 电缆库存」「有什么要补货的」。');
+  renderQuick();
+}
+function renderQuick() {
+  const qs = ['库存预警', '补货建议', '今日出入库', '呆滞物料', '出库 TOP', '帮助'];
+  $('#aiQuick').innerHTML = qs.map(q => '<button type="button">' + q + '</button>').join('');
+  $$('#aiQuick button').forEach(b => b.addEventListener('click', () => aiAsk(b.textContent)));
+}
+function aiAsk(text) {
+  const t = String(text || '').trim();
+  if (!t) return;
+  aiPush('me', esc(t));
+  $('#aiText').value = '';
+  const res = parseNL(t);
+  handleIntent(res, t);
+}
+async function handleIntent(res, raw) {
+  if (res.intent === 'answer') { aiPush('bot', res.html); return; }
+  if (res.intent === 'doc') {
+    const meta = KIND_META[res.kind];
+    const it = res.item, qty = res.qty;
+    const whText = res.kind === 'transfer' ? (whName(res.fromWh) + ' → ' + whName(res.toWh)) : whName(res.whId);
+    const opt = res.kind === 'transfer'
+      ? { date: today(), fromWh: res.fromWh, toWh: res.toWh, remark: 'AI 开单', lines: [{ itemId: it.id, qty, price: 0 }] }
+      : { date: today(), whId: res.whId, supplierId: res.supplierId || '', customerId: res.customerId || '', remark: 'AI 开单', lines: [{ itemId: it.id, qty, price: num(it.price) }] };
+    pendingDoc = { kind: res.kind, opt };
+    aiPush('bot', '我理解你要开一张<b>' + meta.label + '</b>：\n<table><tr><th>物料</th><td>' + esc(it.name) + (it.spec ? ' · ' + esc(it.spec) : '') + '</td></tr>' +
+      '<tr><th>数量</th><td>' + fmt(qty) + ' ' + esc(it.unit || '') + '</td></tr>' +
+      '<tr><th>仓库</th><td>' + esc(whText) + '</td></tr>' +
+      (res.kind === 'inbound' && res.supplierId ? '<tr><th>供应商</th><td>' + esc(partnerName('inbound', res.supplierId)) + '</td></tr>' : '') +
+      (res.kind === 'outbound' && res.customerId ? '<tr><th>客户</th><td>' + esc(partnerName('outbound', res.customerId)) + '</td></tr>' : '') +
+      '<tr><th>当前库存</th><td>' + fmt(res.kind === 'transfer' ? qtyOf(it.id, res.fromWh) : qtyOf(it.id, res.whId)) + '</td></tr></table>' +
+      '确认无误再执行，库存会立即变动。' +
+      '<div class="act"><button class="btn sm pri" data-ai-confirm="1">确认开单</button><button class="btn sm" data-ai-cancel="1">取消</button></div>');
+    const box = $('#aiMsgs').lastElementChild;
+    $('[data-ai-confirm]', box).addEventListener('click', () => {
+      if (!pendingDoc) { aiPush('bot', '这张单已经处理过了。'); return; }
+      const r = commitDoc(pendingDoc.kind, pendingDoc.opt);
+      pendingDoc = null;
+      box.querySelector('.act').innerHTML = r.ok ? '<span class="chip ok">已生成 ' + esc(r.doc.no) + '</span>' : '<span class="chip dan">未执行</span>';
+      aiPush('bot', r.ok ? '已生成 <b>' + esc(r.doc.no) + '</b>，库存已更新。可以继续开单或问我库存。' : '开单失败：' + esc(r.msg));
+      if (r.ok) { renderNav(); render(); }
+    });
+    $('[data-ai-cancel]', box).addEventListener('click', () => {
+      pendingDoc = null;
+      box.querySelector('.act').innerHTML = '<span class="chip mute">已取消</span>';
+    });
+    return;
+  }
+  if (res.intent === 'clarify') { aiPush('bot', esc(res.msg)); return; }
+  if (res.intent === 'lowstock') {
+    const low = lowStockList();
+    if (!low.length) { aiPush('bot', '当前没有低于安全库存的物料，库存状态良好。'); return; }
+    aiPush('bot', '有 <b>' + low.length + '</b> 种物料需要补货：<table><tr><th>物料</th><th>现有</th><th>安全库存</th><th>缺口</th></tr>' +
+      low.slice(0, 8).map(x => '<tr><td>' + esc(x.item.name) + '</td><td>' + fmt(x.qty) + '</td><td>' + fmt(x.safe) + '</td><td style="color:#b32631">' + fmt(x.gap) + '</td></tr>').join('') +
+      '</table>' + (low.length > 8 ? '仅显示前 8 项，完整清单见库存报表。' : '') + '<div class="act"><button class="btn sm" data-goto="stockReport">去库存报表</button></div>');
+    bindAiGoto();
+    return;
+  }
+  if (res.intent === 'restock') {
+    const low = lowStockList();
+    if (!low.length) { aiPush('bot', '暂时不需要补货，所有物料都在安全库存之上。'); return; }
+    const rows = low.slice(0, 8).map(x => {
+      const suggest = Math.max(x.safe * 2 - x.qty, x.safe - x.qty);
+      return '<tr><td>' + esc(x.item.name) + '</td><td>' + fmt(x.qty) + '</td><td>' + fmt(x.safe) + '</td><td><b>' + fmt(Math.ceil(suggest)) + '</b></td></tr>';
+    }).join('');
+    aiPush('bot', '按「补到 2 倍安全库存」估算，建议采购：<table><tr><th>物料</th><th>现有</th><th>安全库存</th><th>建议补</th></tr>' + rows + '</table>' +
+      '<div class="act"><button class="btn sm" data-ai-inbound="' + esc(low[0].item.id) + '">给第一个开入库单</button></div>' +
+      '<div class="muted" style="font-size:11.5px;margin-top:6px">建议值 = 安全库存×2 − 现有，可按实际周转调整。</div>');
+    const box = $('#aiMsgs').lastElementChild;
+    const b = $('[data-ai-inbound]', box);
+    if (b) b.addEventListener('click', () => {
+      const it = low[0].item;
+      pendingDoc = { kind: 'inbound', opt: { date: today(), whId: data().warehouses[0].id, remark: 'AI 补货', lines: [{ itemId: it.id, qty: Math.ceil(Math.max(it.safeStock * 2 - low[0].qty, 1)), price: num(it.price) }] } };
+      aiPush('bot', '已准备「' + esc(it.name) + '」补货入库草稿，数量 ' + fmt(pendingDoc.opt.lines[0].qty) + '。请到入库页核对供应商与价格后保存，或直接告诉我「确认」。');
+    });
+    return;
+  }
+  if (res.intent === 'idle') {
+    const limit = Date.now() - 30 * 86400000;
+    const idle = data().items.map(it => {
+      const q = totalOf(it.id);
+      if (q <= 0.0005) return null;
+      const last = docList('outbound').filter(d => d.status !== 'void' && (d.lines || []).some(l => l.itemId === it.id)).map(d => d.date).sort().pop();
+      return (!last || new Date(last).getTime() < limit) ? { it, q, last } : null;
+    }).filter(Boolean);
+    if (!idle.length) { aiPush('bot', '近 30 天没有发现呆滞物料，周转看起来不错。'); return; }
+    aiPush('bot', '有 <b>' + idle.length + '</b> 种物料 30 天内没有出库：<table><tr><th>物料</th><th>结存</th><th>最近出库</th></tr>' +
+      idle.slice(0, 8).map(x => '<tr><td>' + esc(x.it.name) + '</td><td>' + fmt(x.q) + ' ' + esc(x.it.unit || '') + '</td><td>' + (x.last || '从未') + '</td></tr>').join('') + '</table>');
+    return;
+  }
+  if (res.intent === 'top') {
+    const map = new Map();
+    docList('outbound').filter(d => d.status !== 'void').forEach(d => (d.lines || []).forEach(l => map.set(l.itemId, (map.get(l.itemId) || 0) + num(l.qty))));
+    const arr = Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (!arr.length) { aiPush('bot', '还没有出库记录，先开一张出库单吧。'); return; }
+    aiPush('bot', '出库量 TOP：<table><tr><th>#</th><th>物料</th><th>累计出库</th></tr>' +
+      arr.map(([id, q], i) => { const it = itemById(id); return '<tr><td>' + (i + 1) + '</td><td>' + esc(it ? it.name : id) + '</td><td>' + fmt(q) + '</td></tr>'; }).join('') + '</table>');
+    return;
+  }
+  if (res.intent === 'summary') {
+    const month = res.period === 'month';
+    const from = month ? monthStart() : today();
+    const inQ = docList('inbound').filter(d => d.status !== 'void' && d.date >= from).reduce((a, d) => a + sumQty(d), 0);
+    const outQ = docList('outbound').filter(d => d.status !== 'void' && d.date >= from).reduce((a, d) => a + sumQty(d), 0);
+    const inN = docList('inbound').filter(d => d.status !== 'void' && d.date >= from).length;
+    const outN = docList('outbound').filter(d => d.status !== 'void' && d.date >= from).length;
+    aiPush('bot', (month ? '本月' : '今天') + '：入库 ' + fmt(inQ) + '（' + inN + ' 单），出库 ' + fmt(outQ) + '（' + outN + ' 单），净变化 ' + fmt(inQ - outQ) + '。');
+    return;
+  }
+  if (res.intent === 'members') {
+    aiPush('bot', '团队成员（' + members().length + '）：<table><tr><th>姓名</th><th>账号</th><th>角色</th></tr>' +
+      members().map(m => '<tr><td>' + esc(m.name || m.u) + '</td><td>' + esc(m.u) + '</td><td>' + ROLE_NAME[m.role] + '</td></tr>').join('') + '</table>' +
+      '<div class="muted" style="font-size:11.5px;margin-top:6px">邀请码 ' + esc(team().inviteCode) + '，在「团队成员」页可复制。</div>');
+    return;
+  }
+  if (res.intent === 'logs') {
+    const logs = (data().logs || []).slice(0, 6);
+    if (!logs.length) { aiPush('bot', '还没有操作记录。'); return; }
+    aiPush('bot', '最近操作：<table><tr><th>时间</th><th>操作人</th><th>动作</th></tr>' +
+      logs.map(l => '<tr><td>' + shortTime(l.ts) + '</td><td>' + esc(l.name) + '</td><td>' + esc(l.action) + '</td></tr>').join('') + '</table>');
+    return;
+  }
+  if (res.intent === 'help') {
+    aiPush('bot', '我能做这些事：\n1. 开单：「入库 M8六角螺栓 100个 到主仓」「出库 电缆 50米」「从主仓调 20 个螺栓到 Athi River 仓」\n2. 查库存：「查 电缆库存」「M8 还有多少」\n3. 预警与补货：「库存预警」「补货建议」\n4. 分析：「呆滞物料」「出库 TOP」「今日出入库」\n5. 协作：「成员有哪些」「最近操作」\n\n开单必须点确认才会生效。');
+    return;
+  }
+  // 未知意图 → 大模型兜底
+  const cfg = aiCfg();
+  if (cfg.key && cfg.url) {
+    aiPush('sys', '正在请求大模型…');
+    try {
+      const ctx = buildAiContext();
+      const res2 = await fetch(cfg.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.key },
+        body: JSON.stringify({
+          model: cfg.model || 'gpt-4o-mini', temperature: 0.3,
+          messages: [{ role: 'system', content: ctx }, { role: 'user', content: raw }]
+        })
+      });
+      if (!res2.ok) throw new Error('HTTP ' + res2.status);
+      const j = await res2.json();
+      const txt = j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : '';
+      aiPush('bot', esc(txt || '（模型没有返回内容）'));
+    } catch (e) {
+      aiPush('bot', '大模型调用失败：' + esc(e.message) + '。可以换成更明确的说法，例如「入库 M8六角螺栓 100个 到主仓」。');
+    }
+    return;
+  }
+  aiPush('bot', '没太听懂。可以试试：「入库 M8六角螺栓 100个 到主仓」「查 电缆库存」「库存预警」「帮助」。');
+}
+function bindAiGoto() {
+  const box = $('#aiMsgs').lastElementChild;
+  $$('[data-goto]', box).forEach(b => b.addEventListener('click', () => { route(b.dataset.goto); closeDrawer(); }));
+}
+function buildAiContext() {
+  const k = kpis();
+  const items = data().items.slice(0, 30).map(it => it.name + '（' + (it.code || '') + '，库存' + fmt(totalOf(it.id)) + (it.unit || '') + '，安全' + fmt(it.safeStock) + '）').join('；');
+  return '你是仓库管理系统的助手，回答简体中文，简洁务实。当前团队：' + team().name + '；物料数 ' + k.itemCount + '；库存总量 ' + fmt(k.totalQty) + '；预警 ' + k.lowCount + ' 种。物料：' + items +
+    '。你不能直接改数据，只能给建议；如果要开单，提示用户用「入库 物料 数量 到仓库」的句式。';
+}
+
+/* ---------- 自然语言解析 ---------- */
+function cnNum(s) {
+  const map = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  let total = 0, section = 0, number = 0;
+  for (const ch of String(s)) {
+    if (map[ch] != null) number = map[ch];
+    else if (ch === '十') { section += (number || 1) * 10; number = 0; }
+    else if (ch === '百') { section += (number || 1) * 100; number = 0; }
+    else if (ch === '千') { section += (number || 1) * 1000; number = 0; }
+    else if (ch === '万') { total += (section + number) * 10000; section = 0; number = 0; }
+  }
+  return total + section + number;
+}
+function findItem(text) {
+  const items = data().items, low = String(text).toLowerCase();
+  let best = null;
+  const consider = (it, score) => { if (!best || score > best.score) best = { item: it, score }; };
+  items.forEach(it => {
+    [it.name, it.code, it.spec].filter(Boolean).forEach(k => {
+      if (low.includes(String(k).toLowerCase())) consider(it, 1000 + String(k).length);
+    });
+    const name = String(it.name || '');
+    for (let L = Math.min(8, name.length); L >= 2; L--) {
+      const suf = name.slice(-L).toLowerCase();
+      if (suf && low.includes(suf)) { consider(it, L * 10 + L / name.length); break; }
+    }
+    const code = String(it.code || '').toLowerCase();
+    for (let L = Math.min(6, code.length); L >= 3; L--) {
+      if (code && low.includes(code.slice(-L))) { consider(it, L * 8); break; }
+    }
+  });
+  return best ? best.item : null;
+}
+function findQty(text, item) {
+  let t = text;
+  if (item) [item.name, item.code, item.spec].filter(Boolean).forEach(k => { t = t.split(k).join(' '); });
+  t = t.replace(/[A-Za-z]{1,4}\d+/g, ' ').replace(/\d+\s*[×xX*]\s*\d+/g, ' ').replace(/\d{4}-\d{1,2}-\d{1,2}/g, ' ');
+  const m = t.match(/(\d+(?:\.\d+)?)\s*(个|件|箱|套|米|吨|公斤|kg|包|卷|根|张|台|桶|只|pcs)?/i);
+  if (m) return num(m[1]);
+  const cn = t.match(/([一二两三四五六七八九十百千]+)\s*(个|件|箱|套|米|吨|包|卷|根|张|台|桶|只)?/);
+  if (cn) return cnNum(cn[1]);
+  return 0;
+}
+function findWhs(text) {
+  const whs = data().warehouses;
+  const hits = [];
+  whs.forEach(w => {
+    const full = w.name, base = String(w.name).split(/[（(]/)[0];
+    let idx = text.indexOf(full);
+    if (idx < 0 && base && base.length >= 2) idx = text.indexOf(base);
+    if (idx < 0 && w.code) idx = text.toLowerCase().indexOf(String(w.code).toLowerCase());
+    if (idx >= 0) hits.push({ wh: w, idx });
+  });
+  return hits.sort((a, b) => a.idx - b.idx).map(h => h.wh);
+}
+function parseNL(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return { intent: 'empty' };
+  const low = text.toLowerCase();
+  if (/^(帮助|help|能做什么|怎么用|使用说明)/.test(low)) return { intent: 'help' };
+  if (/(成员|团队有谁|谁在团队)/.test(text)) return { intent: 'members' };
+  if (/(操作记录|操作日志|最近谁|日志)/.test(text)) return { intent: 'logs' };
+  if (/(预警|缺货|低于安全|库存不足|告急)/.test(text)) return { intent: 'lowstock' };
+  if (/(补货|该补|采购建议|备货)/.test(text)) return { intent: 'restock' };
+  if (/(呆滞|滞销|压货|没动销|卖不动)/.test(text)) return { intent: 'idle' };
+  if (/(top|排行|卖得最好|出库最多|消耗最多)/i.test(text)) return { intent: 'top' };
+  if (/(今日|今天|本月|这个月).*(入库|出库|汇总|统计)|数据汇总/.test(text)) return { intent: 'summary', period: /本月|这个月/.test(text) ? 'month' : 'today' };
+
+  const isMove = /(调库|调拨|移库|转仓|转到|移至|调到|调往|调出)/.test(text) || /从[^，。；]{1,16}(调|移)[^，。；]{0,24}(到|至|进|入)/.test(text);
+  const isOut = /(出库|发货|领料|发料|销售|提货|发出|领用)/.test(text);
+  const isIn = /(入库|收货|到货|采购|进货|入仓)/.test(text);
+
+  if (isMove || isOut || isIn) {
+    const item = findItem(text);
+    const kind = isMove ? 'transfer' : (isOut && !isIn ? 'outbound' : (isIn ? 'inbound' : 'outbound'));
+    if (!item) {
+      const names = data().items.slice(0, 6).map(i => i.name).join('、');
+      return { intent: 'clarify', msg: '没有识别到是哪种物料。现有物料例如：' + names + '。可以说「入库 M8六角螺栓 100个 到主仓」。' };
+    }
+    const qty = findQty(text, item);
+    if (!(qty > 0)) return { intent: 'clarify', msg: '识别到物料「' + item.name + '」，但没有识别到数量。补一句数量，例如「入库 ' + item.name + ' 100个」。' };
+    const whs = findWhs(text);
+    if (kind === 'transfer') {
+      if (whs.length < 2) return { intent: 'clarify', msg: '调库需要指明调出和调入仓库，例如「从主仓调 20 个 ' + item.name + ' 到 Athi River 仓」。' };
+      return { intent: 'doc', kind: 'transfer', item, qty, fromWh: whs[0].id, toWh: whs[1].id };
+    }
+    let whId = whs.length ? whs[0].id : '';
+    if (!whId) whId = data().warehouses[0] ? data().warehouses[0].id : '';
+    if (!whId) return { intent: 'clarify', msg: '还没有仓库，请先到「基础数据 → 仓库」新增一个。' };
+    const partner = (kind === 'inbound' ? data().suppliers : data().customers).find(p => text.includes(p.name));
+    return { intent: 'doc', kind, item, qty, whId, supplierId: kind === 'inbound' && partner ? partner.id : '', customerId: kind === 'outbound' && partner ? partner.id : '' };
+  }
+  // 查库存
+  const item = findItem(text);
+  if (item && /(多少|库存|查|还有|结存|剩)/.test(text)) {
+    const rows = itemStockRows(item.id).filter(r => Math.abs(r.qty) > 0.0005);
+    const total = totalOf(item.id);
+    if (!total) return { intent: 'answer', html: '「' + esc(item.name) + '」目前所有仓库都没有库存。' };
+    return {
+      intent: 'answer',
+      html: '「' + esc(item.name) + '」结存 <b>' + fmt(total) + ' ' + esc(item.unit || '') + '</b>，分布：<table><tr><th>仓库</th><th>数量</th></tr>' +
+        rows.map(r => '<tr><td>' + esc(r.wh.name) + '</td><td>' + fmt(r.qty) + '</td></tr>').join('') + '</table>' +
+        (num(item.safeStock) ? '<div class="muted" style="font-size:11.5px;margin-top:6px">安全库存 ' + fmt(item.safeStock) + '，' + (total < item.safeStock ? '<span style="color:#b32631">已低于下限</span>' : '状态正常') + '。</div>' : '')
+    };
+  }
+  if (/^(你好|hi|hello|在吗|嗨)/i.test(low)) return { intent: 'answer', html: '你好！需要开单、查库存、看预警都可以直接说。' };
+  return { intent: 'unknown' };
+}
+
+/* ---------- 启动与事件 ---------- */
+function bindAuth() {
+  $$('#authTabs button').forEach(b => b.addEventListener('click', () => switchAuthTab(b.dataset.tab)));
+  $('#loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const r = loginUser($('#loginUser').value, $('#loginPwd').value);
+    $('#loginErr').textContent = r.ok ? '' : r.msg;
+    if (r.ok) { $('#loginPwd').value = ''; startApp(); }
+  });
+  $('#regForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const p = $('#regPwd').value, p2 = $('#regPwd2').value;
+    if (p !== p2) { $('#regErr').textContent = '两次输入的密码不一致'; return; }
+    const r = registerUser($('#regUser').value, p, $('#regName').value, $('#regTeam').value);
+    $('#regErr').textContent = r.ok ? '' : r.msg;
+    if (r.ok) { $('#regPwd').value = ''; $('#regPwd2').value = ''; startApp(); }
+  });
+  $('#joinForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const r = joinTeam($('#joinUser').value, $('#joinPwd').value, $('#joinCode').value);
+    $('#joinErr').textContent = r.ok ? '' : r.msg;
+    if (r.ok) { $('#joinPwd').value = ''; startApp(); notify('已加入团队「' + r.team.name + '」', 'ok'); }
+  });
+}
+function bindShell() {
+  $('#aiOpenBtn').addEventListener('click', () => openDrawer());
+  $('#aiTopBtn').addEventListener('click', () => openDrawer());
+  $('#drawerClose').addEventListener('click', closeDrawer);
+  $('#menuBtn').addEventListener('click', () => $('#side').classList.toggle('open'));
+  $('#aiForm').addEventListener('submit', e => { e.preventDefault(); aiAsk($('#aiText').value); });
+  $('#globalSearch').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const v = e.target.value.trim();
+      if (!v) return;
+      S.filters.stock = { from: monthStart(), to: today(), wh: '', kw: v, op: '' };
+      if (S.view !== 'stockReport') route('stockReport'); else render();
+    }
+  });
+  $('#meBox').addEventListener('click', e => {
+    e.stopPropagation();
+    const old = $('.menu');
+    if (old) { old.remove(); return; }
+    const menu = document.createElement('div');
+    menu.className = 'menu';
+    menu.innerHTML = '<div class="hd">' + esc(displayName(DB.sess.u)) + ' · ' + ROLE_NAME[myRole()] + '</div>' +
+      '<div class="mi" data-m="members">团队成员与邀请码</div><div class="mi" data-m="settings">设置</div><div class="mi" data-m="logs">操作日志</div>' +
+      '<div class="sp"></div><div class="mi dan" data-m="logout">退出登录</div>';
+    document.body.appendChild(menu);
+    menu.addEventListener('click', ev => {
+      const m = ev.target.closest('[data-m]'); if (!m) return;
+      const act = m.dataset.m;
+      menu.remove();
+      if (act === 'logout') logout(); else route(act);
+    });
+    setTimeout(() => document.addEventListener('click', function close() { menu.remove(); document.removeEventListener('click', close); }, { once: true }), 0);
+  });
+  $('#teamSwitchBtn').addEventListener('click', () => route('members'));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeDrawer(); closeAllModals(); }
+  });
+  window.addEventListener('hashchange', () => {
+    const v = (location.hash || '').replace(/^#\//, '');
+    if (TITLES[v] && v !== S.view) route(v);
+  });
+  window.addEventListener('storage', e => {
+    if (e.key === K_ROOT) {
+      DB.root = loadRoot();
+      if (DB.sess && DB.root.teams[DB.sess.teamId]) render();
+    }
+  });
+}
+function boot() {
+  const isTest = /__selftest/.test(location.hash);
+  DB.root = loadRoot();
+  const sess = session();
+  if (sess && DB.root.users[sess.u] && DB.root.teams[sess.teamId] && DB.root.teams[sess.teamId].members.some(m => m.u === sess.u)) {
+    DB.sess = sess;
+    startApp();
+  } else {
+    DB.sess = null;
+    showAuth();
+  }
+  bindAuth();
+  bindShell();
+  if (isTest) setTimeout(() => runSelfTest(), 80);
+}
+document.addEventListener('DOMContentLoaded', boot);
+
+/* ---------- 自检（浏览器内，访问 #/__selftest） ---------- */
+function runSelfTest() {
+  const out = [];
+  const ok = (name, cond, extra) => out.push((cond ? 'PASS' : 'FAIL') + '  ' + name + (extra ? '  ' + extra : ''));
+  const realRoot = DB.root, realSess = DB.sess, realBox = Store.box, realMem = Store.mem;
+  try {
+    Store.mem = true; Store.box = {};
+    DB.root = emptyRoot(); DB.sess = null;
+
+    ok('sha256("abc")', sha256('abc') === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', sha256('abc').slice(0, 12));
+    ok('sha256 utf8 中文', sha256('仓库').length === 64);
+
+    const r1 = registerUser('tester', '123456', '测试员', '测试仓');
+    ok('注册成功', r1.ok, r1.msg || '');
+    ok('重复注册被拒', registerUser('tester', '123456').ok === false);
+    ok('短密码被拒', registerUser('tester2', '123').ok === false);
+    const t = team();
+    ok('初始团队有人', t.members.length === 1 && t.members[0].role === 'owner');
+    ok('示例数据已带', data().items.length > 0 && data().warehouses.length === 2);
+
+    const r2 = registerUser('mate', '654321', '同事', '临时');
+    const mateTeam = DB.sess.teamId;
+    const rj = joinTeam('mate', '654321', t.inviteCode);
+    ok('邀请码加入团队', rj.ok, rj.msg || '');
+    ok('成员数变 2', team().members.length === 2);
+    ok('加入者角色 keeper', myRole() === 'keeper');
+
+    const wh = data().warehouses[0].id, wh2 = data().warehouses[1].id;
+    const item = data().items[0].id;
+    const res1 = commitDoc('inbound', { date: today(), whId: wh, lines: [{ itemId: item, qty: 100, price: 1 }] });
+    ok('入库单生成', res1.ok, res1.msg || '');
+    ok('入库后库存 100', qtyOf(item, wh) === 100);
+    ok('单号格式', /^RK\d{6}-\d{3}$/.test(res1.doc.no), res1.doc.no);
+
+    const res2 = commitDoc('outbound', { date: today(), whId: wh, lines: [{ itemId: item, qty: 30, price: 1 }] });
+    ok('出库单生成', res2.ok);
+    ok('出库后库存 70', qtyOf(item, wh) === 70);
+    const res3 = commitDoc('outbound', { date: today(), whId: wh, lines: [{ itemId: item, qty: 999, price: 1 }] });
+    ok('超库存出库被拒', res3.ok === false, res3.msg || '');
+
+    const res4 = commitDoc('transfer', { date: today(), fromWh: wh, toWh: wh2, lines: [{ itemId: item, qty: 20, price: 0 }] });
+    ok('调库成功', res4.ok, res4.msg || '');
+    ok('调库后两仓 50/20', qtyOf(item, wh) === 50 && qtyOf(item, wh2) === 20);
+    ok('调库总量不变', totalOf(item) === 70);
+
+    const no1 = res1.doc.no;
+    DB.sess = { u: 'tester', teamId: t.id };
+    const v = voidDoc('inbound', res1.doc.id);
+    ok('作废入库单', v.ok);
+    ok('作废后库存回冲', totalOf(item) === -30, 'total=' + totalOf(item));
+    ok('作废单仍在报表', docList('inbound').some(d => d.no === no1 && d.status === 'void'));
+
+    const res5 = commitDoc('inbound', { date: today(), whId: wh, lines: [{ itemId: item, qty: 5, price: 2 }, { itemId: item, qty: 5, price: 2 }] });
+    ok('同物料同价合并行', res5.ok && res5.doc.lines.length === 1 && res5.doc.lines[0].qty === 10);
+
+    const f = { from: monthStart(), to: today(), wh: '', kw: '', op: '' };
+    const inDocs = reportDocs('inbound', f);
+    ok('报表按期间筛出', inDocs.length === 2, 'count=' + inDocs.length);
+    ok('报表合计数量', inDocs.filter(d => d.status !== 'void').reduce((a, d) => a + sumQty(d), 0) === 10);
+
+    const parsed = parseNL('入库 M8六角螺栓 100个 到 Athi River 仓');
+    ok('解析入库意图', parsed.intent === 'doc' && parsed.kind === 'inbound', JSON.stringify({ i: parsed.intent, k: parsed.kind }));
+    ok('解析物料', parsed.item && parsed.item.id === item);
+    ok('解析数量 100', parsed.qty === 100, 'qty=' + parsed.qty);
+    ok('解析仓库', parsed.whId === wh2);
+    ok('解析调库', parseNL('从主仓调 10 个 M8六角螺栓 到 Athi River 仓').kind === 'transfer');
+    ok('解析低库存意图', parseNL('有什么要补货的').intent === 'restock');
+    ok('未知语句不误判', parseNL('今天天气怎么样').intent === 'unknown');
+
+    // 权限：viewer 不能开单
+    const mem = team().members.find(m => m.u === 'mate');
+    mem.role = 'viewer';
+    DB.sess = { u: 'mate', teamId: t.id };
+    ok('viewer 无开单权限', can('doc.write') === false);
+    const rv = commitDoc('inbound', { date: today(), whId: wh, lines: [{ itemId: item, qty: 1, price: 1 }] });
+    ok('viewer 开单被拒', rv.ok === false, rv.msg || '');
+    mem.role = 'keeper';
+    ok('keeper 可开单', can('doc.write') === true);
+
+    // 数据隔离：另一团队看不到
+    DB.sess = { u: 'mate', teamId: mateTeam };
+    ok('团队数据隔离', totalOf(item) === 0 && docList('inbound').length === 0);
+
+    // 备份往返
+    DB.sess = { u: 'tester', teamId: t.id };
+    const backup = JSON.stringify({ app: 'zcwms', v: 2, team: team() });
+    const parsedB = JSON.parse(backup);
+    ok('备份可序列化', parsedB.team.data.items.length > 0 && parsedB.team.data.inbound.length > 0);
+
+    // 单号不重复
+    const nos = allDocs().map(d => d.no);
+    ok('单号唯一', new Set(nos).size === nos.length);
+
+    // 持久化往返（防止存的是整个 DB 而读的是 root）
+    const usersBefore = Object.keys(DB.root.users).length;
+    const teamsBefore = Object.keys(DB.root.teams).length;
+    DB.root = loadRoot();
+    ok('持久化可回读', Object.keys(DB.root.users).length === usersBefore && Object.keys(DB.root.teams).length === teamsBefore && !!DB.root.users.tester,
+      'users=' + Object.keys(DB.root.users).length);
+  } catch (e) {
+    out.push('FAIL  异常：' + (e && e.message));
+  } finally {
+    Store.mem = realMem; Store.box = realBox;
+    DB.root = realRoot; DB.sess = realSess;
+  }
+  const fail = out.filter(x => x.startsWith('FAIL')).length;
+  const text = '智仓 WMS 自检 ' + (out.length - fail) + '/' + out.length + ' 通过\n\n' + out.join('\n');
+  const pre = document.getElementById('testOut');
+  if (pre) { pre.style.display = 'block'; pre.textContent = text; }
+  document.title = fail ? ('FAIL ' + fail + ' / ' + out.length) : ('PASS ' + out.length);
+  return { fail, total: out.length, text };
+}
+</script>
+</body>
+</html>
+
