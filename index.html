@@ -369,11 +369,6 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .doc-view .sign{display:flex;justify-content:space-between;margin-top:26px;font-size:12px;color:var(--muted)}
 @media print{
   body{background:#fff}
-  .side,.topbar,.drawer,.page-head,.filters,.doc-foot,.modal-ft,#toastRoot,.subtabs,.sum-chips,.tbl-wrap{display:none!important}
-  .mask{position:static;background:#fff;padding:0;overflow:visible;backdrop-filter:none}
-  .modal{box-shadow:none;max-width:none;border-radius:0}
-  .modal-hd{display:none}
-  .modal-bd{max-height:none;overflow:visible;padding:0}
   .print-area{display:block!important}
 }
 
@@ -500,6 +495,54 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .fbar .x:hover{background:#e4ecff;color:var(--pri2)}
 #toastRoot{pointer-events:none}
 .toast{pointer-events:auto}
+/* ---------- 打印（A4 单据 / 报表） ---------- */
+#printStage{display:none}
+.print-cfg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.print-cfg .inp{height:36px}
+.sheet-wrap{background:#eef1f7;padding:14px;border-radius:12px;max-height:50vh;overflow:auto}
+.sheet{background:#fff;max-width:760px;margin:0 auto;padding:22px 24px;font-size:12.5px;color:#1d2735;
+  box-shadow:0 8px 24px -12px rgba(16,24,40,.3);border-radius:8px}
+.sheet-hd{text-align:center;margin-bottom:12px}
+.sheet-hd .brandline{font-size:11px;color:#6b7a90;letter-spacing:1px}
+.sheet-hd h2{margin:4px 0 2px;font-size:19px;letter-spacing:4px;color:#0e1729}
+.sheet-hd .sub{font-size:12px;color:#6b7a90;font-family:var(--mono)}
+.sheet-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 12px;padding:9px 12px;background:#f7f9fd;
+  border-radius:8px;margin-bottom:12px;font-size:12px}
+.sheet-meta span{color:#6b7a90}
+.sheet-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.sheet-tbl th,.sheet-tbl td{border:1px solid #d9dfe9;padding:6px 8px;text-align:left}
+.sheet-tbl th{background:#f2f5fa;font-weight:600;color:#334155;white-space:nowrap}
+.sheet-tbl .c{text-align:center}
+.sheet-tbl .num{font-family:var(--mono)}
+.sheet-tbl tbody tr:nth-child(even){background:#fbfcfe}
+.sheet-tbl tfoot td{background:#f7f9fd;font-weight:600}
+.sheet .chip{background:none;color:#0e1729;padding:0;height:auto;font-weight:600}
+.sheet .muted{color:#6b7a90}
+.sheet-tot{display:flex;justify-content:flex-end;gap:22px;padding:10px 4px 0;font-size:12.5px;color:#334155}
+.sheet-tot b{font-family:var(--mono);font-size:13.5px;color:#0e1729}
+.sheet-sign{display:flex;justify-content:space-between;gap:12px;margin-top:22px;font-size:12px;color:#334155;flex-wrap:wrap}
+.sheet-sign b{font-weight:600;border-bottom:1px solid #b9c3d4;min-width:64px;display:inline-block;text-align:center}
+.sheet-remark{margin-top:10px;font-size:12px;color:#334155;border-top:1px dashed #d9dfe9;padding-top:8px;min-height:22px;line-height:1.7}
+@media (max-width:760px){
+  .print-cfg{grid-template-columns:1fr}
+  .sheet-wrap{padding:8px;max-height:56vh}
+  .sheet{padding:14px}
+  .sheet-meta{grid-template-columns:1fr 1fr}
+}
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body.printing{background:#fff;height:auto;overflow:visible}
+  body.printing>*{display:none!important}
+  body.printing #printStage{display:block!important}
+  #printStage .sheet{box-shadow:none;border-radius:0;max-width:none;padding:0;font-size:11.5px;color:#000}
+  #printStage .sheet-hd h2{font-size:17px}
+  #printStage .sheet-meta{background:#f7f9fd!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printStage .sheet-tbl{font-size:10.5px}
+  #printStage .sheet-tbl th{background:#f2f5fa!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printStage .sheet-tbl thead{display:table-header-group}
+  #printStage .sheet-tbl tr{break-inside:avoid;page-break-inside:avoid}
+  #printStage .sheet-sign{margin-top:16px}
+}
 /* 表尾合计 */
 .tbl tfoot td{position:sticky;bottom:0;background:#f7f9fd;border-top:1px solid var(--line);border-bottom:0;font-size:12.5px}
 .tbl tfoot td:first-child{text-align:left}
@@ -667,12 +710,13 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 
 <div id="modalRoot"></div>
 <div id="toastRoot"></div>
+<div id="printStage"></div>
 <pre id="testOut" style="display:none"></pre>
 
 
 <script>
 /* ============================================================
-   特牛 WMS v2.2 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.3 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -1632,7 +1676,7 @@ function showDocModal(kind, id) {
     footer: '<button class="btn" data-close="1">关闭</button>' + (can('doc.void') && d.status !== 'void' ? '<button class="btn dan" id="voidDocBtn">作废此单</button>' : '') +
       '<button class="btn pri" id="printDocBtn">打印</button>'
   });
-  const p = $('#printDocBtn', mask); if (p) p.addEventListener('click', () => window.print());
+  const p = $('#printDocBtn', mask); if (p) p.addEventListener('click', () => openPrintModal(printDocCfg(kind, d)));
   const v = $('#voidDocBtn', mask);
   if (v) v.addEventListener('click', () => confirmBox('作废单据', '作废后库存会自动回冲，单据保留在报表中并标记为「已作废」。确定作废 ' + esc(d.no) + ' 吗？', () => {
     const r = voidDoc(kind, d.id);
@@ -1737,7 +1781,7 @@ function mountReport(kind) {
     render();
   });
   $('#expCsv').addEventListener('click', () => exportDocCsv(kind));
-  $('#printRpt').addEventListener('click', () => window.print());
+  $('#printRpt').addEventListener('click', () => openPrintModal(printReportCfg(kind)));
   $$('[data-doc]').forEach(b => b.addEventListener('click', () => showDocModal(kind, b.dataset.doc)));
   $$('[data-void]').forEach(b => b.addEventListener('click', () => {
     const d = findDoc(kind, b.dataset.void);
@@ -1765,6 +1809,152 @@ function exportCSV(filename, headers, rows) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
   notify('已导出 ' + filename, 'ok');
+}
+
+/* ---------- 打印：A4 单据 / 报表 ---------- */
+function nowText() {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function sheetHTML(cfg, v) {
+  const meta = (cfg.meta || []).filter(x => x).map(([k, val]) =>
+    '<div><span>' + esc(k) + '：</span>' + esc(val == null || val === '' ? '—' : val) + '</div>').join('');
+  return '<div class="sheet" id="printSheet">' +
+    '<div class="sheet-hd"><div class="brandline">' + esc(team() ? team().name : '') + ' · 特牛 WMS</div>' +
+    '<h2>' + esc(cfg.title) + '</h2>' + (cfg.sub ? '<div class="sub">' + esc(cfg.sub) + '</div>' : '') + '</div>' +
+    (meta ? '<div class="sheet-meta">' + meta + '</div>' : '') +
+    (cfg.table || '') +
+    (cfg.totals ? '<div class="sheet-tot">' + cfg.totals + '</div>' : '') +
+    '<div class="sheet-sign"><span>制单人：<b class="ed-mk">' + esc(v.maker || '—') + '</b></span>' +
+    '<span>仓管员：<b class="ed-kp">' + esc(v.keeper || '＿＿＿') + '</b></span>' +
+    '<span>打印时间：' + esc(nowText()) + '</span></div>' +
+    '<div class="sheet-remark">备注：<span class="ed-rm">' + esc(v.remark || '—') + '</span></div>' +
+    '</div>';
+}
+function openPrintModal(cfg) {
+  Array.prototype.forEach.call(document.querySelectorAll('.mask'), (m) => {
+    if (m.querySelector('#printSheet') || m.querySelector('#printSheetOut')) m.remove();
+  });
+  const v = { maker: cfg.maker || (DB.sess ? displayName(DB.sess.u) : ''), keeper: cfg.keeper || '', remark: cfg.remark || '' };
+  const body = '<div class="print-cfg">' +
+    '<div class="field"><label>制单人</label><input class="inp" id="pMaker" value="' + esc(v.maker) + '" placeholder="打印在单据上"></div>' +
+    '<div class="field"><label>仓管员</label><input class="inp" id="pKeeper" value="' + esc(v.keeper) + '" placeholder="签字人姓名，可留空"></div>' +
+    '<div class="field"><label>备注</label><input class="inp" id="pRemark" value="' + esc(v.remark) + '" placeholder="选填，打印在单据下方"></div>' +
+    '</div><div class="sheet-wrap">' + sheetHTML(cfg, v) + '</div>';
+  const mask = openModal({
+    title: '打印预览 · ' + cfg.title, wide: true, body,
+    footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="pGo">打印</button>'
+  });
+  const sync = () => {
+    v.maker = $('#pMaker', mask).value; v.keeper = $('#pKeeper', mask).value; v.remark = $('#pRemark', mask).value;
+    const sh = $('#printSheet', mask); if (!sh) return;
+    $('.ed-mk', sh).textContent = v.maker || '—';
+    $('.ed-kp', sh).textContent = v.keeper || '＿＿＿';
+    $('.ed-rm', sh).textContent = v.remark || '—';
+  };
+  ['pMaker', 'pKeeper', 'pRemark'].forEach(id => { const el = $('#' + id, mask); if (el) el.addEventListener('input', sync); });
+  const go = $('#pGo', mask);
+  if (go) go.addEventListener('click', () => { sync(); doPrintSheet($('#printSheet', mask)); });
+}
+function doPrintSheet(sheetEl) {
+  const stage = $('#printStage');
+  if (!stage || !sheetEl) return;
+  stage.innerHTML = sheetEl.outerHTML.replace(' id="printSheet"', ' id="printSheetOut"');
+  document.body.classList.add('printing');
+  const done = () => {
+    document.body.classList.remove('printing');
+    stage.innerHTML = '';
+    window.removeEventListener('afterprint', done);
+  };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => {
+    window.print();
+    setTimeout(done, 1500);
+  }, 80);
+}
+function tableFromDom(sel) {
+  const t = document.querySelector(sel);
+  if (!t) return '';
+  const c = t.cloneNode(true);
+  c.querySelectorAll('button').forEach(b => b.remove());
+  c.querySelectorAll('.acts').forEach(n => n.remove());
+  c.querySelectorAll('tr').forEach(tr => {
+    const last = tr.lastElementChild;
+    if (last && !last.textContent.trim()) last.remove();
+  });
+  c.querySelectorAll('td,th').forEach(td => { td.removeAttribute('style'); td.classList.remove('right', 'pin1'); });
+  c.querySelectorAll('.name').forEach(n => { n.removeAttribute('title'); });
+  c.querySelectorAll('.sub').forEach(n => { n.style.display = 'block'; });
+  c.className = 'sheet-tbl';
+  return c.outerHTML;
+}
+function printDocCfg(kind, d) {
+  const isT = kind === 'transfer';
+  const rows = (d.lines || []).map((l, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(l.name) + '</td><td>' + esc(l.code || '') + '</td>' +
+    '<td>' + esc(l.spec || '') + '</td><td class="c">' + fmt(l.qty) + ' ' + esc(l.unit || '') + '</td>' +
+    (isT ? '' : '<td class="c num">' + money(l.price) + '</td><td class="c num">' + money(num(l.qty) * num(l.price)) + '</td>') + '</tr>').join('');
+  const head = '<table class="sheet-tbl"><thead><tr><th class="c" style="width:32px">#</th><th>物料</th><th style="width:92px">编码</th><th style="width:118px">规格</th><th style="width:86px">数量</th>' +
+    (isT ? '' : '<th style="width:76px">单价</th><th style="width:92px">金额</th>') + '</tr></thead><tbody>' + (rows || '<tr><td colspan="7" class="c">无明细</td></tr>') + '</tbody></table>';
+  return {
+    title: KIND_META[kind].label + (d.status === 'void' ? '（已作废）' : ''),
+    sub: '单号 ' + d.no,
+    meta: isT
+      ? [['日期', d.date], ['调出仓库', d.fromWhName], ['调入仓库', d.toWhName], ['经手人', d.operator], ['单据状态', d.status === 'void' ? '已作废' : '有效']]
+      : [['日期', d.date], [(kind === 'inbound' ? '入库仓库' : '出库仓库'), d.whName], [(kind === 'inbound' ? '供应商' : '客户'), (kind === 'inbound' ? d.supplierName : d.customerName) || '—'], ['经手人', d.operator], ['单据状态', d.status === 'void' ? '已作废' : '有效']],
+    table: head,
+    totals: '<span>合计数量 <b>' + fmt(sumQty(d)) + '</b></span>' + (isT ? '' : '<span>合计金额 <b>¥' + money(sumAmt(d)) + '</b></span>'),
+    maker: d.createdByName || d.operator || '',
+    keeper: '',
+    remark: d.remark || ''
+  };
+}
+function printReportCfg(kind) {
+  const meta = KIND_META[kind], f = filterOf(meta.report), isT = kind === 'transfer';
+  const docs = reportDocs(kind, f);
+  const valid = docs.filter(d => d.status !== 'void');
+  const rows = docs.map((d, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(d.no) + '</td><td class="c">' + esc(d.date) + '</td>' +
+    '<td>' + esc(isT ? (d.fromWhName + ' → ' + d.toWhName) : d.whName) + '</td>' +
+    '<td>' + esc(isT ? '—' : ((kind === 'inbound' ? d.supplierName : d.customerName) || '—')) + '</td>' +
+    '<td class="c num">' + fmt(sumQty(d)) + '</td>' + (isT ? '' : '<td class="c num">' + money(sumAmt(d)) + '</td>') +
+    '<td class="c">' + esc(d.operator) + '</td><td class="c">' + (d.status === 'void' ? '已作废' : '有效') + '</td></tr>').join('');
+  const head = '<table class="sheet-tbl"><thead><tr><th class="c" style="width:30px">#</th><th>单号</th><th style="width:78px">日期</th><th>仓库</th>' +
+    '<th>' + (isT ? '方向' : (kind === 'inbound' ? '供应商' : '客户')) + '</th><th style="width:64px">数量</th>' + (isT ? '' : '<th style="width:80px">金额</th>') +
+    '<th style="width:64px">经手人</th><th style="width:56px">状态</th></tr></thead><tbody>' + (rows || '<tr><td colspan="9" class="c">该条件下没有单据</td></tr>') + '</tbody></table>';
+  const cond = [];
+  if (f.wh) cond.push('仓库：' + whName(f.wh));
+  if (f.cat) cond.push('分类：' + f.cat);
+  if (f.status) cond.push('状态：' + (f.status === 'ok' ? '有效' : '已作废'));
+  if (f.party && !isT) cond.push((kind === 'inbound' ? '供应商：' : '客户：') + partnerName(kind, f.party));
+  if (f.op) cond.push('经手人：' + f.op);
+  if (f.kw) cond.push('关键词：' + f.kw);
+  return {
+    title: meta.label.replace('单', '报表'),
+    sub: '共 ' + docs.length + ' 张单据',
+    meta: [['统计区间', (f.from || '不限') + ' ~ ' + (f.to || '不限')], ['筛选条件', cond.join('；') || '无'], ['导出时间', nowText()]],
+    table: head,
+    totals: '<span>有效数量 <b>' + fmt(valid.reduce((a, d) => a + sumQty(d), 0)) + '</b></span>' +
+      (isT ? '' : '<span>有效金额 <b>¥' + money(valid.reduce((a, d) => a + sumAmt(d), 0)) + '</b></span>') +
+      '<span>作废 <b>' + (docs.length - valid.length) + '</b> 张</span>',
+    maker: displayName(DB.sess.u), keeper: '', remark: ''
+  };
+}
+function printStockCfg() {
+  const f = filterOf('stock');
+  const tbl = tableFromDom('.tbl');
+  const cond = [];
+  cond.push('仓库：' + (f.wh ? whName(f.wh) : '全部'));
+  if (f.cat) cond.push('分类：' + f.cat);
+  cond.push('库存状态：' + ({ have: '仅看有库存', warn: '低于安全库存', zero: '零库存', all: '全部（含零库存）' }[f.st || 'have'] || '仅看有库存'));
+  if (f.kw) cond.push('关键词：' + f.kw);
+  const sum = $$('.sum-chip').map(x => x.innerText.replace(/\s+/g, ' ').trim()).join(' · ');
+  return {
+    title: '库存报表',
+    sub: '截至 ' + today(),
+    meta: [['筛选条件', cond.join('；')], ['统计口径', sum || '—'], ['打印时间', nowText()]],
+    table: tbl,
+    totals: '',
+    maker: displayName(DB.sess.u), keeper: '', remark: ''
+  };
 }
 
 /* ---------- 库存报表 ---------- */
@@ -1854,7 +2044,7 @@ function mountStock() {
   $$('[data-st]').forEach(b => b.addEventListener('click', () => { f.st = b.dataset.st; f.warn = ''; render(); }));
   const sc = $('#sClear'); if (sc) sc.addEventListener('click', () => { S.filters.stock = { from: monthStart(), to: today(), wh: '', kw: '', op: '', cat: '', st: 'have', sort: 'name' }; render(); });
   $('#refreshStock').addEventListener('click', () => render());
-  $('#printStock').addEventListener('click', () => window.print());
+  $('#printStock').addEventListener('click', () => openPrintModal(printStockCfg()));
   $('#expStock').addEventListener('click', () => {
     const whs = data().warehouses;
     const head = ['物料', '编码', '规格', '单位'].concat(whs.map(w => w.name)).concat(['合计', '单价', '金额', '安全库存', '状态']);
@@ -2244,7 +2434,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.2 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.3 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -2283,7 +2473,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.2 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.3 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/zhichang-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
