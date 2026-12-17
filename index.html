@@ -752,6 +752,33 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
   .doc-foot{padding:10px 12px 12px}
 }
 @media (prefers-reduced-motion: reduce){*{animation-duration:.001s!important;transition-duration:.001s!important}}
+
+/* ---------- v2.16 手感与动效 ---------- */
+#viewRoot{animation:viewIn .26s cubic-bezier(.16,1,.3,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{transition:transform .22s var(--ease-out,cubic-bezier(.16,1,.3,1)),box-shadow .22s ease,border-color .2s ease}
+@media (hover:hover){.card:hover{transform:translateY(-2px);box-shadow:0 14px 30px -22px rgba(16,24,40,.4)}}
+.btn,.icon-btn,.subtabs button,.qranges button,.mnav button{position:relative;overflow:hidden;transition:transform .12s ease,background-color .18s ease,color .18s ease,box-shadow .18s ease,border-color .18s ease}
+.btn:active,.icon-btn:active,.subtabs button:active,.qranges button:active,.mnav button:active{transform:scale(.97)}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.2;transform:scale(0);pointer-events:none;animation:rippleOut .58s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes rippleOut{to{transform:scale(2.6);opacity:0}}
+.nav-item,.mnav button{transition:background-color .18s ease,color .18s ease,transform .18s ease}
+@media (hover:hover){.nav-item:hover{transform:translateX(2px)}}
+tbody tr{transition:background-color .16s ease}
+.draft-card{border-color:#dfe6ff;background:linear-gradient(180deg,#f7f9ff,#fff)}
+.draft-card .card-hd h3{display:flex;align-items:center;gap:8px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* v2.16 草稿卡片 */
+.draft-list{display:grid;gap:8px;padding:10px 12px 12px}
+.draft-item{border:1px solid var(--line,rgba(16,24,40,.1));border-radius:12px;padding:10px 12px;background:#fff;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+@media (hover:hover){.draft-item:hover{border-color:#c7d2fe;box-shadow:0 8px 20px -16px rgba(47,91,234,.55);transform:translateY(-1px)}}
+.di-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.di-name{font-weight:600;font-size:13.5px}
+.di-amt{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.di-sub{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.6}
+.di-acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+@media (max-width:600px){.doc-form{grid-template-columns:1fr!important}.doc-form .field.span2,.doc-form .field.span4{grid-column:span 1!important}}
 </style>
 </head>
 <body>
@@ -905,7 +932,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.15.0 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.16.0 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -924,7 +951,9 @@ const monthStart = () => { const d = new Date(); return d.getFullYear() + '-' + 
 const timeStr = ts => new Date(ts).toLocaleString('zh-CN', { hour12: false });
 const shortTime = ts => { const d = new Date(ts); return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const sumQty = doc => (doc.lines || []).reduce((a, l) => a + num(l.qty), 0);
-const sumAmt = doc => (doc.lines || []).reduce((a, l) => a + num(l.qty) * num(l.price), 0);
+const toCents = v => Math.round((num(v) + Number.EPSILON) * 100);
+/* v2.16 金额一律按「分」整数累加，避免 0.1+0.2 这类浮点误差 */
+const sumAmt = doc => (doc.lines || []).reduce((a, l) => a + toCents(num(l.qty) * num(l.price)), 0) / 100;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const UNITS = ['个', '件', '箱', '套', '米', '吨', '公斤', '包', '卷', '根', '张', '台', '桶', '只'];
 
@@ -1259,6 +1288,199 @@ const KENYA_ITEMS = {
     ['绑带 5 吨', 'STR-5T', '5m 棘轮', '条', 380, 40, '绑带']
   ]
 };
+/* v2.16 物料规格补齐：同一子类下补全常用型号 / 规格（编码唯一，已有物料不会被覆盖） */
+const KENYA_ITEMS_V2 = {
+  '钢筋钢材': [
+    ['Y8 螺纹钢 9m', 'RB-08-9', 'Φ8×9m', '根', 295, 120, 'Y8 螺纹钢'],
+    ['Y10 螺纹钢 9m', 'RB-10-9', 'Φ10×9m', '根', 455, 100, 'Y10 螺纹钢'],
+    ['Y12 螺纹钢 9m', 'RB-12-9', 'Φ12×9m', '根', 660, 100, 'Y12 螺纹钢'],
+    ['Y16 螺纹钢 9m', 'RB-16-9', 'Φ16×9m', '根', 1160, 60, 'Y16 螺纹钢'],
+    ['Y20 螺纹钢 9m', 'RB-20-9', 'Φ20×9m', '根', 1820, 40, 'Y20 螺纹钢'],
+    ['Y25 螺纹钢', 'RB-25', 'Φ25×12m', '根', 2750, 30, 'Y25 螺纹钢'],
+    ['Y32 螺纹钢', 'RB-32', 'Φ32×12m', '根', 4500, 20, 'Y32 螺纹钢'],
+    ['TMT 圆钢 8mm', 'TMT-08', 'Φ8×12m', '根', 420, 100, 'TMT 圆钢'],
+    ['TMT 圆钢 12mm', 'TMT-12', 'Φ12×12m', '根', 900, 80, 'TMT 圆钢'],
+    ['角钢 40×40×4', 'ANG-4040', 'L40×40×4×6m', '根', 1150, 30, '角钢'],
+    ['角钢 50×50×5', 'ANG-5050', 'L50×50×5×6m', '根', 1750, 30, '角钢'],
+    ['槽钢 10#', 'CHN-10', '100×48×5.3×6m', '根', 4200, 20, '槽钢'],
+    ['槽钢 12#', 'CHN-12', '120×53×5.5×6m', '根', 5300, 15, '槽钢'],
+    ['扁钢 40×4', 'FLT-404', '40×4×6m', '根', 980, 30, '扁钢'],
+    ['钢板 6mm', 'PLT-06', '1.5×6m×6mm', '张', 9800, 8, '钢板'],
+    ['钢板 10mm', 'PLT-10', '1.5×6m×10mm', '张', 16200, 6, '钢板'],
+    ['工字钢 150×150', 'IBN-150', '150×150×7×10×6m', '根', 11500, 8, '工字钢'],
+    ['方管 40×40×2.0', 'SQT-4040', '40×40×2.0×6m', '根', 880, 40, '方管'],
+    ['方管 50×50×2.5', 'SQT-5050', '50×50×2.5×6m', '根', 1380, 30, '方管'],
+    ['圆管 DN50', 'RND-50', 'Φ50×2.5×6m', '根', 1200, 30, '圆管']
+  ],
+  '水泥胶凝': [
+    ['Bamburi 水泥 32.5', 'CEM-BAM325', '50kg 袋', '袋', 780, 200, 'Bamburi 水泥'],
+    ['Blue Triangle 水泥 42.5', 'CEM-BT425', '50kg 袋', '袋', 830, 200, 'Blue Triangle 水泥'],
+    ['Savannah 水泥 32.5', 'CEM-SAV325', '50kg 袋', '袋', 760, 150, 'Savannah 水泥'],
+    ['砌筑砂浆 M7.5', 'MTR-M75', '25kg 袋', '袋', 650, 60, '砌筑砂浆']
+  ],
+  '砂石骨料': [
+    ['碎石 3/4（吨）', 'AGG-34T', '19mm 统料', '吨', 1900, 50, '碎石 3/4'],
+    ['碎石 1/2（吨）', 'AGG-12T', '12mm 统料', '吨', 1950, 40, '碎石 1/2'],
+    ['石粉（吨）', 'AGG-DUST', '0-5mm', '吨', 1200, 50, '石粉'],
+    ['毛石（吨）', 'AGG-RK', '200-500mm', '吨', 1350, 40, '毛石'],
+    ['级配石（吨）', 'AGG-GRD', 'G30 级配', '吨', 1750, 60, '级配石']
+  ],
+  '砖砌体': [
+    ['空心砖 6 寸', 'BLK-H6', '150×200×400', '块', 55, 2000, '空心砖'],
+    ['空心砖 8 寸', 'BLK-H8', '200×200×400', '块', 68, 2000, '空心砖'],
+    ['水泥砖 200×100×60', 'BLK-C206', '200×100×60', '块', 32, 5000, '水泥砖'],
+    ['加气块 600×200×200', 'BLK-AAC', 'B05 级', '块', 180, 500, '加气块'],
+    ['路沿石 1000×300×150', 'KERB-1030', 'C30 预制', '块', 850, 200, '路沿石']
+  ],
+  '木材模板': [
+    ['木方 2×4', 'TMB-24', '50×100×4m', '根', 420, 200, '木方'],
+    ['木方 4×4', 'TMB-44', '100×100×4m', '根', 850, 100, '木方'],
+    ['建筑模板 15mm', 'PLY-15', '1220×2440×15', '张', 1450, 100, '建筑模板'],
+    ['建筑模板 18mm', 'PLY-18', '1220×2440×18', '张', 1750, 80, '建筑模板']
+  ],
+  '管材管件': [
+    ['PPR 管 20', 'PPR-20', 'DN20×4m PN20', '根', 320, 100, 'PPR 管'],
+    ['PPR 管 25', 'PPR-25', 'DN25×4m PN20', '根', 450, 100, 'PPR 管'],
+    ['PPR 管 32', 'PPR-32', 'DN32×4m PN20', '根', 680, 60, 'PPR 管'],
+    ['PVC 排水管 50', 'PVC-50', 'DN50×4m', '根', 420, 80, 'PVC 排水管'],
+    ['PVC 排水管 75', 'PVC-75', 'DN75×4m', '根', 680, 60, 'PVC 排水管'],
+    ['PVC 排水管 110', 'PVC-110', 'DN110×4m', '根', 1150, 50, 'PVC 排水管'],
+    ['HDPE 管 110', 'HDPE-110', 'PE100 PN10', '根', 2400, 40, 'HDPE 管'],
+    ['镀锌管 DN25', 'GI-25', '1"×6m', '根', 1850, 50, '镀锌管'],
+    ['镀锌管 DN50', 'GI-50', '2"×6m', '根', 3800, 30, '镀锌管'],
+    ['法兰 2"', 'FLG-2', 'DN50 碳钢', '片', 650, 40, '法兰'],
+    ['弯头 90° DN50', 'ELB-50', 'PVC 90°', '个', 120, 100, '弯头'],
+    ['阀门 1"', 'VLV-1', '黄铜球阀', '个', 680, 40, '阀门']
+  ],
+  '电气管线': [
+    ['PVC 线管 20', 'CON-20', 'Φ20×3m 重型', '根', 180, 200, 'PVC 线管'],
+    ['PVC 线管 25', 'CON-25', 'Φ25×3m 重型', '根', 240, 200, 'PVC 线管'],
+    ['镀锌线管 20', 'GIC-20', 'Φ20×3m', '根', 420, 100, '镀锌线管'],
+    ['BV 电线 1.5', 'BV-15', '1.5mm² 100m', '卷', 4200, 20, 'BV 电线'],
+    ['BV 电线 2.5', 'BV-25', '2.5mm² 100m', '卷', 6800, 20, 'BV 电线'],
+    ['BV 电线 4', 'BV-40', '4mm² 100m', '卷', 10500, 15, 'BV 电线'],
+    ['BV 电线 6', 'BV-60', '6mm² 100m', '卷', 15600, 10, 'BV 电线'],
+    ['铠装电缆 4×16', 'ARM-416', 'YJV22 4×16', '米', 1650, 200, '铠装电缆'],
+    ['铠装电缆 4×25', 'ARM-425', 'YJV22 4×25', '米', 2450, 150, '铠装电缆'],
+    ['配电箱 12 回路', 'DB-12', 'IP40 明装', '个', 4800, 10, '配电箱'],
+    ['断路器 32A', 'MCB-32', '1P C32', '个', 450, 60, '断路器'],
+    ['插座 13A', 'SKT-13', '英标 单联', '个', 320, 100, '插座开关'],
+    ['桥架 100×50', 'TRY-100', '镀锌 2m', '根', 1250, 50, '桥架']
+  ],
+  '水暖卫浴': [
+    ['水龙头 1/2', 'TAP-12', '黄铜 单冷', '个', 850, 40, '水龙头'],
+    ['角阀 1/2', 'VAV-12', '全铜', '个', 420, 60, '角阀'],
+    ['软管 60cm', 'HSE-60', '不锈钢编织', '条', 280, 80, '软管'],
+    ['蹲便器', 'WC-SQ', '陶瓷 后排', '套', 6500, 10, '马桶'],
+    ['花洒套装', 'SHR-SET', '不锈钢 增压', '套', 3800, 15, '花洒'],
+    ['地漏 4"', 'DRN-4', '不锈钢 防臭', '个', 380, 60, '地漏']
+  ],
+  '五金紧固': [
+    ['六角螺栓 M8×50', 'BLT-M850', '镀锌 全牙', '盒', 650, 60, '六角螺栓'],
+    ['六角螺栓 M10×60', 'BLT-M1060', '镀锌 全牙', '盒', 950, 50, '六角螺栓'],
+    ['膨胀螺栓 M8', 'ANC-M8', '镀锌', '盒', 720, 60, '膨胀螺栓'],
+    ['膨胀螺栓 M10', 'ANC-M10', '镀锌', '盒', 1050, 50, '膨胀螺栓'],
+    ['自攻钉 25mm', 'SCR-25', '十字 1000pcs', '盒', 480, 80, '自攻钉'],
+    ['合页 4"', 'HNG-4', '不锈钢 2.5mm', '副', 350, 100, '合页'],
+    ['门锁 球形', 'LCK-BALL', '不锈钢', '把', 1250, 40, '门锁'],
+    ['铁丝 12#', 'WIR-12', '25kg 卷', '卷', 3800, 20, '铁丝'],
+    ['钢钉 3"', 'NAL-3', '1000pcs', '盒', 620, 50, '钢钉'],
+    ['砂轮片 100', 'DSC-100', '切割 100×1.2', '片', 120, 300, '砂轮片']
+  ],
+  '焊接耗材': [
+    ['CO2 焊丝 0.8', 'WIR-CO208', '15kg 盘', '盘', 4200, 15, 'CO2 焊丝'],
+    ['CO2 焊丝 1.0', 'WIR-CO210', '15kg 盘', '盘', 4200, 15, 'CO2 焊丝'],
+    ['CO2 焊丝 1.2', 'WIR-CO212', '15kg 盘', '盘', 4200, 15, 'CO2 焊丝'],
+    ['焊条 J422 2.5', 'ELC-J42225', '5kg 包', '包', 950, 40, '焊条 J422'],
+    ['焊条 J422 3.2', 'ELC-J42232', '5kg 包', '包', 950, 40, '焊条 J422'],
+    ['焊条 J422 4.0', 'ELC-J42240', '5kg 包', '包', 950, 40, '焊条 J422'],
+    ['氧气 40L', 'GAS-O2', '工业氧 满瓶', '瓶', 2200, 10, '氧气'],
+    ['乙炔 40L', 'GAS-C2H2', '溶解乙炔 满瓶', '瓶', 4800, 8, '乙炔'],
+    ['氩气 40L', 'GAS-AR', '高纯氩 满瓶', '瓶', 6500, 6, '氩气']
+  ],
+  '油漆涂料': [
+    ['乳胶漆 20L 白', 'PNT-LTX20W', '内墙 哑光', '桶', 7800, 10, '乳胶漆'],
+    ['乳胶漆 20L 米白', 'PNT-LTX20C', '内墙 哑光', '桶', 7800, 8, '乳胶漆'],
+    ['外墙漆 20L', 'PNT-EXT20', '耐候 抗碱', '桶', 9500, 8, '外墙漆'],
+    ['防锈漆 4L', 'PNT-RST4', '红丹 醇酸', '桶', 2400, 15, '防锈漆'],
+    ['稀释剂 5L', 'THN-5', '香蕉水', '桶', 1800, 15, '稀释剂'],
+    ['腻子粉 20kg', 'PUT-20', '内墙 耐水', '袋', 1200, 30, '腻子粉']
+  ],
+  '防水保温': [
+    ['SBS 防水卷材 3mm', 'SBS-3', '10m²/卷', '卷', 4200, 15, 'SBS 防水卷材'],
+    ['SBS 防水卷材 4mm', 'SBS-4', '10m²/卷', '卷', 5200, 12, 'SBS 防水卷材'],
+    ['防水涂料 20kg', 'WPF-20', 'JS 聚合物', '桶', 5800, 15, '防水涂料'],
+    ['玻璃棉 50mm', 'GLW-50', '1.2×10m 卷', '卷', 3600, 10, '玻璃棉'],
+    ['保温板 50mm', 'INS-50', 'EPS B1', '张', 650, 60, '保温板'],
+    ['土工布 200g', 'GEO-200', '2×50m', '卷', 4800, 8, '土工布']
+  ],
+  '玻璃门窗': [
+    ['钢化玻璃 8mm', 'GLS-T8', '定制 ㎡', '㎡', 3200, 30, '钢化玻璃'],
+    ['钢化玻璃 10mm', 'GLS-T10', '定制 ㎡', '㎡', 3900, 20, '钢化玻璃'],
+    ['中空玻璃 5+9A+5', 'GLS-IGU', '定制 ㎡', '㎡', 4800, 20, '中空玻璃'],
+    ['铝合金窗 1.2×1.5', 'ALW-1215', '白玻 推拉', '樘', 18500, 6, '铝合金窗'],
+    ['卷帘门 3×3', 'RLD-3030', '镀锌 电动', '樘', 68000, 2, '卷帘门']
+  ],
+  '吊顶隔墙': [
+    ['石膏板 9mm', 'GYP-9', '1200×2400', '张', 780, 80, '石膏板'],
+    ['石膏板 12mm', 'GYP-12', '1200×2400', '张', 1050, 60, '石膏板'],
+    ['轻钢龙骨 38', 'STD-38', '38×0.5×3m', '根', 420, 100, '轻钢龙骨'],
+    ['轻钢龙骨 50', 'STD-50', '50×0.6×3m', '根', 580, 80, '轻钢龙骨'],
+    ['矿棉板 600×600', 'MIN-6060', '14mm 跌级', '块', 420, 100, '矿棉板'],
+    ['硅酸钙板 8mm', 'CAL-8', '1220×2440', '张', 1650, 40, '硅酸钙板']
+  ],
+  '地砖石材': [
+    ['地砖 800×800', 'TIL-8080', '抛釉 耐磨', '块', 1150, 200, '地砖 800×800'],
+    ['地砖 600×1200', 'TIL-6012', '柔光 大板', '块', 1650, 120, '地砖 600×1200'],
+    ['墙砖 300×600 哑光', 'TIL-W3060M', '哑光 墙砖', '块', 280, 300, '墙砖 300×600'],
+    ['大理石 20mm', 'MAR-20', '定制 ㎡', '㎡', 5800, 20, '大理石'],
+    ['花岗岩 20mm', 'GRN-20', '定制 ㎡', '㎡', 4200, 20, '花岗岩'],
+    ['踢脚线 100mm', 'SKT-B100', '陶瓷 1m', '条', 220, 400, '踢脚线']
+  ],
+  '工具耗材': [
+    ['型材切割机 350', 'TL-CUT350', '2.2kW', '台', 18500, 3, '切割机'],
+    ['冲击电钻 13mm', 'TL-DRL13', '850W', '台', 9800, 4, '电钻'],
+    ['手推车 实心胎', 'TL-CRT', '双轮 0.1m³', '辆', 7800, 6, '手推车'],
+    ['脚手架 1.7m', 'TL-SCF17', '门式 热镀锌', '套', 13500, 8, '脚手架'],
+    ['铁锹 尖头', 'TL-SHV', '木柄 1.2m', '把', 650, 20, '铁锹'],
+    ['卷尺 5m', 'TL-TAP5', '钢卷 公制', '把', 380, 30, '卷尺'],
+    ['钻头 6mm', 'TL-BIT6', '冲击 合金', '支', 180, 100, '钻头'],
+    ['钻头 8mm', 'TL-BIT8', '冲击 合金', '支', 220, 100, '钻头']
+  ],
+  '安全劳保': [
+    ['安全帽 ABS', 'PPE-HLM', 'V 型 透气', '顶', 650, 40, '安全帽'],
+    ['反光背心 网布', 'PPE-VST', '荧光黄', '件', 380, 40, '反光背心'],
+    ['劳保鞋 43', 'PPE-BT43', '钢头 防刺穿', '双', 2200, 20, '劳保鞋'],
+    ['安全带 双钩', 'PPE-HRN', '全身式', '套', 3800, 10, '安全带'],
+    ['手套 浸胶', 'PPE-GLV', '12 双/打', '打', 850, 30, '手套'],
+    ['口罩 KN95', 'PPE-MSK', '20 只/盒', '盒', 650, 40, '口罩']
+  ],
+  '机械配件': [
+    ['液压油 46#', 'OIL-H46', '18L', '桶', 6800, 10, '液压油'],
+    ['液压油 68#', 'OIL-H68', '18L', '桶', 7200, 8, '液压油'],
+    ['机油 15W-40', 'OIL-E1540', '18L', '桶', 6200, 12, '机油'],
+    ['齿轮油 85W-90', 'OIL-G8590', '18L', '桶', 7500, 8, '齿轮油'],
+    ['轮胎 23.5-25', 'TYR-23525', '装载机 16PR', '条', 95000, 2, '轮胎'],
+    ['机油滤芯', 'FLT-OIL', '适配 4JB1', '个', 1200, 20, '滤芯'],
+    ['皮带 A 型', 'BLT-A', 'A 型 1.2m', '条', 850, 20, '皮带']
+  ],
+  '油品化工': [
+    ['柴油 0#（50ppm）', 'FUEL-D0', '加油机 升', '升', 175, 500, '柴油'],
+    ['汽油 92#', 'FUEL-P92', '加油机 升', '升', 190, 300, '汽油'],
+    ['润滑油 20W-50', 'OIL-2050', '4L', '桶', 2600, 15, '润滑油'],
+    ['沥青 60/70', 'BIT-6070', '180kg 桶', '桶', 32000, 4, '沥青']
+  ],
+  '运输包装': [
+    ['吨袋 1t', 'BAG-T1', '90×90×110', '条', 180, 400, '吨袋'],
+    ['吨袋 1.5t', 'BAG-T15', '95×95×120', '条', 240, 300, '吨袋'],
+    ['编织袋 50kg', 'BAG-W50', '55×95', '条', 22, 2000, '编织袋'],
+    ['缠绕膜 500mm', 'FILM-500', '3kg/卷', '卷', 950, 30, '缠绕膜'],
+    ['塑料托盘 1.1×1.1', 'PLT-PL', '川字 动载 1t', '个', 2200, 20, '托盘'],
+    ['绑带 3 吨', 'STR-3T', '4m 棘轮', '条', 280, 40, '绑带']
+  ]
+};
+const EXTRA_SUBS = { '钢筋钢材': ['Y25 螺纹钢', 'Y32 螺纹钢'], '地砖石材': ['地砖 800×800', '地砖 600×1200'] };
+
 const ROLE_RANK = { viewer: 1, keeper: 2, admin: 3, owner: 4 };
 const PERMS = {
   'doc.write': ['keeper', 'admin', 'owner'],
@@ -1275,7 +1497,7 @@ const PERMS = {
 
 /* ---------- 数据初始化 ---------- */
 function emptyTeamData() {
-  return { items: [], warehouses: [], suppliers: [], customers: [], categories: [], catSubs: {}, inbound: [], outbound: [], transfers: [], logs: [], settings: {} };
+  return { items: [], warehouses: [], suppliers: [], customers: [], categories: [], catSubs: {}, inbound: [], outbound: [], transfers: [], logs: [], drafts: [], reports: [], settings: {} };
 }
 function seedCats(d) {
   d.categories = d.categories || [];
@@ -1284,6 +1506,7 @@ function seedCats(d) {
     if (d.categories.indexOf(c.n) < 0) d.categories.push(c.n);
     const cur = d.catSubs[c.n] || [];
     c.subs.forEach(s => { if (cur.indexOf(s) < 0) cur.push(s); });
+    (EXTRA_SUBS[c.n] || []).forEach(s => { if (cur.indexOf(s) < 0) cur.push(s); });
     d.catSubs[c.n] = cur;
   });
 }
@@ -1308,10 +1531,13 @@ function seedItems(d, ts) {
   d.items = d.items || [];
   const have = new Set(d.items.map(i => String(i.code || '').toUpperCase()));
   const haveName = new Set(d.items.map(i => i.name));
-  Object.keys(KENYA_ITEMS).forEach(cat => {
-    KENYA_ITEMS[cat].forEach(([name, code, spec, unit, price, safe, sub]) => {
-      if (have.has(code) || haveName.has(name)) return;
-      d.items.push({ id: 'i_' + uid(), name, code, spec, unit, price, safeStock: safe, category: cat, sub: sub || '', createdAt: ts || Date.now() });
+[KENYA_ITEMS, KENYA_ITEMS_V2].forEach(SRC => {
+    Object.keys(SRC).forEach(cat => {
+      SRC[cat].forEach(([name, code, spec, unit, price, safe, sub]) => {
+        if (have.has(String(code).toUpperCase()) || haveName.has(name)) return;
+        have.add(String(code).toUpperCase()); haveName.add(name);
+        d.items.push({ id: 'i_' + uid(), name, code, spec, unit, price, safeStock: safe, category: cat, sub: sub || '', createdAt: ts || Date.now() });
+      });
     });
   });
 }
@@ -1342,11 +1568,11 @@ function seedData() {
 /* 老团队补种子：仓库、供应商目录、母/子分类、物料明细（只补缺，不动已有数据） */
 function ensureTeamSeeds() {
   const t = team(); if (!t) return false;
-  if (t.seedV === 4) return false;
+  if (t.seedV === 5) return false;
   const d = t.data || (t.data = emptyTeamData());
   ['items', 'warehouses', 'suppliers', 'customers', 'categories', 'inbound', 'outbound', 'transfers', 'logs'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   seedCats(d); seedWarehouses(d); seedSuppliers(d); seedItems(d);
-  t.seedV = 4;
+  t.seedV = 5;
   return true;
 }
 function emptyRoot() { return { v: 2, users: {}, teams: {} }; }
@@ -1386,7 +1612,14 @@ function can(perm) {
   if (!roles) return true;
   return roles.indexOf(myRole()) >= 0;
 }
-function data() { const t = team(); return t ? t.data : emptyTeamData(); }
+function data() {
+  const t = team();
+  if (!t) return emptyTeamData();
+  const d = t.data || (t.data = emptyTeamData());
+  if (!Array.isArray(d.drafts)) d.drafts = [];
+  if (!Array.isArray(d.reports)) d.reports = [];
+  return d;
+}
 function members() { const t = team(); return (t && t.members) || []; }
 function displayName(u) {
   const usr = DB.root.users[u];
@@ -1437,7 +1670,7 @@ function createTeam(ownerU, name, noSave) {
   const ts = Date.now();
   DB.root.teams[teamId] = {
     id: teamId, name: nm, owner: ownerU, inviteCode: uniqueInvite(),
-    createdAt: ts, updatedAt: ts, seedV: 4,
+    createdAt: ts, updatedAt: ts, seedV: 5,
     members: [{ u: ownerU, name: usr.name || ownerU, role: 'owner', joinedAt: ts }],
     data: seedData(), counters: {}
   };
@@ -1876,12 +2109,12 @@ function rateOpts(list, sel, suffix) {
   return (list || []).map(r => '<option value="' + num(r) + '"' + (num(r) === num(sel) ? ' selected' : '') + '>' + fmt(num(r)) + '%' + (suffix || '') + '</option>').join('');
 }
 function calcTax(base, tax) {
-  const b = num(base), r = num(tax && tax.rate) / 100, w = num(tax && tax.whtRate) / 100;
+  const bc = toCents(base), r = num(tax && tax.rate) / 100, w = num(tax && tax.whtRate) / 100;
   const incl = !!(tax && tax.inclusive);
-  let net, vat;
-  if (incl) { net = b / (1 + r); vat = b - net; } else { net = b; vat = b * r; }
-  const gross = net + vat, wht = net * w;
-  return { base: round2(b), net: round2(net), tax: round2(vat), gross: round2(gross), wht: round2(wht), payable: round2(gross - wht) };
+  let netC, vatC;
+  if (incl) { netC = Math.round(bc / (1 + r)); vatC = bc - netC; } else { netC = bc; vatC = Math.round(bc * r); }
+  const grossC = netC + vatC, whtC = Math.round(netC * w);
+  return { base: bc / 100, net: netC / 100, tax: vatC / 100, gross: grossC / 100, wht: whtC / 100, payable: (grossC - whtC) / 100 };
 }
 function taxGrossOn(t) { return !!(t && (t.grossAdd || t.inclusive)); }
 function docTax(doc) { return doc && doc.tax ? calcTax(sumAmt(doc), doc.tax) : null; }
@@ -2335,6 +2568,13 @@ function route(view, silent) {
   render();
   window.scrollTo(0, 0);
 }
+/* 统一补齐按钮 type，避免表单内按钮默认提交导致“点了整页刷新” */
+function ensureBtnTypes(root) {
+  const scope = root || document;
+  if (!scope.querySelectorAll) return;
+  const bs = scope.querySelectorAll('button:not([type])');
+  for (let i = 0; i < bs.length; i++) bs[i].type = 'button';
+}
 function render() {
   applyTheme();
   const root = $('#viewRoot');
@@ -2352,6 +2592,7 @@ function render() {
     welcome: mountWelcome, accounts: mountAccounts
   }[S.view];
   if (mount) mount();
+  try { ensureBtnTypes(root); } catch (e) { }
 }
 
 /* ---------- 工作台 ---------- */
@@ -2459,8 +2700,8 @@ function viewDash() {
     if (!editing) return '<section class="dw ' + cls + '" data-w="' + w.k + '">' + inner + '</section>';
     return '<section class="dw ' + cls + '" data-w="' + w.k + '">' +
       '<div class="dw-bar"><span class="nm">' + DASH_W[w.k].name + '</span>' +
-      '<button type="button" class="mini" data-wmove="-1" data-wk="' + w.k + '"' + (i === 0 ? ' disabled' : '') + ' title="上移">↑</button>' +
-      '<button type="button" class="mini" data-wmove="1" data-wk="' + w.k + '"' + (i === layout.length - 1 ? ' disabled' : '') + ' title="下移">↓</button>' +
+      '<button type="button" class="mini" data-wmove="-1" data-wk="' + w.k + '"' + (i === 0 ? ' disabled' : '') + ' title="上移">上</button>' +
+      '<button type="button" class="mini" data-wmove="1" data-wk="' + w.k + '"' + (i === layout.length - 1 ? ' disabled' : '') + ' title="下移">下</button>' +
       '<button type="button" class="mini" data-wsize="1" data-wk="' + w.k + '" title="切换宽窄">' + (w.w === 'full' ? '改窄' : '放宽') + '</button>' +
       '<button type="button" class="mini dan" data-wdel="' + w.k + '" title="删除该模块">✕</button></div>' + inner + '</section>';
   }).join('');
@@ -2565,6 +2806,7 @@ function viewDoc(kind) {
   const canWrite = can('doc.write');
   return '<div class="page-head doc-head"><div><h1>新建' + meta.label + '</h1><p>' + (isT ? '同一物料在不同仓库之间转移，总库存不变' : '保存后立即影响库存，可随时查看报表或作废') + '</p></div>' +
     '<div class="sp"><span class="chip pri mono" id="docNoPreview">' + noPreview + '</span></div></div>' +
+    draftCardHtml(kind) + '<div style="height:10px"></div>' +
     (canWrite ? '' : '<div class="note warn" style="margin-bottom:10px">你当前是「' + ROLE_NAME[myRole()] + '」，只能查看数据，无法开单。需要开单请联系管理员调整角色。</div>') +
     '<div class="card doc-form-card"><div class="card-bd"><div class="form-grid center doc-form">' +
     '<div class="field"><label>单据日期</label><input class="inp" type="date" id="docDate" value="' + date + '"></div>' +
@@ -2602,7 +2844,7 @@ function viewDoc(kind) {
       '<span><span id="totGrossLb">不含税金额</span> <b id="totGross">0.00</b></span><span>预扣税 <b id="totWht">0.00</b></span>' +
       '<span class="tot-pay">应付合计 <b id="totPay">0.00</b></span>') +
     '</div></div>' +
-    '<div class="doc-foot"><button class="btn" type="button" id="resetDoc">重置</button><button class="btn pri" type="button" id="saveDoc"' + (canWrite ? '' : ' disabled') + '>保存' + meta.label + '</button></div></div>' +
+    '<div class="doc-foot"><button class="btn" type="button" id="resetDoc">重置</button><button class="btn" type="button" id="saveDraftBtn">暂存草稿</button><button class="btn pri" type="button" id="saveDoc"' + (canWrite ? '' : ' disabled') + '>保存' + meta.label + '</button></div></div>' +
     '<div id="docResult" style="margin-top:14px"></div>';
 }
 function mountDoc(kind) {
@@ -2743,6 +2985,62 @@ function mountDoc(kind) {
     return tr;
   };
   addRow(); addRow(); addRow();
+  window.__wmsDraftFill = dr => {
+    if (!dr || dr.kind !== kind) return;
+    const o = dr.opt || {};
+    if (o.date) $('#docDate').value = o.date;
+    if (o.operator) $('#docOperator').value = o.operator;
+    if (o.remark) $('#docRemark').value = o.remark;
+    if (isT) {
+      if (o.fromWh) $('#docFromWh').value = o.fromWh;
+      if (o.toWh) $('#docToWh').value = o.toWh;
+    } else {
+      if (o.whId) $('#docWh').value = o.whId;
+      const pid = o.supplierId || o.customerId || '';
+      if (pid && $('#docPartner')) {
+        const has = Array.prototype.slice.call($('#docPartner').options).filter(x => x.value === pid)[0];
+        if (has) $('#docPartner').value = pid;
+        else if ($('#docPType')) {
+          const p = data().suppliers.filter(x => x.id === pid)[0];
+          if (p && p.companyType) {
+            $('#docPType').value = p.companyType;
+            $('#docPType').dispatchEvent(new Event('change'));
+            $('#docPartner').value = pid;
+          }
+        }
+      }
+      if (o.tax && o.tax.grossAdd) {
+        const b = $('#docTaxMode [data-tm="in"]');
+        if (b) b.click();
+        if ($('#docRate') && o.tax.rate != null) $('#docRate').value = o.tax.rate;
+        if ($('#docWht') && o.tax.whtRate != null) $('#docWht').value = o.tax.whtRate;
+      }
+    }
+    $$('tr', tbody).forEach(tr => tr.remove());
+    (o.lines || []).forEach(l => {
+      const it = itemById(l.itemId);
+      if (!it) return;
+      const tr = addRow();
+      const catSel = $('.li-cat', tr), itemSel = $('.li-item', tr);
+      if (it.category) catSel.value = it.category;
+      itemSel.innerHTML = itemOptions(catSel.value, l.itemId);
+      itemSel.value = l.itemId;
+      itemSel.dispatchEvent(new Event('change'));
+      const q = $('.li-qty', tr); if (q) q.value = l.qty;
+      const pn = $('.li-price', tr); if (pn) pn.value = priceText(l.price);
+      const pi = $('.li-price-in', tr); if (pi && l.priceIncl) pi.value = priceText(l.priceIncl);
+      setAvail(tr);
+    });
+    if (!$$('tr', tbody).length) { addRow(); addRow(); }
+    recalc();
+    S.draftFrom = dr.id;
+    S.draftEdit = '';
+  };
+  (function () {
+    const dr = S.draftEdit ? draftOf(S.draftEdit) : null;
+    if (dr) { window.__wmsDraftFill(dr); notify('已载入草稿，核对后点保存即可生成单据', 'ok'); }
+  })();
+
   $('#addLine').addEventListener('click', () => { const tr = addRow(); $('.li-item', tr).focus(); });
   if (isT) { $('#docFromWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
   else { $('#docWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
@@ -2814,6 +3112,8 @@ function mountDoc(kind) {
     const res = commitDoc(kind, opt);
     if (!res.ok) { notify(res.msg, 'err'); return; }
     notify(metaLabel(kind) + ' ' + res.doc.no + ' 已保存', 'ok');
+    if (S.draftFrom) { dropDraft(S.draftFrom); S.draftFrom = ''; }
+    if (S.draftEdit) S.draftEdit = '';
     const r = $('#docResult');
     r.innerHTML = '<div class="card" style="border-color:#cfe7d9;background:#f7fdfa"><div class="card-bd" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
       '<span class="chip ok">已保存</span><b class="mono">' + esc(res.doc.no) + '</b>' +
@@ -2830,6 +3130,29 @@ function mountDoc(kind) {
     const key = KIND_META[kind].prefix + today().replace(/-/g, '').slice(2);
     $('#docNoPreview').textContent = key + '-' + String((t.counters[key] || 0) + 1).padStart(3, '0');
   });
+  $('#saveDraftBtn').addEventListener('click', () => {
+    if (!can('doc.write')) { notify('当前角色不能建单', 'err'); return; }
+    const lines = $$('tr', tbody).map(tr => ({
+      itemId: $('.li-item', tr).value,
+      qty: num($('.li-qty', tr).value),
+      price: isT ? 0 : num($('.li-price', tr).value),
+      priceIncl: isT ? 0 : num(($('.li-price-in', tr) || {}).value)
+    })).filter(l => l.itemId && l.qty > 0);
+    const opt = { date: $('#docDate').value, operator: $('#docOperator').value, remark: $('#docRemark').value.trim(), lines };
+    if (isT) { opt.fromWh = $('#docFromWh').value; opt.toWh = $('#docToWh').value; }
+    else {
+      opt.whId = $('#docWh').value;
+      if (kind === 'inbound') opt.supplierId = $('#docPartner').value; else opt.customerId = $('#docPartner').value;
+      opt.tax = { inclusive: false, grossAdd: taxIncl, rate: taxIncl ? num($('#docRate').value) : 0, whtRate: taxIncl ? num($('#docWht').value) : 0 };
+      opt.photos = photoData.slice(0, 3);
+    }
+    const r = saveDraft(kind, opt, { source: 'manual' });
+    if (!r.ok) { notify(r.msg, 'err'); return; }
+    notify('已暂存到草稿区（不改变库存）', 'ok');
+    S.draftFrom = '';
+    render();
+  });
+  bindDraftCard();
 }
 function metaLabel(kind) { return KIND_META[kind].label; }
 
@@ -2925,7 +3248,7 @@ function viewReport(kind) {
     : '<div class="tbl-empty"><div class="big">还没有' + (isT ? '调库' : meta.label) + '</div><div class="sm">点右上角「+ 新建' + meta.label + '」开始第一张单据</div></div>';
   const colspan = isT ? 8 : 9;
   return '<div class="page-head"><div><h1>' + meta.label.replace('单', '报表') + '</h1><p>日期区间、仓库、分类、状态、经手人、金额排序皆可筛选，支持导出 Excel 与打印</p></div>' +
-    '<div class="sp"><button class="btn" id="expCsv">导出 Excel</button><button class="btn" id="printRpt">打印</button><button class="btn pri" data-goto="' + meta.view + '">+ 新建' + meta.label + '</button></div></div>' +
+    '<div class="sp"><button class="btn" id="arSave">存档当前报表</button><button class="btn" id="expCsv">导出 Excel</button><button class="btn" id="printRpt">打印</button><button class="btn pri" data-goto="' + meta.view + '">+ 新建' + meta.label + '</button></div></div>' +
     '<div class="card' + (S.ui.fOpen ? ' f-open' : '') + '"><div class="card-bd">' +
     '<div class="qranges">' + [['today', '今天'], ['7', '近 7 天'], ['month', '本月'], ['all', '全部']].map(([k, lb]) =>
       '<button class="btn sm' + (rangeKey === k ? ' on' : '') + '" data-range="' + k + '">' + lb + '</button>').join('') + '</div>' +
@@ -2953,7 +3276,7 @@ function viewReport(kind) {
     '<th>' + (isT ? '方向' : (kind === 'inbound' ? '供应商' : '客户')) + '</th><th class="right">数量</th>' + (isT ? '' : '<th class="right">金额</th>') +
     '<th>经手人</th><th>状态</th><th></th></tr></thead><tbody>' +
     (docs.length ? rows : '<tr><td colspan="' + colspan + '">' + emptyHtml + '</td></tr>') +
-    '</tbody></table></div></div></div>';
+    '</tbody></table></div></div></div>' + archiveCardHtml(kind);
 }
 function mountReport(kind) {
   const meta = KIND_META[kind], f = filterOf(meta.report);
@@ -2985,8 +3308,14 @@ function mountReport(kind) {
     S.filters[meta.report] = { from: monthStart(), to: today(), wh: '', kw: '', op: '', status: '', cat: '', party: '', tax: '', sort: 'date-d' };
     render();
   });
-  $('#expCsv').addEventListener('click', () => exportDocCsv(kind));
-  $('#printRpt').addEventListener('click', () => openPrintModal(printReportCfg(kind)));
+  $('#expCsv').addEventListener('click', () => { archiveReport(kind, { reason: '导出 Excel' }); exportDocCsv(kind); });
+  $('#printRpt').addEventListener('click', () => { archiveReport(kind, { reason: '打印' }); openPrintModal(printReportCfg(kind)); });
+  const ars = $('#arSave');
+  if (ars) ars.addEventListener('click', () => {
+    const r = archiveReport(kind, { reason: '手动存档' });
+    notify(r ? '当前报表已存档（' + r.rows.length + ' 张单据）' : '存档失败', r ? 'ok' : 'err');
+    if (r) render();
+  });
   $$('[data-doc]').forEach(b => b.addEventListener('click', () => showDocModal(kind, b.dataset.doc)));
   $$('[data-void]').forEach(b => b.addEventListener('click', () => {
     const d = findDoc(kind, b.dataset.void);
@@ -2995,6 +3324,7 @@ function mountReport(kind) {
     }, '确认作废');
   }));
   $$('[data-goto]').forEach(b => b.addEventListener('click', () => route(b.dataset.goto)));
+  bindArchive(kind);
 }
 function exportDocCsv(kind) {
   const meta = KIND_META[kind], f = filterOf(meta.report);
@@ -3210,7 +3540,7 @@ function printStockCfg() {
   if (f.cat) cond.push('分类：' + f.cat);
   cond.push('库存状态：' + ({ have: '仅看有库存', warn: '低于安全库存', zero: '零库存', all: '全部（含零库存）' }[f.st || 'have'] || '仅看有库存'));
   if (f.kw) cond.push('关键词：' + f.kw);
-  const sum = $$('.sum-chip').map(x => x.innerText.replace(/\s+/g, ' ').trim()).join(' · ');
+  const sum = $$('.sum-chip').map(x => String(x.innerText || x.textContent || '').replace(/\s+/g, ' ').trim()).join(' · ');
   return {
     title: '库存报表',
     sub: '截至 ' + today(),
@@ -3273,8 +3603,9 @@ function viewStock() {
     '<button class="btn sm" id="sClear">清除筛选</button></div></div>'
     : '<div class="tbl-empty"><div class="big">还没有物料档案</div><div class="sm">先到「基础数据 → 物料档案」建档或批量添加</div></div>';
   const selN = Object.keys(S.stSel || {}).filter(id => itemById(id)).length;
+  S.stockSnap = { rows, whCols, totQty, totVal, warnCount };
   return '<div class="page-head"><div><h1>库存报表</h1><p>按仓库汇总实时结存；勾选多行可批量打印 / 调库 / 导出</p></div>' +
-    '<div class="sp"><button class="btn" id="expStock">导出 Excel</button><button class="btn" id="printStock">打印</button><button class="btn" data-goto="backup">数据备份</button><button class="btn pri" data-goto="stockReport" id="refreshStock">刷新</button></div></div>' +
+    '<div class="sp"><button class="btn" id="arStock">存档当前库存</button><button class="btn" id="expStock">导出 Excel</button><button class="btn" id="printStock">打印</button><button class="btn" data-goto="backup">数据备份</button><button class="btn pri" data-goto="stockReport" id="refreshStock">刷新</button></div></div>' +
     '<div class="fbar" id="stSelBar" style="margin-bottom:10px;display:' + (selN ? 'flex' : 'none') + '"><span>已选中 <b id="stSelN">' + selN + '</b> 种物料</span><span class="sp">' +
       '<button class="btn sm" id="stPrintSel">打印选中</button><button class="btn sm" id="stTrSel">调库选中</button><button class="btn sm" id="stExpSel">导出选中</button>' +
       '<button class="btn sm" id="stSelClear">取消选择</button></span></div>' +
@@ -3299,7 +3630,7 @@ function viewStock() {
     whCols.map(w => '<th class="right">' + esc(w.name) + '</th>').join('') +
     '<th class="right">合计</th><th class="right">单价</th><th class="right">金额</th><th class="right">安全库存</th><th>状态</th><th></th></tr></thead><tbody>' +
     (rows.length ? body : '<tr><td colspan="' + (whCols.length + 9) + '">' + emptyHtml + '</td></tr>') +
-    '</tbody>' + foot + '</table></div></div></div>';
+    '</tbody>' + foot + '</table></div></div></div>' + archiveCardHtml('stock');
 }
 function mountStock() {
   const f = filterOf('stock');
@@ -3316,15 +3647,25 @@ function mountStock() {
   $('#refreshStock').addEventListener('click', () => render());
   $('#printStock').addEventListener('click', () => openPrintModal(printStockCfg()));
   $('#expStock').addEventListener('click', () => {
-    const head = ['物料', '编码', '规格', '单位'].concat(whCols.map(w => w.name)).concat(['合计', '单价', '金额', '安全库存', '状态']);
-    const list = rows.map(r => {
+    const snap = S.stockSnap;
+    if (!snap) { notify('没有可导出的库存数据', 'err'); return; }
+    const head = ['物料', '编码', '规格', '单位'].concat(snap.whCols.map(w => w.name)).concat(['合计', '单价', '金额', '安全库存', '状态']);
+    const list = snap.rows.map(r => {
       const st = stockStatus(r.total, r.it.safeStock);
       return [r.it.name, r.it.code || '', r.it.spec || '', r.it.unit || '']
-        .concat(whCols.map(w => (r.cells.find(c => c.w.id === w.id) || {}).q || 0))
+        .concat(snap.whCols.map(w => (r.cells.find(c => c.w.id === w.id) || {}).q || 0))
         .concat([r.total, num(r.it.price), round2(r.total * num(r.it.price)), num(r.it.safeStock), st.label]);
     });
     exportCSV('库存报表_' + today() + '.xlsx', head, list);
+    archiveStockReport('导出 Excel');
   });
+  const arS = $('#arStock');
+  if (arS) arS.addEventListener('click', () => {
+    const r = archiveStockReport('手动存档');
+    notify(r ? '库存报表已存档（' + r.rows.length + ' 条）' : '存档失败', r ? 'ok' : 'err');
+    if (r) render();
+  });
+  bindArchive('stock');
   $$('[data-detail]').forEach(b => b.addEventListener('click', () => showItemStockModal(b.dataset.detail)));
   $$('[data-check]').forEach(b => b.addEventListener('click', () => openCheckModal(b.dataset.check)));
   // 多选：打印 / 调库 / 导出（不重绘，勾选状态存在 S.stSel）
@@ -3535,7 +3876,7 @@ function viewBase() {
       const qty = items.reduce((a, it) => a + (sm.get(it.id + '@' + w.id) || 0), 0);
       return '<tr><td class="name">' + esc(w.name) + '</td><td class="mono" style="font-size:12px">' + esc(w.code || '—') + '</td><td>' + esc(w.location || '—') + '</td>' +
         '<td class="num right">' + items.length + '</td><td class="num right">' + fmt(qty) + '</td>' +
-        '<td><div class="acts"><button class="btn sm" data-edit="' + w.id + '">编辑</button>' + (can('base.wh') ? '<button class="btn sm dan" data-del="' + w.id + '">删除</button>' : '') + '</div></td></tr>';
+        '<td><div class="acts"><button class="btn sm" data-mv="up" data-id="' + w.id + '" title="上移">上</button><button class="btn sm" data-mv="down" data-id="' + w.id + '" title="下移">下</button><button class="btn sm" data-edit="' + w.id + '">编辑</button>' + (can('base.wh') ? '<button class="btn sm dan" data-del="' + w.id + '">删除</button>' : '') + '</div></td></tr>';
     }).join('');
   } else {
     colspan = tab === 'suppliers' ? 6 : 5;
@@ -3547,7 +3888,7 @@ function viewBase() {
       .map(x => '<tr><td class="name">' + esc(x.name) + '</td>' +
         (tab === 'suppliers' ? '<td>' + (x.companyType ? '<span class="chip mute">' + esc(x.companyType) + '</span>' : '<span class="muted">未分类</span>') + '</td>' : '') +
         '<td>' + esc(x.contact || '—') + '</td><td class="mono" style="font-size:12.5px">' + esc(x.phone || '—') + '</td><td class="sub">' + esc(x.note || '—') + '</td>' +
-        '<td><div class="acts"><button class="btn sm" data-edit="' + x.id + '">编辑</button>' + (can('base.write') ? '<button class="btn sm dan" data-del="' + x.id + '">删除</button>' : '') + '</div></td></tr>').join('');
+        '<td><div class="acts"><button class="btn sm" data-mv="up" data-id="' + x.id + '" title="上移">上</button><button class="btn sm" data-mv="down" data-id="' + x.id + '" title="下移">下</button><button class="btn sm" data-edit="' + x.id + '">编辑</button>' + (can('base.write') ? '<button class="btn sm dan" data-del="' + x.id + '">删除</button>' : '') + '</div></td></tr>').join('');
   }
   const subOpts = '<option value="">全部物料</option>' + (cat ? itemsOfCat(cat) : data().items)
     .map(it => '<option value="' + it.id + '"' + (sub === it.id ? ' selected' : '') + '>' + esc(it.name) + '</option>').join('');
@@ -3565,6 +3906,7 @@ function viewBase() {
     '<div class="card"><div class="card-hd"><h3>' + tabs.filter(t => t[0] === tab)[0][1] + '</h3><span class="sp">' +
     (tab === 'items'
       ? '<select class="inp sm" id="baseCat" style="width:150px" title="物料分类（母）">' + catOptions(cat, '全部分类') + '</select>' +
+        '<button class="btn sm" id="catUp" title="当前分类上移">上</button><button class="btn sm" id="catDown" title="当前分类下移">下</button>' +
         '<select class="inp sm" id="baseItem" style="width:170px" title="物料名称（子）">' + subOpts + '</select>'
       : '') +
     '<input class="inp sm" id="baseKw" placeholder="搜索…" style="width:180px" value="' + esc(S.baseKw) + '"></span></div>' +
@@ -3580,6 +3922,26 @@ function mountBase() {
   if (iSel) iSel.addEventListener('change', e => { S.baseItemSel = e.target.value; render(); });
   const bt = $('#batchBase');
   if (bt) bt.addEventListener('click', () => openBatchItems());
+  // v2.16 基础数据排序（仓库 / 供应商 / 客户）
+  $$('[data-mv]').forEach(b => b.addEventListener('click', () => {
+    const tabNow = S.baseTab;
+    const list = tabNow === 'warehouses' ? data().warehouses : tabNow === 'suppliers' ? data().suppliers : data().customers;
+    const step = b.dataset.mv === 'up' ? -1 : 1;
+    if (!moveRow(list, b.dataset.id, step)) { notify('已经在最' + (step < 0 ? '前' : '后') + '了', 'err'); return; }
+    const nm = (list.filter(x => x.id === b.dataset.id)[0] || {}).name || '';
+    logAct('调整排序', nm + (step < 0 ? ' 上移' : ' 下移'));
+    persist(); render();
+  }));
+  const mvCat = step => {
+    const name = $('#baseCat') ? $('#baseCat').value : (S.baseCat || '');
+    if (!name) { notify('先选一个分类再调顺序', 'err'); return; }
+    if (!moveCat(name, step)) { notify('已经在最' + (step < 0 ? '前' : '后') + '了', 'err'); return; }
+    S.baseCat = name; logAct('调整分类排序', name + (step < 0 ? ' 上移' : ' 下移'));
+    persist(); render();
+  };
+  const cu = $('#catUp'), cd = $('#catDown');
+  if (cu) cu.addEventListener('click', () => mvCat(-1));
+  if (cd) cd.addEventListener('click', () => mvCat(1));
   // 多选（不重绘，避免丢掉正在编辑的输入）
   const paintSel = () => {
     const n = Object.keys(S.itSel || {}).filter(id => itemById(id)).length;
@@ -4271,7 +4633,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.15.0 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.16.0 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -4336,7 +4698,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.15.0 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.16.0 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -4974,7 +5336,8 @@ function snapshotPayload() {
     name: t.name, counters: t.counters || {}, members: t.members || [],
     data: {
       items: d.items, warehouses: d.warehouses, suppliers: d.suppliers, customers: d.customers,
-      inbound: d.inbound, outbound: d.outbound, transfers: d.transfers, logs: d.logs, settings: d.settings
+      inbound: d.inbound, outbound: d.outbound, transfers: d.transfers, logs: d.logs,
+      drafts: d.drafts || [], reports: d.reports || [], settings: d.settings
     }
   });
 }
@@ -5009,14 +5372,17 @@ function takeBackup(kind, silent) {
     size: payload.length, counts: backupCounts(), payload
   };
   list.unshift(rec);
-  // 超出上限时优先删除最旧的自动备份
-  while (list.length > BACKUP_KEEP) {
+  // 超出上限时优先删除最旧的自动备份（上限在备份页可改）
+  const keepN = Math.max(5, Math.min(300, num(backupCfg().keep) || BACKUP_KEEP));
+  while (list.length > keepN) {
     let idx = -1;
     for (let i = list.length - 1; i >= 0; i--) if (list[i].kind === 'auto') { idx = i; break; }
     list.splice(idx >= 0 ? idx : list.length - 1, 1);
   }
   if (kind === 'manual') logAct('立即备份', '本机备份 · ' + kbText(rec.size));
   persist();
+  const bkMode = backupCfg().mode;
+  if (bkMode === 'download' || bkMode === 'both') autoDownloadBackup(rec);
   if (!silent) { notify('已备份到本机（可在下方备份历史里恢复）', 'ok'); render(); }
   return rec;
 }
@@ -5066,6 +5432,7 @@ function removeSnapshot(id) {
 function applyRestore(src, label, counters) {
   const d = data();
   BACKUP_TABLES.forEach(([, key]) => { if (Array.isArray(src[key])) d[key] = src[key]; });
+  ['drafts', 'reports'].forEach(key => { if (Array.isArray(src[key])) d[key] = src[key]; });
   if (src.settings && typeof src.settings === 'object') d.settings = Object.assign({}, d.settings || {}, src.settings);
   if (counters) team().counters = counters;
   logAct('恢复数据', label); persist();
@@ -5105,7 +5472,16 @@ function viewBackup() {
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bkNow">立即备份（存本机）</button>' +
     '<button class="btn pri" id="bkExport">导出 Excel（.xlsx）</button>' +
     '<button class="btn" id="bkExportJson">另存 JSON 备份</button></div></div></div>' +
-    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>备份历史</h3><span class="sp"><span class="chip mute">保留最近 ' + BACKUP_KEEP + ' 份</span></span></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>备份存储位置</h3><span class="sp"><span class="chip mute">可修改</span></span></div><div class="card-bd">' +
+    '<div class="form-grid"><div class="field"><label>文件夹 / 文件名前缀</label><input class="inp" id="bkDir" value="' + esc(backupCfg().dir) + '" placeholder="例如：特牛WMS备份"></div>' +
+    '<div class="field"><label>保存方式</label><select class="inp" id="bkMode">' +
+    [['local', '仅保存在系统内（浏览器）'], ['download', '每次备份自动下载到本机'], ['both', '系统内保留 + 同时下载']].map(function (m) {
+      return '<option value="' + m[0] + '"' + (backupCfg().mode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>';
+    }).join('') + '</select></div>' +
+    '<div class="field"><label>保留份数</label><input class="inp" id="bkKeep" type="number" min="5" max="300" step="1" value="' + backupCfg().keep + '"></div></div>' +
+    '<div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap"><button class="btn pri" id="bkCfgSave">保存位置设置</button>' +
+    '<span class="muted" style="font-size:12px;line-height:1.7">网页不能直接写入电脑任意目录：这里设置的是导出文件的前缀（相当于备份文件夹名）与保存方式。选「自动下载」后会存进浏览器下载目录，可在浏览器设置里改默认目录；每份备份也可在下方单独下载到指定位置。</span></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>备份历史</h3><span class="sp"><span class="chip mute">保留最近 ' + backupCfg().keep + ' 份</span></span></div>' +
     '<div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>时间</th><th>来源</th><th>数据量</th><th class="right">大小</th><th>操作</th></tr></thead><tbody>' + histRows + '</tbody></table></div></div></div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>导入恢复</h3><span class="sp"><span class="chip mute">覆盖当前团队数据</span></span></div><div class="card-bd">' +
     '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.85">选择本页导出的 Excel（.xlsx），或 CSV / JSON 备份即可恢复：物料、仓库、往来单位、全部单据、操作日志与设置都会被备份内容替换；团队成员与登录账号不受影响。执行前会再确认一次。</p>' +
@@ -5115,6 +5491,17 @@ function viewBackup() {
 }
 function mountBackup() {
   const now = $('#bkNow'); if (now) now.addEventListener('click', () => takeBackup('manual'));
+  const cfgSave = $('#bkCfgSave');
+  if (cfgSave) cfgSave.addEventListener('click', () => {
+    const b = backupCfg();
+    const dir = String(($('#bkDir') || {}).value || '').trim();
+    if (!dir) { notify('存储位置不能为空', 'err'); return; }
+    b.dir = dir;
+    b.mode = ($('#bkMode') || {}).value || 'local';
+    b.keep = Math.max(5, Math.min(300, num(($('#bkKeep') || {}).value) || 40));
+    logAct('修改备份设置', dir + ' · ' + b.mode + ' · 保留' + b.keep + '份');
+    persist(); notify('备份位置已保存', 'ok'); render();
+  });
   const ex = $('#bkExport'); if (ex) ex.addEventListener('click', exportBackupSheet);
   const ej = $('#bkExportJson'); if (ej) ej.addEventListener('click', exportBackup);
   const file = $('#bkFile'), btn = $('#bkImport');
@@ -5751,16 +6138,17 @@ async function handleIntent(res, raw) {
       (res.kind === 'inbound' && res.supplierId ? '<tr><th>供应商</th><td>' + esc(partnerName('inbound', res.supplierId)) + '</td></tr>' : '') +
       (res.kind === 'outbound' && res.customerId ? '<tr><th>客户</th><td>' + esc(partnerName('outbound', res.customerId)) + '</td></tr>' : '') +
       '<tr><th>当前库存</th><td>' + fmt(res.kind === 'transfer' ? qtyOf(it.id, res.fromWh) : qtyOf(it.id, res.whId)) + '</td></tr></table>' +
-      '确认无误再执行，库存会立即变动。' +
-      '<div class="act"><button class="btn sm pri" data-ai-confirm="1">确认开单</button><button class="btn sm" data-ai-cancel="1">取消</button></div>');
+      '点「暂存到草稿」先存入草稿区，核对无误再提交，提交后才动库存。' +
+      '<div class="act"><button class="btn sm pri" data-ai-confirm="1">暂存到草稿</button><button class="btn sm" data-ai-cancel="1">取消</button></div>');
     const box = $('#aiMsgs').lastElementChild;
     $('[data-ai-confirm]', box).addEventListener('click', () => {
       if (!pendingDoc) { aiPush('bot', '这张单已经处理过了。'); return; }
-      const r = commitDoc(pendingDoc.kind, pendingDoc.opt);
+      const kd = pendingDoc.kind, kdLabel = KIND_META[kd].label;
+      const r = saveDraft(kd, pendingDoc.opt, { source: 'ai', note: 'AI 开单' });
       pendingDoc = null;
-      box.querySelector('.act').innerHTML = r.ok ? '<span class="chip ok">已生成 ' + esc(r.doc.no) + '</span>' : '<span class="chip dan">未执行</span>';
-      aiPush('bot', r.ok ? '已生成 <b>' + esc(r.doc.no) + '</b>，库存已更新。可以继续开单或问我库存。' : '开单失败：' + esc(r.msg));
-      if (r.ok) { renderNav(); render(); }
+      box.querySelector('.act').innerHTML = r.ok ? '<span class="chip ok">已存入草稿区</span>' : '<span class="chip dan">未保存</span>';
+      aiPush('bot', r.ok ? '已暂存为 <b>' + kdLabel + '草稿</b>，打开「' + kdLabel + '」页面上方草稿区即可编辑、提交或删除。' : '暂存失败：' + esc(r.msg));
+      if (r.ok) { renderNav(); }
     });
     $('[data-ai-cancel]', box).addEventListener('click', () => {
       pendingDoc = null;
@@ -6190,6 +6578,273 @@ function bindShell() {
     }
   });
 }
+/* ================= v2.16 新增模块 ================= */
+/* ---------- 草稿区：AI 开单先暂存，人工核对后再提交 ---------- */
+function draftList(kind) {
+  const d = data();
+  if (!Array.isArray(d.drafts)) d.drafts = [];
+  return kind ? d.drafts.filter(x => x.kind === kind) : d.drafts;
+}
+function draftOf(id) { return (data().drafts || []).filter(x => x.id === id)[0] || null; }
+function draftTotal(dr) {
+  const ls = (dr.opt && dr.opt.lines) || [];
+  return ls.reduce((a, l) => a + toCents(num(l.qty) * num(l.price)), 0) / 100;
+}
+function saveDraft(kind, opt, meta) {
+  if (!team()) return { ok: false, msg: '请先登录' };
+  if (!can('doc.write')) return { ok: false, msg: '当前角色只能查看，不能建单' };
+  const lines = mergeLines((opt && opt.lines) || []);
+  if (!lines.length) return { ok: false, msg: '草稿至少要有一种物料和数量' };
+  const dr = {
+    id: 'dr_' + uid(), kind, opt: Object.assign({}, opt, { lines }),
+    source: (meta && meta.source) || 'manual', note: (meta && meta.note) || '',
+    createdAt: Date.now(), createdBy: DB.sess.u, createdByName: displayName(DB.sess.u)
+  };
+  draftList().unshift(dr);
+  logAct('暂存草稿', KIND_META[kind].label + ' · ' + lines.length + ' 行');
+  persist();
+  return { ok: true, draft: dr };
+}
+function dropDraft(id) {
+  const list = data().drafts || [];
+  for (let i = 0; i < list.length; i++) if (list[i].id === id) { const dr = list.splice(i, 1)[0]; persist(); return dr; }
+  return null;
+}
+function submitDraft(id) {
+  const dr = draftOf(id);
+  if (!dr) return { ok: false, msg: '草稿不存在，可能已被提交或删除' };
+  const r = commitDoc(dr.kind, dr.opt);
+  if (r.ok) dropDraft(id);
+  return r;
+}
+function draftCardHtml(kind) {
+  const list = draftList(kind);
+  if (!list.length) return '';
+  const meta = KIND_META[kind], isT = kind === 'transfer';
+  const rows = list.slice(0, 30).map(dr => {
+    const o = dr.opt || {}, ls = o.lines || [];
+    const wh = isT ? (whName(o.fromWh) + ' → ' + whName(o.toWh)) : whName(o.whId);
+    const first = ls[0] ? ((itemById(ls[0].itemId) || {}).name || '—') : '—';
+    const qty = ls.reduce((a, l) => a + num(l.qty), 0);
+    const sub = [o.date || '', wh || '—', ls.length + ' 行 / ' + fmt(qty) + ' 件'].filter(Boolean).join(' · ');
+    return '<div class="draft-item"><div class="di-top">' +
+      (dr.source === 'ai' ? '<span class="chip pri">AI 开单</span>' : '<span class="chip mute">手工</span>') +
+      '<span class="di-name">' + esc(first) + (ls.length > 1 ? ' <span class="muted">等 ' + ls.length + ' 种</span>' : '') + '</span>' +
+      '<span class="di-amt">' + (isT ? '' : '¥' + money(draftTotal(dr))) + '</span></div>' +
+      '<div class="di-sub">' + esc(sub) + (o.remark ? ' · ' + esc(o.remark) : '') + '</div>' +
+      '<div class="di-acts"><button class="btn sm" data-dr-edit="' + dr.id + '">编辑</button>' +
+      '<button class="btn sm pri" data-dr-submit="' + dr.id + '">提交</button>' +
+      '<button class="btn sm dan" data-dr-del="' + dr.id + '">删除</button></div></div>';
+  }).join('');
+  return '<div class="card draft-card"><div class="card-hd"><h3>草稿区 <span class="chip mute">' + list.length + '</span></h3>' +
+    '<span class="sp muted" style="font-size:12px">暂存不改库存；提交后才生成正式单据</span></div>' +
+    '<div class="bd"><div class="draft-list">' + rows + '</div></div></div>';
+}
+function bindDraftCard() {
+  $$('[data-dr-edit]').forEach(b => b.addEventListener('click', () => {
+    S.draftEdit = b.dataset.drEdit; notify('草稿已填入表单，改完点保存即可', 'ok'); render();
+  }));
+  $$('[data-dr-submit]').forEach(b => b.addEventListener('click', () => {
+    const dr = draftOf(b.dataset.drSubmit); if (!dr) return;
+    confirmBox('提交草稿', '提交后生成正式' + KIND_META[dr.kind].label + '并立即影响库存，确定吗？', () => {
+      const r = submitDraft(dr.id);
+      notify(r.ok ? '已生成 ' + r.doc.no : r.msg, r.ok ? 'ok' : 'err');
+      render();
+    }, '提交');
+  }));
+  $$('[data-dr-del]').forEach(b => b.addEventListener('click', () => {
+    confirmBox('删除草稿', '删除后无法恢复，确定删除这张草稿吗？', () => {
+      dropDraft(b.dataset.drDel); notify('草稿已删除', 'ok'); render();
+    }, '删除');
+  }));
+}
+
+/* ---------- 报表永久存档 ---------- */
+function reportStore() {
+  const d = data();
+  if (!Array.isArray(d.reports)) d.reports = [];
+  return d.reports;
+}
+function archiveReport(kind, opts) {
+  if (!DB.sess) return null;
+  const meta = KIND_META[kind], f = filterOf(meta.report);
+  const docs = reportDocs(kind, f);
+  const valid = docs.filter(d => d.status !== 'void');
+  const isTax = d => !!(d.tax && taxGrossOn(d.tax));
+  const rows = docs.map(d => ({
+    no: d.no, when: docWhen(d),
+    wh: kind === 'transfer' ? (d.fromWhName + ' → ' + d.toWhName) : d.whName,
+    party: kind === 'inbound' ? (d.supplierName || '') : kind === 'outbound' ? (d.customerName || '') : '',
+    qty: sumQty(d), amt: isTax(d) ? docGross(d) : docNet(d), op: d.operator, status: d.status
+  }));
+  const rec = {
+    id: 'rp_' + uid(), kind, title: meta.label.replace('单', '报表'),
+    filters: JSON.parse(JSON.stringify(f)), rows,
+    totals: {
+      count: docs.length,
+      qty: valid.reduce((a, d) => a + sumQty(d), 0),
+      amt: valid.reduce((a, d) => a + (isTax(d) ? docGross(d) : docNet(d)), 0)
+    },
+    createdAt: Date.now(), createdBy: DB.sess.u, createdByName: displayName(DB.sess.u),
+    reason: (opts && opts.reason) || '手动存档'
+  };
+  reportStore().unshift(rec);
+  while (reportStore().length > 300) reportStore().pop();
+  persist();
+  return rec;
+}
+function archiveStockReport(reason) {
+  if (!DB.sess) return null;
+  const snap = S.stockSnap;
+  if (!snap) return null;
+  const rows = [];
+  snap.rows.forEach(r => {
+    snap.whCols.forEach(c => {
+      const q = (r.cells.find(x => x.w.id === c.id) || {}).q || 0;
+      if (Math.abs(q) < 0.0005) return;
+      rows.push({ no: r.it.name, when: r.it.spec || r.it.code || '', wh: c.name, party: r.it.category || '', qty: q, amt: q * num(r.it.price), op: r.it.unit || '', status: 'ok' });
+    });
+  });
+  const rec = {
+    id: 'rp_' + uid(), kind: 'stock', title: '库存报表',
+    filters: JSON.parse(JSON.stringify(filterOf('stock'))), rows,
+    totals: { count: snap.rows.length, qty: snap.totQty, amt: snap.totVal },
+    createdAt: Date.now(), createdBy: DB.sess.u, createdByName: displayName(DB.sess.u),
+    reason: reason || '手动存档'
+  };
+  reportStore().unshift(rec);
+  while (reportStore().length > 300) reportStore().pop();
+  logAct('存档报表', '库存报表 · ' + rows.length + ' 条');
+  persist();
+  return rec;
+}
+function archiveCardHtml(kind) {
+  const list = reportStore().filter(r => r.kind === kind);
+  if (!list.length) return '';
+  const rows = list.slice(0, 40).map(r => '<tr><td class="nowrap">' + shortTime(r.createdAt) + '</td>' +
+    '<td class="nowrap sub">' + esc((r.filters.from || '不限') + ' ~ ' + (r.filters.to || '不限')) + '</td>' +
+    '<td class="num right">' + r.totals.count + '</td><td class="num right">' + fmt(r.totals.qty) + '</td>' +
+    '<td class="num right">¥' + money(r.totals.amt) + '</td><td>' + esc(r.createdByName || '') + '</td>' +
+    '<td><div class="acts"><button class="btn sm" data-ar-view="' + r.id + '">查看</button>' +
+    '<button class="btn sm" data-ar-csv="' + r.id + '">导出</button>' +
+    '<button class="btn sm dan" data-ar-del="' + r.id + '">删除</button></div></td></tr>').join('');
+  return '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>报表存档 <span class="chip mute">' + list.length + '</span></h3>' +
+    '<span class="sp muted" style="font-size:12px">导出或打印时自动永久存档</span></div>' +
+    '<div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>存档时间</th><th>时间范围</th><th class="right">单据</th><th class="right">数量</th><th class="right">金额</th><th>存档人</th><th></th></tr></thead><tbody>' +
+    rows + '</tbody></table></div></div></div>';
+}
+function bindArchive(kind) {
+  $$('[data-ar-view]').forEach(b => b.addEventListener('click', () => {
+    const r = reportStore().filter(x => x.id === b.dataset.arView)[0]; if (!r) return;
+    const isStk = r.kind === 'stock';
+    const cols = isStk ? ['物料', '规格', '仓库', '分类', '结存', '金额', '单位', ''] : ['单号', '日期', '仓库', '往来单位', '数量', '金额', '经手人', '状态'];
+    const body = '<div class="muted" style="margin-bottom:8px;font-size:12px">' + esc(r.title + ' · ' + (r.filters.from || '不限') + ' ~ ' + (r.filters.to || '不限') + ' · 存档于 ' + shortTime(r.createdAt) + ' · ' + (r.reason || '')) + '</div>' +
+      '<div class="tbl-wrap" style="max-height:60vh;overflow:auto"><table class="tbl"><thead><tr>' + cols.map(c => '<th' + (c === '数量' || c === '金额' || c === '结存' ? ' class="right"' : '') + '>' + c + '</th>').join('') + '</tr></thead><tbody>' +
+      r.rows.map(x => '<tr><td class="' + (isStk ? '' : 'mono') + '">' + esc(x.no) + '</td><td class="nowrap">' + esc(x.when) + '</td><td>' + esc(x.wh) + '</td><td>' + esc(x.party || '—') + '</td>' +
+        '<td class="num right">' + fmt(x.qty) + '</td><td class="num right">' + money(x.amt) + '</td><td>' + esc(x.op) + '</td><td>' + (isStk ? '' : (x.status === 'void' ? '<span class="chip dan">已作废</span>' : '<span class="chip ok">有效</span>')) + '</td></tr>').join('') +
+      '</tbody></table></div>';
+    openModal({ title: '报表存档 · ' + r.title, body, wide: true });
+  }));
+  $$('[data-ar-csv]').forEach(b => b.addEventListener('click', () => {
+    const r = reportStore().filter(x => x.id === b.dataset.arCsv)[0]; if (!r) return;
+    try {
+      const rows = [['单号', '日期', '仓库', '往来单位', '数量', '金额', '经手人', '状态'].map(v => ({ v, style: 1 }))]
+        .concat(r.rows.map(x => [x.no, x.when, x.wh, x.party || '', x.qty, x.amt, x.op, x.status === 'void' ? '已作废' : '有效'].map(v => ({ v, style: 2 }))));
+      downloadBytes('报表存档_' + r.title + '_' + today() + '.xlsx', XLSXLite.buildXlsx({ name: r.title, rows, cols: [20, 18, 20, 20, 10, 14, 12, 10], freeze: 1 }),
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      notify('存档已导出为 Excel', 'ok');
+    } catch (e) { notify('导出失败：' + e.message, 'err'); }
+  }));
+  $$('[data-ar-del]').forEach(b => b.addEventListener('click', () => {
+    confirmBox('删除存档', '存档删除后不可恢复，确定吗？', () => {
+      const list = reportStore();
+      for (let i = 0; i < list.length; i++) if (list[i].id === b.dataset.arDel) { list.splice(i, 1); break; }
+      persist(); notify('存档已删除', 'ok'); render();
+    }, '删除');
+  }));
+}
+
+/* ---------- 备份：存储位置与保留份数可改 ---------- */
+function backupCfg() {
+  const s = settingsOf();
+  s.backup = s.backup || {};
+  const b = s.backup;
+  if (b.dir == null || b.dir === '') b.dir = '特牛WMS备份';
+  if (b.mode == null) b.mode = 'local';
+  if (b.keep == null) b.keep = 40;
+  return b;
+}
+function backupFileBase(ext) {
+  const b = backupCfg();
+  const dir = String(b.dir || '特牛WMS备份').replace(/[\\/:*?"<>|]/g, '').trim() || '特牛WMS备份';
+  return dir + '_' + today() + '.' + (ext || 'json');
+}
+function autoDownloadBackup(rec) {
+  try {
+    downloadBytes(backupFileBase('json'), rec.payload, 'application/json');
+    notify('已按设置下载备份到本机：' + backupFileBase('json'), 'ok');
+  } catch (e) { notify('自动下载失败：' + e.message, 'err'); }
+}
+
+/* ---------- 基础数据排序 / 删除 ---------- */
+function moveRow(list, id, dir) {
+  let i = -1;
+  for (let k = 0; k < list.length; k++) if (list[k].id === id) { i = k; break; }
+  if (i < 0) return false;
+  const j = i + dir;
+  if (j < 0 || j >= list.length) return false;
+  const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+  return true;
+}
+function moveCat(name, dir) {
+  const list = data().categories || [];
+  const i = list.indexOf(name), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return false;
+  list[i] = list[j]; list[j] = name;
+  return true;
+}
+
+/* ---------- 全局手感优化：水波纹、按钮类型、快捷键 ---------- */
+function initPolish() {
+  document.addEventListener('pointerdown', function (e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const b = t.closest('.btn, .icon-btn, .mnav button, .subtabs button, #docTaxMode button, .qranges button');
+    if (!b || b.disabled) return;
+    const rect = b.getBoundingClientRect();
+    const d = Math.max(rect.width, rect.height);
+    const sp = document.createElement('span');
+    sp.className = 'ripple';
+    sp.style.width = sp.style.height = d + 'px';
+    sp.style.left = (e.clientX - rect.left - d / 2) + 'px';
+    sp.style.top = (e.clientY - rect.top - d / 2) + 'px';
+    b.appendChild(sp);
+    setTimeout(() => { if (sp.parentNode) sp.remove(); }, 620);
+  }, { passive: true });
+  const fixTypes = root => {
+    if (!root.querySelectorAll) return;
+    const bs = root.querySelectorAll('button:not([type])');
+    for (let i = 0; i < bs.length; i++) bs[i].type = 'button';
+  };
+  fixTypes(document);
+  try {
+    new MutationObserver(muts => {
+      muts.forEach(m => { m.addedNodes && m.addedNodes.forEach(n => { if (n.nodeType === 1) fixTypes(n); }); });
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) { }
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = String(e.key || '').toLowerCase();
+    if (k === 'k') {
+      e.preventDefault();
+      let inp = $('#baseKw') || $('#fKw') || $('#stkKw');
+      if (inp) { inp.focus(); if (inp.select) inp.select(); return; }
+      route('base');
+      setTimeout(() => { const el = $('#baseKw'); if (el) el.focus(); }, 160);
+    }
+  });
+}
+
 function boot() {
   const isTest = /__selftest/.test(location.hash);
   DB.root = loadRoot();
@@ -6205,6 +6860,7 @@ function boot() {
   }
   bindAuth();
   bindShell();
+  try { initPolish(); } catch (e) { }
   if (isTest) setTimeout(() => runSelfTest(), 80);
 }
 document.addEventListener('DOMContentLoaded', boot);
