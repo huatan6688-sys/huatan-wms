@@ -708,6 +708,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
   .doc-head p{display:none}
   .doc-head .chip.mono{height:20px;font-size:10.5px;padding:0 7px}
   .lines-tbl{min-width:540px}
+  .lines-tbl.hide-net,.lines-tbl.hide-in{min-width:440px}
   .lines-tbl th{padding:6px 4px;font-size:11px;white-space:nowrap}
   .lines-tbl td{padding:5px 4px}
   .lines-tbl .inp{height:32px;font-size:12px;padding:0 6px}
@@ -874,7 +875,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.9 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.10 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -1812,17 +1813,18 @@ const ICON = {
   base: '<svg viewBox="0 0 16 16" fill="none"><ellipse cx="8" cy="4" rx="5" ry="2" stroke="currentColor" stroke-width="1.3"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4" stroke="currentColor" stroke-width="1.3"/><path d="M3 8c0 1.1 2.2 2 5 2s5-.9 5-2" stroke="currentColor" stroke-width="1.3"/></svg>',
   member: '<svg viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5.5" r="2.4" stroke="currentColor" stroke-width="1.3"/><path d="M2 13c0-2.2 1.8-3.4 4-3.4s4 1.2 4 3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M11 4.2a2.3 2.3 0 010 4.4M12.2 12.8c0-1.5-.5-2.4-1.4-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
   log: '<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3.2l2 1.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  set: '<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8v1.6M8 12.6v1.6M14.2 8h-1.6M3.4 8H1.8M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1M12.4 12.4l-1.1-1.1M4.7 4.7L3.6 3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'
+  set: '<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8v1.6M8 12.6v1.6M14.2 8h-1.6M3.4 8H1.8M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1M12.4 12.4l-1.1-1.1M4.7 4.7L3.6 3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  dl: '<svg viewBox="0 0 16 16" fill="none"><path d="M8 2v7m0 0l2.6-2.6M8 9L5.4 6.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.6 12.4h10.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>'
 };
 const TITLES = {
   dash: ['概览', '工作台'], inbound: ['单据', '入库'], outbound: ['单据', '出库'], transfer: ['单据', '调库'],
-  inboundReport: ['报表', '入库报表'], outboundReport: ['报表', '出库报表'], transferReport: ['报表', '调库报表'], stockReport: ['报表', '库存报表'],
+  inboundReport: ['报表', '入库报表'], outboundReport: ['报表', '出库报表'], transferReport: ['报表', '调库报表'], stockReport: ['报表', '库存报表'], backup: ['报表', '数据备份'],
   base: ['管理', '基础数据'], members: ['管理', '团队成员'], logs: ['管理', '操作日志'], settings: ['管理', '设置']
 };
 const NAVS = [
   { g: '概览', items: [['dash', '工作台', ICON.dash]] },
   { g: '单据', items: [['inbound', '入库', ICON.inbound], ['outbound', '出库', ICON.outbound], ['transfer', '调库', ICON.transfer]] },
-  { g: '报表', items: [['inboundReport', '入库报表', ICON.report], ['outboundReport', '出库报表', ICON.report], ['transferReport', '调库报表', ICON.report], ['stockReport', '库存报表', ICON.stock]] },
+  { g: '报表', items: [['inboundReport', '入库报表', ICON.report], ['outboundReport', '出库报表', ICON.report], ['transferReport', '调库报表', ICON.report], ['stockReport', '库存报表', ICON.stock], ['backup', '数据备份', ICON.dl]] },
   { g: '管理', items: [['base', '基础数据', ICON.base], ['members', '团队成员', ICON.member], ['logs', '操作日志', ICON.log], ['settings', '设置', ICON.set]] }
 ];
 
@@ -1938,13 +1940,13 @@ function render() {
   const fn = {
     dash: viewDash, inbound: () => viewDoc('inbound'), outbound: () => viewDoc('outbound'), transfer: () => viewDoc('transfer'),
     inboundReport: () => viewReport('inbound'), outboundReport: () => viewReport('outbound'), transferReport: () => viewReport('transfer'),
-    stockReport: viewStock, base: viewBase, members: viewMembers, logs: viewLogs, settings: viewSettings
+    stockReport: viewStock, backup: viewBackup, base: viewBase, members: viewMembers, logs: viewLogs, settings: viewSettings
   }[S.view];
   root.innerHTML = fn ? fn() : '';
   const mount = {
     dash: mountDash, inbound: () => mountDoc('inbound'), outbound: () => mountDoc('outbound'), transfer: () => mountDoc('transfer'),
     inboundReport: () => mountReport('inbound'), outboundReport: () => mountReport('outbound'), transferReport: () => mountReport('transfer'),
-    stockReport: mountStock, base: mountBase, members: mountMembers, logs: mountLogs, settings: mountSettings
+    stockReport: mountStock, backup: mountBackup, base: mountBase, members: mountMembers, logs: mountLogs, settings: mountSettings
   }[S.view];
   if (mount) mount();
 }
@@ -2328,6 +2330,13 @@ function mountDoc(kind) {
   }));
   // v2.9 明细单价列可删除 / 恢复（至少保留一列）
   const colState = () => { const s = settingsOf(); s.cols = s.cols || { net: true, incl: true }; return s.cols; };
+  // v3.0 删列/恢复列：只切换列显隐，不重绘页面，已填的数量与单价原样保留
+  const toggleCols = () => {
+    const tbl = $('.lines-tbl'); if (!tbl) return;
+    const c = colState();
+    tbl.classList.toggle('hide-net', c.net === false);
+    tbl.classList.toggle('hide-in', c.incl === false);
+  };
   const paintColRestore = () => {
     const box = $('#colRestore'); if (!box) return;
     const c = colState(), out = [];
@@ -2335,13 +2344,14 @@ function mountDoc(kind) {
     if (c.incl === false) out.push('<button class="btn sm" type="button" data-showcol="in">恢复含税单价</button>');
     box.innerHTML = out.join(' ');
     $$('[data-showcol]', box).forEach(b => b.addEventListener('click', () => {
-      colState()[b.dataset.showcol === 'net' ? 'net' : 'incl'] = true; persist(); render();
+      colState()[b.dataset.showcol === 'net' ? 'net' : 'incl'] = true;
+      toggleCols(); paintColRestore(); persist();
     }));
   };
   $$('[data-hidecol]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.hidecol === 'net' ? 'net' : 'incl', c = colState();
     if (c[k === 'net' ? 'incl' : 'net'] === false) { notify('两列单价不能同时删除，至少保留一列', 'err'); return; }
-    c[k] = false; persist(); render();
+    c[k] = false; toggleCols(); paintColRestore(); persist();
   }));
   paintColRestore();
   paintPhotos();
@@ -3085,8 +3095,10 @@ function openBaseModal(tab, id) {
     const pn = $('#mPrice', mask), pg = $('#mPriceIn', mask);
     const pr = num(settingsOf().taxRate) / 100;
     if (pn && pg) {
-      pn.addEventListener('input', () => { const n = num(pn.value); pg.value = n ? priceText(n * (1 + pr)) : ''; });
-      pg.addEventListener('input', () => { const g = num(pg.value); pn.value = g ? priceText(round2(g / (1 + pr))) : ''; });
+      const sFromNet = () => { const n = num(pn.value); pg.value = n ? priceText(n * (1 + pr)) : ''; };
+      const sFromInc = () => { const g = num(pg.value); pn.value = g ? priceText(round2(g / (1 + pr))) : ''; };
+      pn.addEventListener('input', sFromNet); pn.addEventListener('change', sFromNet);
+      pg.addEventListener('input', sFromInc); pg.addEventListener('change', sFromInc);
     }
   }
   $('#bmSave', mask).addEventListener('click', () => {
@@ -3100,6 +3112,9 @@ function openBaseModal(tab, id) {
       if (!category) { notify('请先选择物料分类（母菜单）', 'err'); return; }
       if (!name) { notify('请选择或填写物料名称（子菜单）', 'err'); return; }
       const obj = { name, code: get('mCode'), category, spec: get('mSpec'), unit: $('#mUnit', mask).value, price: num(get('mPrice')), priceIncl: num(get('mPriceIn')), safeStock: num(get('mSafe')) };
+      const pr2 = num(settingsOf().taxRate) / 100;
+      if (!obj.price && obj.priceIncl) obj.price = round2(obj.priceIncl / (1 + pr2));
+      if (!obj.priceIncl && obj.price) obj.priceIncl = round2(obj.price * (1 + pr2));
       if (rec) Object.assign(rec, obj); else d.items.push(Object.assign({ id: 'i_' + uid(), createdAt: ts }, obj));
       logAct(rec ? '编辑物料' : '新增物料', name);
     } else if (tab === 'warehouses') {
@@ -3158,8 +3173,11 @@ function openBatchItems() {
       '<td class="c-del"><button type="button" class="line-del b-del" title="删除此行">✕</button></td>';
     bb.appendChild(tr);
     const net = $('.b-net', tr), inc = $('.b-in', tr);
-    net.addEventListener('input', () => { const n = num(net.value); inc.value = n ? priceText(n * (1 + brate)) : ''; refreshCount(); });
-    inc.addEventListener('input', () => { const g = num(inc.value); net.value = g ? priceText(round2(g / (1 + brate))) : ''; refreshCount(); });
+    // 单价互算：填不含税→换算含税，填含税→反算不含税（input 与 change 都触发，兼容手机输入法）
+    const fromNet = () => { const n = num(net.value); inc.value = n ? priceText(n * (1 + brate)) : ''; refreshCount(); };
+    const fromInc = () => { const g = num(inc.value); net.value = g ? priceText(round2(g / (1 + brate))) : ''; refreshCount(); };
+    net.addEventListener('input', fromNet); net.addEventListener('change', fromNet);
+    inc.addEventListener('input', fromInc); inc.addEventListener('change', fromInc);
     $('.b-name', tr).addEventListener('input', refreshCount);
     $('.b-del', tr).addEventListener('click', () => {
       tr.remove();
@@ -3188,7 +3206,10 @@ function openBatchItems() {
     const d = data(); let n = 0, skip = 0;
     list.forEach(x => {
       if (d.items.some(it => it.name === x.name && String(it.category || '') === category)) { skip++; return; }
-      if (!x.priceIncl) x.priceIncl = round2(x.price * (1 + brate));
+      // 只填一个单价也能正确入库：缺哪边就按默认税率补算哪边
+      if (!x.price && x.priceIncl) x.price = round2(x.priceIncl / (1 + brate));
+      if (!x.priceIncl && x.price) x.priceIncl = round2(x.price * (1 + brate));
+      if (!x.priceIncl && !x.price) x.priceIncl = 0;
       d.items.push(Object.assign({ id: 'i_' + uid(), createdAt: Date.now(), category }, x));
       n++;
     });
@@ -3341,7 +3362,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.9 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.10 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3389,7 +3410,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.9 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.10 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -3535,6 +3556,120 @@ function mountSettings() {
     d.inbound = []; d.outbound = []; d.transfers = []; d.logs = [];
     logAct('清空业务数据', '由 ' + displayName(DB.sess.u) + ' 执行'); persist(); notify('已清空', 'ok'); render(); renderNav();
   }, '确认清空'));
+}
+/* ---------- 数据备份（报表 → 数据备份） ---------- */
+const BACKUP_TABLES = [
+  ['物料', 'items'], ['仓库', 'warehouses'], ['供应商', 'suppliers'], ['客户', 'customers'],
+  ['入库单', 'inbound'], ['出库单', 'outbound'], ['调库单', 'transfers'], ['操作日志', 'logs']
+];
+const BACKUP_LABEL_KEY = { '团队信息': 'teamMeta', '成员': 'members', '设置': 'settings' };
+function viewBackup() {
+  const d = data(), t = team();
+  const cnt = k => (d[k] || []).length;
+  const docs = cnt('inbound') + cnt('outbound') + cnt('transfers');
+  return '<div class="page-head"><div><h1>数据备份</h1><p>把全部资料导出成一张表格存档，随时导入即可整体恢复</p></div></div>' +
+    '<div class="kpis" style="margin-bottom:14px">' +
+    '<div class="kpi"><div class="lb"><span class="ic">' + ICON.base + '</span>物料档案</div><div class="vl">' + cnt('items') + '<small>种</small></div><div class="ft">' + cnt('warehouses') + ' 个仓库</div></div>' +
+    '<div class="kpi teal"><div class="lb"><span class="ic">' + ICON.inbound + '</span>业务单据</div><div class="vl">' + docs + '<small>张</small></div><div class="ft">入 ' + cnt('inbound') + ' · 出 ' + cnt('outbound') + ' · 调 ' + cnt('transfers') + '</div></div>' +
+    '<div class="kpi"><div class="lb"><span class="ic">' + ICON.member + '</span>往来单位</div><div class="vl">' + (cnt('suppliers') + cnt('customers')) + '<small>家</small></div><div class="ft">供应商 ' + cnt('suppliers') + ' · 客户 ' + cnt('customers') + '</div></div>' +
+    '<div class="kpi"><div class="lb"><span class="ic">' + ICON.log + '</span>操作日志</div><div class="vl">' + cnt('logs') + '<small>条</small></div><div class="ft">' + esc(t.name || '') + ' · ' + ((t.members || []).length) + ' 名成员</div></div>' +
+    '</div>' +
+    '<div class="card"><div class="card-hd"><h3>导出一张表（推荐）</h3><span class="sp"><span class="chip pri">CSV · Excel 可直接打开</span></span></div><div class="card-bd">' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.85">生成一个 CSV：每行是一张数据表（物料、仓库、供应商、客户、入库单、出库单、调库单、操作日志、设置、成员），第二列保留该表的完整内容。既能当存档清单查看，也能原样导回来恢复全部资料。</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="bkExport">导出全部数据（CSV）</button>' +
+    '<button class="btn" id="bkExportJson">另存 JSON 备份</button></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>导入恢复</h3><span class="sp"><span class="chip mute">覆盖当前团队数据</span></span></div><div class="card-bd">' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.85">选择本页导出的 CSV（或 JSON 备份）即可恢复：物料、仓库、往来单位、全部单据、操作日志与设置都会被备份内容替换；团队成员与登录账号不受影响。执行前会再确认一次。</p>' +
+    '<input type="file" id="bkFile" accept=".csv,.json,text/csv,application/json" style="display:none">' +
+    '<button class="btn" id="bkImport">选择文件并恢复</button></div></div>';
+}
+function mountBackup() {
+  const ex = $('#bkExport'); if (ex) ex.addEventListener('click', exportBackupSheet);
+  const ej = $('#bkExportJson'); if (ej) ej.addEventListener('click', exportBackup);
+  const file = $('#bkFile'), btn = $('#bkImport');
+  if (btn && file) {
+    btn.addEventListener('click', () => file.click());
+    file.addEventListener('change', () => { const f = file.files[0]; if (f) importBackupSheet(f); file.value = ''; });
+  }
+}
+function backupSheetRows() {
+  const t = team(), d = data();
+  const rows = [['团队信息', JSON.stringify({ name: t.name, inviteCode: t.inviteCode, counters: t.counters || {}, createdAt: t.createdAt || null })]];
+  rows.push(['成员', JSON.stringify(t.members || [])]);
+  BACKUP_TABLES.forEach(([label, key]) => rows.push([label, JSON.stringify(d[key] || [])]));
+  rows.push(['设置', JSON.stringify(d.settings || {})]);
+  return rows;
+}
+function exportBackupSheet() {
+  if (!can('data.backup')) { notify('当前角色没有导出备份权限', 'err'); return; }
+  exportCSV('特牛WMS全部数据_' + today() + '.csv', ['数据表', '内容(JSON)'], backupSheetRows());
+  logAct('导出全部数据', 'CSV 单表备份'); persist();
+  notify('已导出全部数据，保存好这个表格', 'ok');
+}
+// 容错 CSV 解析：支持引号包裹、字段内换行与引号转义
+function parseCsvText(text) {
+  const s = String(text).replace(/^\uFEFF/, ''), out = [];
+  let row = [], cell = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (q) {
+      if (ch === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); out.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); out.push(row); }
+  return out;
+}
+function importBackupSheet(file) {
+  if (!can('data.restore')) { notify('当前角色没有导入恢复权限', 'err'); return; }
+  const fr = new FileReader();
+  fr.onload = () => {
+    let src = null, label = file.name;
+    try {
+      const txt = String(fr.result).replace(/^\uFEFF/, '');
+      if (/^\s*[{[]/.test(txt)) {
+        let obj = JSON.parse(txt);
+        const t = obj.team || obj;
+        if (t && t.data) {
+          src = Object.assign({}, t.data);
+          src.counters = t.counters;
+          src.name = t.name;
+        } else src = obj;
+      } else {
+        src = {};
+        parseCsvText(txt).forEach(row => {
+          if (!row || !row.length) return;
+          const key0 = String(row[0] || '').trim();
+          if (!key0 || key0 === '数据表') return;
+          const raw = row[1] == null ? '' : String(row[1]);
+          const parsed = (() => { try { return JSON.parse(raw); } catch (e) { return null; } })();
+          if (parsed == null) return;
+          const bean = BACKUP_LABEL_KEY[key0];
+          if (bean === 'teamMeta') { src.name = parsed.name; src.counters = parsed.counters; }
+          else if (bean === 'members') src.members = parsed;
+          else if (bean === 'settings') src.settings = parsed;
+          else {
+            const hit = BACKUP_TABLES.filter(([lb]) => lb === key0)[0];
+            if (hit) src[hit[1]] = parsed;
+          }
+        });
+      }
+    } catch (e) { src = null; }
+    if (!src || (!Array.isArray(src.items) && !Array.isArray(src.inbound))) { notify('文件解析失败：请选择本页导出的 CSV 或 JSON 备份', 'err'); return; }
+    const nItems = (src.items || []).length, nDocs = (src.inbound || []).length + (src.outbound || []).length + (src.transfers || []).length;
+    confirmBox('导入恢复', '将用「' + esc(label) + '」覆盖当前团队数据：' + nItems + ' 种物料、' + nDocs + ' 张单据，以及仓库、往来单位、日志与设置。<b>当前这些数据会被替换，不可撤销</b>。确定恢复吗？', () => {
+      const d = data();
+      BACKUP_TABLES.forEach(([, key]) => { if (Array.isArray(src[key])) d[key] = src[key]; });
+      if (src.settings && typeof src.settings === 'object') d.settings = Object.assign({}, d.settings || {}, src.settings);
+      if (src.counters) team().counters = src.counters;
+      logAct('导入全部数据', label); persist();
+      notify('已恢复全部资料', 'ok'); render(); renderNav();
+    }, '确认恢复');
+  };
+  fr.readAsText(file);
 }
 function exportBackup() {
   const payload = { app: 'zcwms', v: 2, exportedAt: new Date().toISOString(), team: team() };
