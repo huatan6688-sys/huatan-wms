@@ -892,7 +892,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.13.2 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.13.3 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -3438,7 +3438,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.13.2 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.13.3 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3480,7 +3480,8 @@ function viewSettings() {
     '<option value="rows"' + (rowMode() ? ' selected' : '') + '>行级实时（同事保存后你这边直接出现）</option>' +
     '</select></div>' +
     '<div class="field" style="margin-top:10px"><label class="switch"><input type="checkbox" id="clAuto"' + (cloud.auto === false ? '' : ' checked') + '><span>改动后自动上传（行级 2 秒 / 快照 4 秒防抖）</span></label></div>' +
-    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="clSave">保存配置</button><button class="btn" id="clPush">' + (rowMode() ? '初始化上传' : '上传到云') + '</button><button class="btn" id="clPull">' + (rowMode() ? '拉取全部' : '从云拉取') + '</button><button class="btn" id="clSql">建表 SQL</button></div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="clSave">保存配置</button><button class="btn" id="clLink">复制接入链接</button><button class="btn" id="clPush">' + (rowMode() ? '初始化上传' : '上传到云') + '</button><button class="btn" id="clPull">' + (rowMode() ? '拉取全部' : '从云拉取') + '</button><button class="btn" id="clSql">建表 SQL</button></div>' +
+    '<div class="note" style="margin-top:12px">同事不用填这些：点「复制接入链接」，把链接发给他，他打开一次、登录自己的账号，就接上了（数据会自动下来）。</div>' +
     '<div class="note" style="margin-top:12px">' + (rowMode() ? '实时通道：<b>' + esc(rtStatus()) + '</b> · ' : '') + '上次同步：' + (cloud.lastTs ? esc(shortTime(Date.parse(cloud.lastTs) || 0)) : '还没有同步过') + (cloud.lastErr ? ' · 最近错误：' + esc(cloud.lastErr) : '') + '</div>' +
     '</div></div>' +
     '<div class="card"><div class="card-hd"><h3>数据</h3><span class="sp"><span class="chip ' + (autoBackupOn() ? 'ok' : 'mute') + '">' + (autoBackupOn() ? '自动备份已开启' : '自动备份已关闭') + '</span></span></div><div class="card-bd">' +
@@ -3495,7 +3496,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.13.2 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.13.3 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -3637,6 +3638,19 @@ function mountSettings() {
     notify(clAuto.checked ? '已开启自动同步' : '已关闭自动同步', 'ok');
   });
   $('#clSql').addEventListener('click', showCloudSql);
+  $('#clLink').addEventListener('click', async () => {
+    const l = cloudLink();
+    if (!l) { notify('先把地址、key、同步码填好并保存', 'err'); return; }
+    try { await navigator.clipboard.writeText(l); notify('接入链接已复制，发给同事点一次即可', 'ok'); }
+    catch (e) {
+      openModal({
+        title: '接入链接', wide: true,
+        body: '<p class="muted" style="margin:0 0 10px;font-size:12.5px">复制这条链接发给同事，他打开一次、登录自己的账号就接上了（数据会自动下来）。链接里带着 key，只发给本团队的人。</p>' +
+          '<textarea class="inp mono" style="width:100%;height:96px;font-size:11.5px" readonly>' + esc(l) + '</textarea>',
+        footer: '<button class="btn pri" data-close="1">知道了</button>'
+      });
+    }
+  });
   $('#clPush').addEventListener('click', () => { rowMode() ? cloudRowsInit(true) : cloudPush(false); });
   $('#clPull').addEventListener('click', () => { rowMode() ? cloudRowsPullAll(true) : cloudPull(true); });
   $('#stExport').addEventListener('click', exportBackupSheet);
@@ -4371,6 +4385,28 @@ function importV1Flow() {
 const CLOUD_DEF = { url: 'https://cznssdfpbavoczvbckrj.supabase.co', key: '', table: 'wms_teams', rowTable: 'wms_rows', mode: 'snapshot', code: '', auto: true, lastTs: '', lastErr: '' };
 function cloudCfg() { return Object.assign({}, CLOUD_DEF, Store.readJSON(K_CLOUD, {}) || {}); }
 function cloudSaveCfg(patch) { const c = Object.assign({}, cloudCfg(), patch || {}); if (!c.url) c.url = CLOUD_DEF.url; if (!c.table) c.table = 'wms_teams'; Store.writeJSON(K_CLOUD, c); return c; }
+/* 一次链接接入：https://…/?c=<url|key|code|mode>，同事点一次就自动配好，后续永久生效 */
+function b64e(s) { try { return btoa(s); } catch (e) { return ''; } }
+function b64d(s) { try { return atob(s); } catch (e) { return ''; } }
+function cloudLink() {
+  const c = cloudCfg();
+  if (!c.url || !c.key || !cloudCode()) return '';
+  const raw = [c.url, c.key, cloudCode(), rowMode() ? 'rows' : 'snapshot'].join('|');
+  const enc = b64e(raw);
+  if (!enc) return '';
+  return location.origin + location.pathname + '?c=' + encodeURIComponent(enc);
+}
+function applyCloudLink() {
+  const m = (location.search || '').match(/[?&]c=([^&]+)/);
+  if (!m) return;
+  const raw = b64d(decodeURIComponent(m[1]));
+  if (!raw) return;
+  const p = raw.split('|');
+  if (p.length < 4 || !/^https?:\/\//.test(p[0]) || !p[1]) return;
+  cloudSaveCfg({ url: p[0], key: p[1], code: p[2], mode: p[3] === 'rows' ? 'rows' : 'snapshot', auto: true, lastErr: '' });
+  try { history.replaceState(null, '', location.pathname + (location.hash || '')); } catch (e) { }
+  setTimeout(() => notify('已接入团队云同步', 'ok'), 700);
+}
 function cloudReady() { const c = cloudCfg(); return !!(c.url && c.key); }
 function cloudCode() { const c = cloudCfg(); if (c.code) return c.code; const t = team(); return t ? (t.inviteCode || t.id) : ''; }
 function cloudBase() { const c = cloudCfg(); return c.url.replace(/\/+$/, '') + '/rest/v1/' + (c.table || 'wms_teams'); }
@@ -4582,12 +4618,26 @@ async function cloudRowsInit(silent) {
   if (ok && !silent) notify('已把本机数据初始化到云端', 'ok');
   return ok;
 }
-function cloudRowsCheckInit() {
+async function cloudRowsCheckInit() {
   if (!rowMode() || !cloudReady() || !DB.sess) return;
-  if (Object.keys(rowBase()).length) return;
-  confirmBox('初始化云端', '这是本机第一次使用行级实时同步。要把本机现有的物料、单据全部上传到云端吗？（只有一台设备需要初始化，其他设备用「拉取全部」接手）', () => {
-    cloudRowsInit(true);
-  }, '上传本机数据');
+  if (Object.keys(rowBase()).length) return;      // 已同步过，交给实时通道 + 补齐
+  let hasCloud = false;
+  try {
+    const res = await fetch(cloudRowsBase() + '?team_code=eq.' + encodeURIComponent(cloudCode()) + '&select=id&limit=1', { headers: cloudHeaders() });
+    if (res.ok) hasCloud = (await res.json()).length > 0;
+  } catch (e) { }
+  const localN = ROW_TBLS.reduce((a, k) => a + ((data()[k] || []).length), 0);
+  if (!hasCloud) {
+    confirmBox('首次接入云同步', '云端还没有这个团队的数据。要把本机现有的物料、单据上传上去吗？（只有一台设备需要做，其他设备会自动下来）', () => { cloudRowsInit(true); }, '上传本机数据');
+    return;
+  }
+  if (!localN) {                                    // 新设备：云端有、本机空 → 直接接手，不用问
+    takeBackup('auto', true);
+    notify('正在从云端接手团队数据…', 'ok');
+    cloudRowsCatchUp();
+    return;
+  }
+  confirmBox('合并云端数据', '云端已有这个团队的资料，本机也有自己的数据。要合并吗？（只补充本机还没有的行，不会删你本机的单据）', () => { cloudRowsCatchUp(); }, '合并');
 }
 async function cloudRowsPullAll(ask) {
   if (!cloudReady()) { notify('请先配置云同步', 'err'); return; }
@@ -5209,6 +5259,7 @@ function bindShell() {
 function boot() {
   const isTest = /__selftest/.test(location.hash);
   DB.root = loadRoot();
+  try { applyCloudLink(); } catch (e) { }
   const sess = session();
   if (sess && DB.root.users[sess.u] && DB.root.teams[sess.teamId] && DB.root.teams[sess.teamId].members.some(m => m.u === sess.u)) {
     DB.sess = sess;
