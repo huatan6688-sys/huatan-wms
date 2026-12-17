@@ -3,7 +3,7 @@
 面向小型仓库 / 工程物料仓储的单文件网页版仓库管理系统：**打开即用**，不需要服务器、不需要安装。
 数据默认存在浏览器本地（localStorage），可导出 JSON 备份，也可接入 Supabase 实现多设备共享。
 
-开发者：**Huatan** · 在线地址：**https://huatan6688-sys.github.io/huatan-wms/**
+开发者：**Huatan** · 在线地址：**https://teniu.devs.li/**
 
 参考了 jshERP、GreaterWMS、橙子库存通 的信息架构，保留「单据驱动库存」的主线，去掉部署与账号体系的复杂度。
 
@@ -13,7 +13,7 @@
 
 | 方式 | 地址 / 操作 | 适合 |
 | --- | --- | --- |
-| 在线使用（推荐） | https://huatan6688-sys.github.io/huatan-wms/ | 手机、电脑直接打开，加书签到桌面即可当 App 用 |
+| 在线使用（推荐） | https://teniu.devs.li/ | 手机、电脑直接打开，加书签到桌面即可当 App 用 |
 | 本地单文件 | 下载仓库里的 `index.html` 双击 | 断网、内网、不想依赖 GitHub |
 | 自建托管 | Fork 后用自己的 Pages / 静态托管 | 想换成自己域名 |
 
@@ -268,3 +268,13 @@ git add index.html && git commit -m "fix: 说明改了什么" && git push
 - **同步表结构**：`wms_teams(team_code text primary key, payload jsonb, updated_at timestamptz)`；payload 只包含物料、仓库、往来单位、单据、日志、设置与成员，不含本机备份，避免体积膨胀。
 - 设置页「建表 SQL」按钮改为新表结构，复制粘贴到 Supabase SQL Editor 执行一次即可。
 - 项目地址已预置（cznssdfpbavoczvbckrj.supabase.co）；Publishable key 不写进网页，每台设备填一次，避免公开仓库泄露后被人读走库存数据。
+## v2.13（2026-12-17）
+
+- **行级实时同步**：设置 → 云同步新增「数据模式」，选「行级实时（同事保存后你这边直接出现）」后，本机只推送**改动过的那几行**，同事那边通过 Supabase Realtime 收到事件后立刻写进本机，不用刷新、不用整份覆盖。
+- **新增表 `wms_rows`**：`(team_code, tbl, id)` 联合主键，`body jsonb` 存一行记录，`deleted` 做删除墓碑。列式存储后两人同时开单不再互相覆盖，各改各的单据行。
+- **每行独立合并**：远端事件按 `tbl + id` 落到对应数据表，插入 / 更新 / 删除分别处理，重复事件不会产生重复行；表格正在填单或弹窗打开时只入库不刷新界面，保存后自然看到。
+- **实时通道**：`wss://<项目>.supabase.co/realtime/v1/websocket`，按同步码订阅 `wms_rows`（`team_code=eq.<同步码>`），25 秒心跳，断线指数退避重连（3s 起，最长 30s）；设置页状态行显示「实时通道：已连接 / 连接中 / 未连接」。
+- **防超卖（服务端）**：`云同步_行级表_v2.13.sql` 里附了可选触发器 `wms_guard_stock()`，出库/调库保存时按 `team_code + 物料 + 仓库` 加事务锁并重算库存，库存不够直接抛错拦下，两台设备同时出库不会把库存刷成负数。
+- **建表 SQL 按钮**：弹窗里分两段——① 整份快照表、② 行级表 + 打开 Realtime，各带「复制这段」，按用的模式复制对应的那段去 Supabase SQL Editor 执行。
+- 自动上传防抖按模式区分：行级 2 秒、快照 4 秒；按钮随模式变成「初始化上传 / 拉取全部」。
+- 版本号升到 v2.13（设置页徽标、关于页、页脚）。

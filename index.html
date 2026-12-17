@@ -892,7 +892,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.12 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.13 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -1915,7 +1915,10 @@ function startApp() {
   const initial = (location.hash || '').replace(/^#\//, '') || 'dash';
   route(TITLES[initial] ? initial : 'dash', true);
   try { initAutoBackup(); } catch (e) { }
-  try { setTimeout(() => { cloudAutoCheck(); }, 1500); } catch (e) { }
+  try {
+    if (rowMode()) { cloudRealtimeStart(); setTimeout(() => { cloudRowsCheckInit(); }, 700); }
+    else setTimeout(() => { cloudAutoCheck(); }, 1500);
+  } catch (e) { }
   if (!AIState.greeted) { AIState.greeted = true; setTimeout(() => aiGreeting(), 400); }
 }
 
@@ -3435,7 +3438,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.12 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.13 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3472,9 +3475,13 @@ function viewSettings() {
     '<div class="field" style="margin-top:10px"><label>Publishable key（sb_publishable_…）</label><input class="inp" type="password" id="clKey" value="' + esc(cloud.key || '') + '"></div>' +
     '<div class="form-2" style="margin-top:10px"><div class="field"><label>同步码</label><input class="inp mono" id="clCode" value="' + esc(cloudCode()) + '"></div>' +
     '<div class="field"><label>表名</label><input class="inp mono" id="clTable" value="' + esc(cloud.table || 'wms_teams') + '"></div></div>' +
-    '<div class="field" style="margin-top:10px"><label class="switch"><input type="checkbox" id="clAuto"' + (cloud.auto === false ? '' : ' checked') + '><span>改动后自动上传（4 秒防抖），打开页面时提示云端更新</span></label></div>' +
-    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="clSave">保存配置</button><button class="btn" id="clPush">上传到云</button><button class="btn" id="clPull">从云拉取</button><button class="btn" id="clSql">建表 SQL</button></div>' +
-    '<div class="note" style="margin-top:12px">上次上传：' + (cloud.lastTs ? esc(shortTime(Date.parse(cloud.lastTs) || 0)) : '还没有上传过') + (cloud.lastErr ? ' · 最近错误：' + esc(cloud.lastErr) : '') + '</div>' +
+    '<div class="field" style="margin-top:10px"><label>数据模式</label><select class="inp" id="clMode">' +
+    '<option value="snapshot"' + (rowMode() ? '' : ' selected') + '>整份快照（简单：刷新时提示云端有更新）</option>' +
+    '<option value="rows"' + (rowMode() ? ' selected' : '') + '>行级实时（同事保存后你这边直接出现）</option>' +
+    '</select></div>' +
+    '<div class="field" style="margin-top:10px"><label class="switch"><input type="checkbox" id="clAuto"' + (cloud.auto === false ? '' : ' checked') + '><span>改动后自动上传（行级 2 秒 / 快照 4 秒防抖）</span></label></div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="clSave">保存配置</button><button class="btn" id="clPush">' + (rowMode() ? '初始化上传' : '上传到云') + '</button><button class="btn" id="clPull">' + (rowMode() ? '拉取全部' : '从云拉取') + '</button><button class="btn" id="clSql">建表 SQL</button></div>' +
+    '<div class="note" style="margin-top:12px">' + (rowMode() ? '实时通道：<b>' + esc(rtStatus()) + '</b> · ' : '') + '上次同步：' + (cloud.lastTs ? esc(shortTime(Date.parse(cloud.lastTs) || 0)) : '还没有同步过') + (cloud.lastErr ? ' · 最近错误：' + esc(cloud.lastErr) : '') + '</div>' +
     '</div></div>' +
     '<div class="card"><div class="card-hd"><h3>数据</h3><span class="sp"><span class="chip ' + (autoBackupOn() ? 'ok' : 'mute') + '">' + (autoBackupOn() ? '自动备份已开启' : '自动备份已关闭') + '</span></span></div><div class="card-bd">' +
     '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">数据默认只存在这台电脑的浏览器里。换电脑或清理浏览器前，先导出备份。</p>' +
@@ -3488,7 +3495,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.12 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.13 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -3613,11 +3620,16 @@ function mountSettings() {
   });
   $('#stClearAI').addEventListener('click', () => { Store.del(K_AI); notify('已清除 AI 配置', 'ok'); render(); });
   $('#clSave').addEventListener('click', () => {
+    const mode = ($('#clMode') || {}).value || 'snapshot';
     cloudSaveCfg({
       url: $('#clUrl').value.trim(), key: $('#clKey').value.trim(),
-      table: $('#clTable').value.trim() || 'wms_teams', code: $('#clCode').value.trim(), lastErr: ''
+      table: $('#clTable').value.trim() || 'wms_teams', code: $('#clCode').value.trim(),
+      mode: mode, lastErr: ''
     });
-    notify('云同步配置已保存', 'ok'); render();
+    notify(mode === 'rows' ? '已切换到行级实时模式' : '云同步配置已保存', 'ok');
+    try { mode === 'rows' ? cloudRealtimeStart() : cloudRealtimeStop(); } catch (e) { }
+    if (mode === 'rows') setTimeout(() => { cloudRowsCheckInit(); }, 300);
+    render();
   });
   const clAuto = $('#clAuto');
   if (clAuto) clAuto.addEventListener('change', () => {
@@ -3625,8 +3637,8 @@ function mountSettings() {
     notify(clAuto.checked ? '已开启自动同步' : '已关闭自动同步', 'ok');
   });
   $('#clSql').addEventListener('click', showCloudSql);
-  $('#clPush').addEventListener('click', () => cloudPush(false));
-  $('#clPull').addEventListener('click', () => cloudPull(true));
+  $('#clPush').addEventListener('click', () => { rowMode() ? cloudRowsInit(true) : cloudPush(false); });
+  $('#clPull').addEventListener('click', () => { rowMode() ? cloudRowsPullAll(true) : cloudPull(true); });
   $('#stExport').addEventListener('click', exportBackupSheet);
   const autoBk = $('#stAutoBk');
   if (autoBk) autoBk.addEventListener('change', () => {
@@ -4356,7 +4368,7 @@ function importV1Flow() {
 }
 
 /* ---------- 云同步（Supabase） ---------- */
-const CLOUD_DEF = { url: 'https://cznssdfpbavoczvbckrj.supabase.co', key: '', table: 'wms_teams', code: '', auto: true, lastTs: '', lastErr: '' };
+const CLOUD_DEF = { url: 'https://cznssdfpbavoczvbckrj.supabase.co', key: '', table: 'wms_teams', rowTable: 'wms_rows', mode: 'snapshot', code: '', auto: true, lastTs: '', lastErr: '' };
 function cloudCfg() { return Object.assign({}, CLOUD_DEF, Store.readJSON(K_CLOUD, {}) || {}); }
 function cloudSaveCfg(patch) { const c = Object.assign({}, cloudCfg(), patch || {}); if (!c.url) c.url = CLOUD_DEF.url; if (!c.table) c.table = 'wms_teams'; Store.writeJSON(K_CLOUD, c); return c; }
 function cloudReady() { const c = cloudCfg(); return !!(c.url && c.key); }
@@ -4370,15 +4382,25 @@ function cloudPayload() {
 }
 function aiCfg() { return Store.readJSON(K_AI, { url: '', key: '', model: '' }); }
 function showCloudSql() {
-  const sql = 'create table if not exists public.wms_teams (\n  team_code  text primary key,\n  payload    jsonb not null,\n  updated_at timestamptz not null default now()\n);\n\nalter table public.wms_teams enable row level security;\n\n-- 简化策略：持有 publishable key 的人可读写。团队自用够了，公开项目请换成带校验的策略\ncreate policy "wms_team_rw" on public.wms_teams\n  for all to anon, authenticated\n  using (true) with check (true);';
+  const sqlRows = 'create table if not exists public.wms_rows (\n  team_code text not null, tbl text not null, id text not null,\n  body jsonb not null default \'{}\'::jsonb,\n  updated_at timestamptz not null default now(),\n  deleted boolean not null default false,\n  primary key (team_code, tbl, id));\n\nalter table public.wms_rows enable row level security;\ncreate policy "wms_rows_rw" on public.wms_rows\n  for all to anon, authenticated using (true) with check (true);\n\ndo $$ begin\n  alter publication supabase_realtime add table public.wms_rows;\nexception when duplicate_object then null; end $$;';
+  const sqlSnap = 'create table if not exists public.wms_teams (\n  team_code text primary key,\n  payload jsonb not null,\n  updated_at timestamptz not null default now());\n\nalter table public.wms_teams enable row level security;\ncreate policy "wms_team_rw" on public.wms_teams\n  for all to anon, authenticated using (true) with check (true);';
+  const block = (title, note, sql, id) => '<div style="margin-bottom:16px"><div style="font-weight:600;margin-bottom:6px">' + title + '</div>' +
+    '<div class="muted" style="font-size:12px;margin-bottom:8px">' + note + '</div>' +
+    '<pre class="mono" style="background:#0f1a33;color:#d8e3f6;padding:12px;border-radius:10px;overflow:auto;font-size:11.5px;line-height:1.65;max-height:230px">' + esc(sql) + '</pre>' +
+    '<button class="btn sm" id="' + id + '">复制这段</button></div>';
   const mask = openModal({
     title: '云同步建表 SQL', wide: true,
-    body: '<p class="muted" style="margin:0 0 10px;font-size:12.5px">Supabase 控制台 → SQL Editor → New query，粘贴执行一次即可（表主键是 team_code）：</p>' +
-      '<pre class="mono" style="background:#0f1a33;color:#d8e3f6;padding:14px;border-radius:10px;overflow:auto;font-size:12px;line-height:1.7">' + esc(sql) + '</pre>' +
-      '<div class="note warn" style="margin-top:12px">上面的策略是「信任 publishable key」的简化版，只适合内部小团队；对公网开放请改为带用户校验的策略或加同步码校验。</div>',
-    footer: '<button class="btn" id="copySql">复制 SQL</button><button class="btn pri" data-close="1">知道了</button>'
+    body: '<p class="muted" style="margin:0 0 12px;font-size:12.5px">Supabase 控制台 → SQL Editor → New query，粘贴执行。只用「整份快照」就只跑第一段；要实时同步就跑第二段（防超卖的库存校验见仓库里的 <b>云同步_行级表_v2.13.sql</b>）。</p>' +
+      block('① 整份快照表（team_code / payload）', '设置里「数据模式 = 整份快照」时用这张。', sqlSnap, 'copySql1') +
+      block('② 行级表 + 打开实时（team_code / tbl / id / body）', '设置里「数据模式 = 行级实时」时用这张，必须把 Realtime 打开。', sqlRows, 'copySql2') +
+      '<div class="note warn">两段策略都是「持有 publishable key 即可读写」的简化版，只适合内部小团队。</div>',
+    footer: '<button class="btn pri" data-close="1">知道了</button>'
   });
-  $('#copySql', mask).addEventListener('click', async () => { try { await navigator.clipboard.writeText(sql); notify('SQL 已复制', 'ok'); } catch (e) { notify('复制失败', 'err'); } });
+  const bind = (id, sql) => {
+    const b = $('#' + id, mask);
+    if (b) b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(sql); notify('已复制', 'ok'); } catch (e) { notify('复制失败，手动选中吧', 'err'); } });
+  };
+  bind('copySql1', sqlSnap); bind('copySql2', sqlRows);
 }
 async function cloudPush(silent) {
   if (!cloudReady()) { if (!silent) notify('请先填写并保存 Supabase 地址与 Publishable key', 'err'); return false; }
@@ -4436,6 +4458,11 @@ let cloudTimer = null, cloudChecking = false;
 function cloudAutoPush() {
   const c = cloudCfg();
   if (!c.auto || !cloudReady() || !DB.sess || !can('data.backup')) return;
+  if (rowMode()) {
+    if (cloudTimer) clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(() => { cloudRowsPush(true); }, 2000);
+    return;
+  }
   if (cloudTimer) clearTimeout(cloudTimer);
   cloudTimer = setTimeout(() => { cloudPush(true); }, 4000);
 }
@@ -4458,7 +4485,181 @@ async function cloudAutoCheck() {
   cloudChecking = false;
 }
 
-/* ---------- AI 助手 ---------- */
+/* ---------- 行级实时同步（v2.13） ---------- */
+const K_ROWBASE = 'zcwms.v2.rowbase';
+const ROW_TBLS = ['items', 'warehouses', 'suppliers', 'customers', 'inbound', 'outbound', 'transfers', 'logs'];
+const RT = { ws: null, on: false, timer: null, hb: null, tries: 0, joinRef: 0 };
+function rowMode() { return cloudCfg().mode === 'rows'; }
+function rowBase() { return Store.readJSON(K_ROWBASE, {}) || {}; }
+function saveRowBase(m) { Store.writeJSON(K_ROWBASE, m); }
+function rowHash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h.toString(36) + ':' + s.length; }
+function cloudRowsBase() { const c = cloudCfg(); return c.url.replace(/\/+$/, '') + '/rest/v1/' + (c.rowTable || 'wms_rows'); }
+function rtStatus() { return RT.on ? '已连接' : (RT.ws ? '连接中' : '未连接'); }
+function localRowMap() {
+  const d = data(), t = team(), out = {};
+  ROW_TBLS.forEach(k => (d[k] || []).forEach(r => { if (r && r.id) out[k + '::' + r.id] = { tbl: k, id: r.id, body: r }; }));
+  out['settings::main'] = { tbl: 'settings', id: 'main', body: d.settings || {} };
+  out['team::main'] = { tbl: 'team', id: 'main', body: { name: t.name, counters: t.counters || {}, members: t.members || [] } };
+  return out;
+}
+function applyRemoteRow(r) {
+  const d = data(), t = team();
+  if (!r || !r.tbl) return;
+  if (r.deleted) {
+    if (ROW_TBLS.indexOf(r.tbl) >= 0 && Array.isArray(d[r.tbl])) d[r.tbl] = d[r.tbl].filter(x => x.id !== r.id);
+    return;
+  }
+  if (r.tbl === 'settings') { d.settings = Object.assign({}, d.settings || {}, r.body || {}); return; }
+  if (r.tbl === 'team') {
+    if (r.body && r.body.name) t.name = r.body.name;
+    if (r.body && r.body.counters) t.counters = r.body.counters;
+    if (r.body && Array.isArray(r.body.members)) t.members = r.body.members;
+    return;
+  }
+  if (ROW_TBLS.indexOf(r.tbl) < 0) return;
+  const arr = d[r.tbl] || (d[r.tbl] = []);
+  const i = arr.findIndex(x => x.id === r.id);
+  if (i >= 0) arr[i] = r.body; else arr.unshift(r.body);
+}
+async function cloudRowsPush(silent) {
+  if (!cloudReady()) { if (!silent) notify('请先填写 Supabase 地址与 key', 'err'); return false; }
+  if (!DB.sess || !can('data.backup')) { if (!silent) notify('当前角色没有云同步权限', 'err'); return false; }
+  const code = cloudCode(), map = localRowMap(), base = rowBase();
+  const ups = [], dels = [];
+  Object.keys(map).forEach(k => {
+    const r = map[k], h = rowHash(JSON.stringify(r.body));
+    if (base[k] !== h) ups.push({ team_code: code, tbl: r.tbl, id: r.id, body: r.body, updated_at: new Date().toISOString(), deleted: false, h: h, k: k });
+  });
+  Object.keys(base).forEach(k => {
+    if (map[k]) return;
+    const p = k.split('::');
+    dels.push({ team_code: code, tbl: p[0], id: p[1], body: {}, updated_at: new Date().toISOString(), deleted: true, h: null, k: k });
+  });
+  const all = ups.concat(dels);
+  if (!all.length) return true;
+  try {
+    const res = await fetch(cloudRowsBase() + '?on_conflict=team_code,tbl,id', {
+      method: 'POST',
+      headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, cloudHeaders()),
+      body: JSON.stringify(all.map(o => ({ team_code: o.team_code, tbl: o.tbl, id: o.id, body: o.body, updated_at: o.updated_at, deleted: o.deleted })))
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text()).slice(0, 140));
+    all.forEach(o => { if (o.deleted) delete base[o.k]; else base[o.k] = o.h; });
+    saveRowBase(base);
+    cloudSaveCfg({ lastTs: new Date().toISOString(), lastErr: '' });
+    if (!silent) { notify('已同步 ' + all.length + ' 条到云端', 'ok'); render(); }
+    return true;
+  } catch (e) {
+    cloudSaveCfg({ lastErr: String(e.message || e) });
+    if (!silent) notify('同步失败：' + (e.message || e), 'err');
+    return false;
+  }
+}
+async function cloudRowsInit(silent) {
+  const base = rowBase();
+  Object.keys(base).forEach(k => delete base[k]);
+  saveRowBase(base);
+  const ok = await cloudRowsPush(silent);
+  if (ok && !silent) notify('已把本机数据初始化到云端', 'ok');
+  return ok;
+}
+function cloudRowsCheckInit() {
+  if (!rowMode() || !cloudReady() || !DB.sess) return;
+  if (Object.keys(rowBase()).length) return;
+  confirmBox('初始化云端', '这是本机第一次使用行级实时同步。要把本机现有的物料、单据全部上传到云端吗？（只有一台设备需要初始化，其他设备用「拉取全部」接手）', () => {
+    cloudRowsInit(true);
+  }, '上传本机数据');
+}
+async function cloudRowsPullAll(ask) {
+  if (!cloudReady()) { notify('请先配置云同步', 'err'); return; }
+  const code = cloudCode();
+  try {
+    const res = await fetch(cloudRowsBase() + '?team_code=eq.' + encodeURIComponent(code) + '&select=tbl,id,body,deleted&limit=5000', { headers: cloudHeaders() });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const arr = await res.json();
+    if (!arr.length) { notify('云端还没有行级数据，先点「初始化上传」', 'err'); return; }
+    const apply = () => {
+      takeBackup('auto', true);
+      const d = data();
+      ROW_TBLS.forEach(k => { d[k] = []; });
+      const base = {};
+      arr.forEach(r => {
+        if (!r.deleted) base[r.tbl + '::' + r.id] = rowHash(JSON.stringify(r.body));
+        applyRemoteRow(r);
+      });
+      saveRowBase(base);
+      logAct('云同步', '拉取行级数据 ' + arr.length + ' 行'); persist({ silent: true });
+      notify('已从云端拉取 ' + arr.length + ' 行', 'ok'); render(); renderNav();
+    };
+    if (!ask) { apply(); return; }
+    confirmBox('从云端拉取全部', '云端共有 ' + arr.length + ' 行数据，将替换本机现有资料（拉取前自动在本机备份）。确定吗？', apply, '覆盖并拉取');
+  } catch (e) { notify('拉取失败：' + (e.message || e), 'err'); }
+}
+function cloudRealtimeStop() {
+  if (RT.hb) { clearInterval(RT.hb); RT.hb = null; }
+  if (RT.timer) { clearTimeout(RT.timer); RT.timer = null; }
+  ST_RT_WS_CLOSE();
+  RT.tries = 0;
+}
+function ST_RT_WS_CLOSE() {
+  if (!RT.ws) return;
+  try { RT.ws.onclose = null; RT.ws.onmessage = null; RT.ws.close(); } catch (e) { }
+  RT.ws = null; RT.on = false;
+}
+function cloudRealtimeStart() {
+  cloudRealtimeStop();
+  const c = cloudCfg();
+  if (c.mode !== 'rows' || !cloudReady()) return;
+  if (typeof WebSocket === 'undefined') return;
+  const code = cloudCode();
+  if (!code) return;
+  const url = c.url.replace(/^http/, 'ws').replace(/\/+$/, '') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(c.key) + '&vsn=1.0.0';
+  let ws = null;
+  try { ws = new WebSocket(url); } catch (e) { return; }
+  RT.ws = ws;
+  const send = o => { try { ws.send(JSON.stringify(o)); } catch (e) { } };
+  const nextRef = () => String(++RT.joinRef);
+  ws.onopen = () => {
+    RT.on = true; RT.tries = 0;
+    send({ topic: 'realtime:wms', event: 'phx_join', payload: { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [{ event: '*', schema: 'public', table: c.rowTable || 'wms_rows', filter: 'team_code=eq.' + code }] } }, ref: nextRef() });
+    RT.hb = setInterval(() => send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: nextRef() }), 25000);
+  };
+  ws.onmessage = ev => {
+    let m = null;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.event !== 'postgres_changes' || !m.payload) return;
+    const dt = m.payload.data || {};
+    const rec = dt.record || dt.new || null;
+    if (rec && rec.tbl) onRowEvent(rec);
+  };
+  ws.onclose = () => {
+    RT.on = false;
+    if (RT.hb) { clearInterval(RT.hb); RT.hb = null; }
+    RT.ws = null;
+    if (cloudCfg().mode !== 'rows') return;
+    const wait = Math.min(30000, 3000 * Math.pow(1.7, Math.min(4, RT.tries++)));
+    RT.timer = setTimeout(() => { window.RT = RT; cloudRealtimeStart(); }, wait);
+  };
+  ws.onerror = () => { };
+}
+let rowApplyTimer = null, rowDirty = 0;
+function onRowEvent(rec) {
+  applyRemoteRow(rec);
+  const base = rowBase(), k = rec.tbl + '::' + rec.id;
+  if (rec.deleted) delete base[k]; else base[k] = rowHash(JSON.stringify(rec.body));
+  saveRowBase(base);
+  persist({ silent: true });
+  if (String(rec.tbl).indexOf('log') === 0) return;   // 日志悄悄进来就行，不打扰
+  rowDirty++;
+  if (rowApplyTimer) clearTimeout(rowApplyTimer);
+  rowApplyTimer = setTimeout(() => {
+    const n = rowDirty; rowDirty = 0; rowApplyTimer = null;
+    notify('同事更新了 ' + n + ' 条数据', 'ok');
+    const busy = !!pendingDoc || !!document.querySelector('#modalRoot .mask');
+    if (busy) return;                                 // 正在填单/弹窗时不重绘，避免打断
+    render(); renderNav();
+  }, 400);
+}
 const AIState = { greeted: false, history: [] };
 function openDrawer(prefill) {
   $('#drawer').classList.add('open');
