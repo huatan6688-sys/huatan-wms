@@ -223,8 +223,8 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .tbl tbody tr:hover{background:#fbfcff}
 .tbl tbody tr:last-child td{border-bottom:0}
 .tbl .num{font-family:var(--mono);font-size:12.5px}
-.tbl .name{font-weight:600;color:var(--ink)}
-.tbl .sub{font-size:11.5px;color:var(--muted)}
+.tbl .name{font-weight:600;color:var(--ink);white-space:nowrap}
+.tbl .sub{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .tbl .acts{display:flex;gap:4px;justify-content:flex-end}
 .tbl-empty{padding:48px 20px;text-align:center;color:var(--muted)}
 .tbl-empty .big{font-size:15px;color:var(--ink2);font-weight:600;margin-bottom:6px}
@@ -494,6 +494,12 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 /* 首列固定：手机横向滑动时仍能看到物料名 / 单号 */
 .tbl.pin1 th:first-child,.tbl.pin1 td:first-child{position:sticky;left:0;z-index:2;background:#fff}
 .tbl.pin1 th:first-child{background:#f7f9fd;z-index:3}
+.tbl.stk th,.tbl.stk td{padding:9px 8px}
+.tbl.stk th:first-child,.tbl.stk td:first-child{width:34px;min-width:34px;position:sticky;left:0;z-index:3;background:#fff}
+.tbl.stk th:first-child{background:#f7f9fd;z-index:4}
+.tbl.stk th:nth-child(2),.tbl.stk td:nth-child(2){position:sticky;left:34px;z-index:2;background:#fff;box-shadow:8px 0 10px -10px rgba(16,24,40,.45)}
+.tbl.stk th:nth-child(2){background:#f7f9fd;z-index:3}
+.tbl.stk tbody tr:hover td:first-child,.tbl.stk tbody tr:hover td:nth-child(2){background:#f6f9ff}
 .tbl.pin1 tbody tr:hover td:first-child{background:#f6f9ff}
 @media (max-width:760px){
   .tbl.pin1 th:first-child,.tbl.pin1 td:first-child{box-shadow:7px 0 10px -10px rgba(16,24,40,.45);min-width:96px;max-width:116px}
@@ -647,6 +653,10 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 .doc-photo-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .doc-photo-row img{width:88px;height:88px;object-fit:cover;border-radius:9px;border:1px solid var(--line);cursor:zoom-in}
 .ph-empty{border:1px dashed #c9d6f2;border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px;background:#f8fbff}
+.ph-empty.dz-on,.doc-photos.dz-on{border-color:var(--pri);background:#eef4ff;box-shadow:inset 0 0 0 2px rgba(47,91,234,.12)}
+.doc-photos.dz-on{outline:2px dashed var(--pri);outline-offset:2px;border-radius:10px}
+.inp.mini{padding:4px 6px;font-size:12.3px;height:28px;min-width:0}
+.inp.mini.right{text-align:right}
 .tf-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:#fff8e8;border:1px solid #f0d79b;margin-bottom:14px;font-size:13px;line-height:1.6}
 .tf-banner .sp{margin-left:auto;display:flex;gap:8px}
 @media (max-width:760px){.bg-grid{grid-template-columns:repeat(3,1fr)}.bg-thumb{height:52px}
@@ -777,12 +787,12 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
       <form class="pane" id="regForm" autocomplete="off">
         <h2>创建账号</h2>
-        <p class="lead">不需要手机号，注册即自动创建一个属于你的团队。</p>
-        <div class="field"><label>账号 <span class="req">*</span></label><input class="inp" id="regUser" placeholder="3–20 位，字母/数字/下划线/中文"></div>
+        <p class="lead">不需要手机号。账号创建后默认「无团队」，可以新建团队或凭邀请码加入已有团队。</p>
+        <div class="field"><label>账号 <span class="req">*</span></label><input class="inp" id="regUser" placeholder="3–20 位，字母/数字/下划线/中文（创建后不可更改）"></div>
         <div class="field"><label>显示名称</label><input class="inp" id="regName" placeholder="同事看到的名字，可留空"></div>
         <div class="field"><label>密码 <span class="req">*</span></label><input class="inp" id="regPwd" type="password" placeholder="至少 6 位"></div>
         <div class="field"><label>确认密码 <span class="req">*</span></label><input class="inp" id="regPwd2" type="password" placeholder="再输入一次"></div>
-        <div class="field"><label>团队名称</label><input class="inp" id="regTeam" value="特牛采购部" placeholder="例如：特牛采购部"></div>
+        <div class="field"><label>团队名称（可留空）</label><input class="inp" id="regTeam" value="" placeholder="留空 = 注册后再创建或加入团队"></div>
         <div class="err" id="regErr"></div>
         <button class="btn pri block" type="submit">注册并进入</button>
         <p class="auth-hint">已注册过？切到「登录」。已有同事的邀请码？切到「加入团队」。</p>
@@ -892,7 +902,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.13.4 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.14.0 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -1004,6 +1014,77 @@ const K_AI = 'zcwms.v2.ai';
 
 const ROLE_NAME = { owner: '拥有者', admin: '管理员', keeper: '仓管', viewer: '查看者' };
 const COMPANY_TYPES = ['生产厂家', '贸易商/经销商', '工程承包', '物流运输', '服务商', '其他'];
+const SUPER_U = '875435942';          // 工作台所有者账号（唯一可管理全部账号与团队）
+/* 工地材料母菜单 / 子菜单（贴合肯尼亚市场叫法） */
+const CAT_TREE = [
+  { n: '钢筋钢材', subs: ['Y8 螺纹钢', 'Y10 螺纹钢', 'Y12 螺纹钢', 'Y16 螺纹钢', 'Y20 螺纹钢', 'TMT 圆钢', 'BRC 网片', '角钢', '槽钢', '扁钢', '钢板', '工字钢', '方管', '圆管', '彩钢瓦'] },
+  { n: '水泥胶凝', subs: ['Simba 水泥 PPC32.5', 'Bamburi 水泥', 'Blue Triangle 水泥', 'Savannah 水泥', '白水泥', '砌筑砂浆'] },
+  { n: '砂石骨料', subs: ['机制砂', '河砂', '碎石 3/4', '碎石 1/2', '石粉', '毛石', '级配石'] },
+  { n: '砖砌体', subs: ['空心砖', '实心砖', '水泥砖', '加气块', '路沿石'] },
+  { n: '木材模板', subs: ['木方', '建筑模板', '夹板', '枕木'] },
+  { n: '管材管件', subs: ['PPR 管', 'PVC 排水管', 'HDPE 管', '镀锌管', '无缝钢管', '法兰', '弯头', '三通', '阀门'] },
+  { n: '电气管线', subs: ['PVC 线管', '镀锌线管', 'BV 电线', '铠装电缆', '配电箱', '断路器', '插座开关', '桥架', '灯具'] },
+  { n: '水暖卫浴', subs: ['水龙头', '角阀', '软管', '马桶', '面盆', '花洒', '地漏'] },
+  { n: '五金紧固', subs: ['六角螺栓', '膨胀螺栓', '自攻钉', '合页', '门锁', '铁丝', '钢钉', '砂轮片'] },
+  { n: '焊接耗材', subs: ['埋弧焊丝', 'CO2 焊丝', '焊条 J422', '氧气', '乙炔', '氩气', '切割片'] },
+  { n: '油漆涂料', subs: ['乳胶漆', '外墙漆', '防锈漆', '稀释剂', '腻子粉', '色浆'] },
+  { n: '防水保温', subs: ['SBS 防水卷材', '防水涂料', '玻璃棉', '保温板', '土工布'] },
+  { n: '玻璃门窗', subs: ['钢化玻璃', '中空玻璃', '铝合金窗', '塑钢门', '卷帘门'] },
+  { n: '吊顶隔墙', subs: ['石膏板', '轻钢龙骨', '矿棉板', '硅酸钙板'] },
+  { n: '地砖石材', subs: ['地砖 600×600', '墙砖 300×600', '大理石', '花岗岩', '踢脚线'] },
+  { n: '工具耗材', subs: ['切割机', '电钻', '手推车', '脚手架', '铁锹', '卷尺', '钻头'] },
+  { n: '安全劳保', subs: ['安全帽', '反光背心', '劳保鞋', '安全带', '手套', '口罩'] },
+  { n: '机械配件', subs: ['液压油', '机油', '齿轮油', '轮胎', '滤芯', '皮带'] },
+  { n: '油品化工', subs: ['柴油', '汽油', '润滑油', '沥青', '柴油添加剂'] },
+  { n: '运输包装', subs: ['吨袋', '编织袋', '缠绕膜', '托盘', '绑带'] }
+];
+const KENYA_WH = [
+  ['ZTS', 'ZTS 仓'], ['万隆', '万隆 仓'], ['面包厂', '面包厂 仓'], ['养鸡场', '养鸡场 仓'],
+  ['陶总', '陶总 仓'], ['凯旋', '凯旋 仓'], ['商混', '商混 站'], ['蒙巴萨重汽', 'Mombasa 重汽'],
+  ['蒙巴萨美雪儿', 'Mombasa 美雪儿']
+];
+/* 肯尼亚常见材料/设备公司（谷歌地图均可搜到；电话与联系人待补） */
+const KENYA_SUPPLIERS = [
+  ['Bamburi Cement', '生产厂家', 'Nairobi / Mombasa', '水泥（Holcim 集团）'],
+  ['Simba Cement（National Cement）', '生产厂家', 'Athi River', 'PPC32.5 / 42.5 水泥'],
+  ['East African Portland Cement（Blue Triangle）', '生产厂家', 'Athi River', '蓝三角水泥'],
+  ['Savannah Cement', '生产厂家', 'Athi River', '水泥'],
+  ['Devki Steel Mills', '生产厂家', 'Ruiru', '螺纹钢 / 线材'],
+  ['BRC Kenya', '生产厂家', 'Nairobi', '网片 / 钢筋加工'],
+  ['Tononoka Steel', '生产厂家', 'Nairobi', '型钢 / 板材'],
+  ['Steel Africa', '生产厂家', 'Athi River', '钢卷 / 彩涂'],
+  ['Apex Steel', '生产厂家', 'Nairobi', '钢材'],
+  ['Mabati Rolling Mills', '生产厂家', 'Athi River', '彩钢瓦 / 镀锌卷'],
+  ['Kaluworks', '生产厂家', 'Mombasa', '铝制品 / 锅具 / 卷材'],
+  ['Karsan Ramji & Sons', '贸易商/经销商', 'Nairobi', '建材综合供应'],
+  ['Kenya Builders & Concrete', '生产厂家', 'Nairobi', '混凝土制品 / 管涵'],
+  ['Tile & Carpet Centre', '贸易商/经销商', 'Nairobi', '瓷砖 / 地毯'],
+  ['Space & Style', '贸易商/经销商', 'Nairobi', '瓷砖 / 卫浴'],
+  ['Crown Paints Kenya', '生产厂家', 'Nairobi', '乳胶漆 / 工程漆'],
+  ['Basco Paints', '生产厂家', 'Nairobi', '油漆涂料'],
+  ['Duracoat', '生产厂家', 'Nairobi', '建筑涂料'],
+  ['Solai Paints', '生产厂家', 'Nairobi', '涂料'],
+  ['Chloride Exide Kenya', '贸易商/经销商', 'Nairobi', '电池 / 太阳能 / 电气'],
+  ['Synergy Gases', '生产厂家', 'Nairobi', '氧气 / 乙炔 / 氩气'],
+  ['BOC Kenya', '生产厂家', 'Nairobi', '工业气体 / 焊材'],
+  ['Carbacid Investments', '生产厂家', 'Nairobi', '二氧化碳 / 干冰'],
+  ['Davis & Shirtliff', '贸易商/经销商', 'Nairobi', '水泵 / 水处理'],
+  ['Kentainers', '生产厂家', 'Nairobi', '塑料水塔 / 储罐'],
+  ['Siginon Group', '物流运输', 'Nairobi / Mombasa', '清关 / 运输'],
+  ['Mitchell Cotts Kenya', '物流运输', 'Mombasa', '货代 / 清关'],
+  ['Freight Forwarders Kenya', '物流运输', 'Mombasa', '货代'],
+  ['Bollore Logistics Kenya', '物流运输', 'Nairobi / Mombasa', '国际物流'],
+  ['DHL Kenya', '物流运输', 'Nairobi', '快递 / 空运'],
+  ['Mantrac Kenya', '服务商', 'Nairobi', 'Cat 设备 / 配件'],
+  ['Isuzu East Africa', '服务商', 'Nairobi', '货车 / 自卸车'],
+  ['Simba Colt Motors', '服务商', 'Nairobi', '商用车'],
+  ['CMC Motors Group', '服务商', 'Nairobi', '车辆 / 配件'],
+  ['FGC（Fencing & Gates）', '贸易商/经销商', 'Nairobi', '围栏 / 大门'],
+  ['Industrial Area 五金批发区', '贸易商/经销商', 'Nairobi Industrial Area', '多家五金 / 建材批发'],
+  ['River Road 五金街', '贸易商/经销商', 'Nairobi River Road', '五金 / 电动工具'],
+  ['Mombasa Road 建材市场', '贸易商/经销商', 'Nairobi Mombasa Rd', '瓷砖 / 洁具 / 板材'],
+  ['Athi River 采石场（多家）', '生产厂家', 'Athi River', '碎石 / 石粉 / 级配石']
+];
 const ROLE_RANK = { viewer: 1, keeper: 2, admin: 3, owner: 4 };
 const PERMS = {
   'doc.write': ['keeper', 'admin', 'owner'],
@@ -1020,31 +1101,67 @@ const PERMS = {
 
 /* ---------- 数据初始化 ---------- */
 function emptyTeamData() {
-  return { items: [], warehouses: [], suppliers: [], customers: [], categories: [], inbound: [], outbound: [], transfers: [], logs: [] };
+  return { items: [], warehouses: [], suppliers: [], customers: [], categories: [], catSubs: {}, inbound: [], outbound: [], transfers: [], logs: [], settings: {} };
+}
+function seedCats(d) {
+  d.categories = d.categories || [];
+  d.catSubs = d.catSubs || {};
+  CAT_TREE.forEach(c => {
+    if (d.categories.indexOf(c.n) < 0) d.categories.push(c.n);
+    const cur = d.catSubs[c.n] || [];
+    c.subs.forEach(s => { if (cur.indexOf(s) < 0) cur.push(s); });
+    d.catSubs[c.n] = cur;
+  });
+}
+function seedWarehouses(d, ts) {
+  const have = new Set(d.warehouses.map(w => w.name));
+  let n = d.warehouses.length;
+  KENYA_WH.forEach(([name, loc], i) => {
+    if (have.has(name)) return;
+    n++;
+    d.warehouses.push({ id: 'w_' + uid(), name, code: 'WH' + String(n).padStart(2, '0'), location: loc, createdAt: ts || Date.now() });
+  });
+}
+function seedSuppliers(d, ts) {
+  const have = new Set(d.suppliers.map(s => s.name));
+  KENYA_SUPPLIERS.forEach(([name, type, city, note]) => {
+    if (have.has(name)) return;
+    d.suppliers.push({ id: 'p_' + uid(), name, companyType: type, contact: '', phone: '', note: (city ? city + ' · ' : '') + (note || '') + ' · 谷歌地图可查', createdAt: ts || Date.now() });
+  });
 }
 function seedData() {
   const ts = Date.now();
   const wh = (id, name, code, location) => ({ id, name, code, location, createdAt: ts });
-  const it = (id, name, code, spec, unit, price, safeStock, category) => ({ id, name, code, spec, unit, price, safeStock, category, createdAt: ts });
-  return {
-    categories: ['紧固件', '电气', '管材', '建材', '焊接', '五金', '设备', '劳保'],
+  const it = (id, name, code, spec, unit, price, safeStock, category, sub) => ({ id, name, code, spec, unit, price, safeStock, category, sub: sub || '', createdAt: ts });
+  const d = {
+    categories: [], catSubs: {},
     warehouses: [wh('w_main', '主仓（内罗毕）', 'WH01', 'Nairobi Industrial Area'), wh('w_athi', 'Athi River 仓', 'WH02', 'Athi River')],
     items: [
-      it('i_bolt', 'M8 六角螺栓', 'BOLT-M8', 'M8×40 镀锌', '个', 0.8, 500, '紧固件'),
-      it('i_cable', '4×16 平方铠装电缆', 'CAB-416', 'YJV22 4×16mm²', '米', 65, 300, '电气'),
-      it('i_pipe', '50 镀锌管', 'PIPE-50', 'DN50×3.5mm', '根', 210, 60, '管材'),
-      it('i_cement', '辛巴水泥', 'CEM-SIMBA', '50kg/包 PPC32.5', '包', 780, 200, '建材'),
-      it('i_brc', 'BRC 网片', 'BRC-01', '1.8m×3m 孔距 100mm', '张', 1450, 40, '建材'),
-      it('i_wire', '硼砂埋弧焊丝', 'WIRE-SA', 'Φ1.2mm 20kg/卷', '卷', 3600, 15, '焊接'),
-      it('i_wheel', '重型万向轮', 'CST-125', '5 寸 承重 200kg', '个', 320, 80, '五金'),
-      it('i_tank', '铁水箱', 'TANK-10T', '10 吨 加厚', '台', 42000, 3, '设备')
+      it('i_bolt', 'M8 六角螺栓', 'BOLT-M8', 'M8×40 镀锌', '个', 0.8, 500, '五金紧固', '六角螺栓'),
+      it('i_cable', '4×16 平方铠装电缆', 'CAB-416', 'YJV22 4×16mm²', '米', 65, 300, '电气管线', '铠装电缆'),
+      it('i_pipe', '50 镀锌管', 'PIPE-50', 'DN50×3.5mm', '根', 210, 60, '管材管件', '镀锌管'),
+      it('i_cement', '辛巴水泥', 'CEM-SIMBA', '50kg/包 PPC32.5', '包', 780, 200, '水泥胶凝', 'Simba 水泥 PPC32.5'),
+      it('i_brc', 'BRC 网片', 'BRC-01', '1.8m×3m 孔距 100mm', '张', 1450, 40, '钢筋钢材', 'BRC 网片'),
+      it('i_wire', '硼砂埋弧焊丝', 'WIRE-SA', 'Φ1.2mm 20kg/卷', '卷', 3600, 15, '焊接耗材', '埋弧焊丝'),
+      it('i_wheel', '重型万向轮', 'CST-125', '5 寸 承重 200kg', '个', 320, 80, '工具耗材', '手推车'),
+      it('i_tank', '铁水箱', 'TANK-10T', '10 吨 加厚', '台', 42000, 3, '运输包装', '储水罐')
     ],
-    suppliers: [{ id: 's_devki', name: 'Devki Steel', contact: 'Peter', phone: '+254 700 000 001', createdAt: ts },
-      { id: 's_simba', name: '辛巴水泥（Simba Cement）', contact: 'Sales', phone: '+254 700 000 002', createdAt: ts }],
-    customers: [{ id: 'c_site', name: 'Athi River 工地', contact: 'John', phone: '+254 700 000 011', createdAt: ts },
+    suppliers: [], customers: [{ id: 'c_site', name: 'Athi River 工地', contact: 'John', phone: '+254 700 000 011', createdAt: ts },
       { id: 'c_shop', name: '内罗毕五金店', contact: 'Mary', phone: '+254 700 000 012', createdAt: ts }],
-    inbound: [], outbound: [], transfers: [], logs: []
+    inbound: [], outbound: [], transfers: [], logs: [], settings: {}
   };
+  seedCats(d); seedWarehouses(d, ts); seedSuppliers(d, ts);
+  return d;
+}
+/* 老团队补种子：仓库、供应商目录、母/子分类（只补缺，不动已有数据） */
+function ensureTeamSeeds() {
+  const t = team(); if (!t) return false;
+  if (t.seedV === 3) return false;
+  const d = t.data || (t.data = emptyTeamData());
+  ['items', 'warehouses', 'suppliers', 'customers', 'categories', 'inbound', 'outbound', 'transfers', 'logs'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  seedCats(d); seedWarehouses(d); seedSuppliers(d);
+  t.seedV = 3;
+  return true;
 }
 function emptyRoot() { return { v: 2, users: {}, teams: {} }; }
 function loadRoot() {
@@ -1117,33 +1234,76 @@ function uniqueInvite() {
   while (codes.indexOf(c) >= 0) c = randomCode(8);
   return c;
 }
+function normTeamName(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+function teamNameTaken(name, exceptId) {
+  const n = normTeamName(name);
+  return Object.keys(DB.root.teams).some(id => id !== exceptId && normTeamName(DB.root.teams[id].name) === n);
+}
+/* 创建团队：名称防重名；所有者自动成为成员 */
+function createTeam(ownerU, name, noSave) {
+  const nm = String(name || '').trim();
+  if (!nm) return { ok: false, msg: '请填写团队名称' };
+  if (nm.length > 20) return { ok: false, msg: '团队名称最多 20 个字' };
+  if (teamNameTaken(nm)) return { ok: false, msg: '团队名称「' + nm + '」已存在，请换一个（或让同事发邀请码给你加入）' };
+  const usr = DB.root.users[ownerU];
+  if (!usr) return { ok: false, msg: '账号不存在' };
+  const teamId = 't_' + uid();
+  const ts = Date.now();
+  DB.root.teams[teamId] = {
+    id: teamId, name: nm, owner: ownerU, inviteCode: uniqueInvite(),
+    createdAt: ts, updatedAt: ts, seedV: 3,
+    members: [{ u: ownerU, name: usr.name || ownerU, role: 'owner', joinedAt: ts }],
+    data: seedData(), counters: {}
+  };
+  usr.teams = usr.teams || [];
+  if (usr.teams.indexOf(teamId) < 0) usr.teams.push(teamId);
+  if (!noSave) saveRoot();
+  return { ok: true, team: DB.root.teams[teamId] };
+}
 function registerUser(username, pwd, name, teamName) {
   const u = String(username || '').trim();
   if (!/^[\w\u4e00-\u9fa5]{3,20}$/.test(u)) return { ok: false, msg: '账号需 3–20 位，可用字母、数字、下划线或中文' };
   if (String(pwd || '').length < 6) return { ok: false, msg: '密码至少 6 位' };
   if (DB.root.users[u]) return { ok: false, msg: '该账号已存在，请直接登录' };
   const salt = randomCode(10);
-  const teamId = 't_' + uid();
   const nm = String(name || '').trim() || u;
-  DB.root.users[u] = { u, name: nm, salt, hash: hashPwd(pwd, salt), teams: [teamId], createdAt: Date.now(), lastLogin: Date.now() };
-  DB.root.teams[teamId] = {
-    id: teamId, name: String(teamName || '').trim() || '特牛采购部', owner: u, inviteCode: uniqueInvite(),
-    createdAt: Date.now(), updatedAt: Date.now(),
-    members: [{ u, name: nm, role: 'owner', joinedAt: Date.now() }],
-    data: seedData(), counters: {}
-  };
+  DB.root.users[u] = { u, name: nm, salt, hash: hashPwd(pwd, salt), teams: [], createdAt: Date.now(), lastLogin: Date.now() };
+  const tn = String(teamName || '').trim();
+  let teamId = null;
+  if (tn) {
+    const r = createTeam(u, tn, true);
+    if (!r.ok) { delete DB.root.users[u]; return r; }
+    teamId = r.team.id;
+  }
   saveRoot();
   DB.sess = { u, teamId };
   saveSession(DB.sess);
-  return { ok: true };
+  return { ok: true, teamId };
+}
+/* 已登录状态下加入团队（设置页 / 无团队引导页） */
+function joinTeamSelf(code) {
+  if (!DB.sess) return { ok: false, msg: '请先登录' };
+  const u = DB.sess.u, usr = DB.root.users[u];
+  if (!usr) return { ok: false, msg: '账号不存在' };
+  const c = String(code || '').trim().toUpperCase();
+  if (!c) return { ok: false, msg: '请填写邀请码' };
+  const t = Object.keys(DB.root.teams).map(k => DB.root.teams[k]).find(x => x.inviteCode === c);
+  if (!t) return { ok: false, msg: '邀请码无效，请向团队拥有者确认' };
+  if (t.members.some(m => m.u === u)) return { ok: false, msg: '你已经在这个团队里了' };
+  t.members.push({ u, name: usr.name || u, role: 'keeper', joinedAt: Date.now() });
+  usr.teams = usr.teams || [];
+  if (usr.teams.indexOf(t.id) < 0) usr.teams.push(t.id);
+  DB.sess = { u, teamId: t.id };
+  saveSession(DB.sess);
+  saveRoot();
+  return { ok: true, team: t };
 }
 function loginUser(username, pwd) {
   const u = String(username || '').trim();
   const usr = DB.root.users[u];
   if (!usr) return { ok: false, msg: '账号不存在，请先注册' };
   if (usr.hash !== hashPwd(pwd, usr.salt)) return { ok: false, msg: '密码不正确' };
-  const teamId = usr.teams.find(id => DB.root.teams[id]) || null;
-  if (!teamId) return { ok: false, msg: '账号没有可用团队，请重新注册' };
+  const teamId = (usr.teams || []).find(id => DB.root.teams[id]) || null;
   usr.lastLogin = Date.now();
   DB.sess = { u, teamId };
   saveSession(DB.sess);
@@ -1174,6 +1334,9 @@ function logout() {
   showAuth();
 }
 function renameAccount(newU) {
+  return { ok: false, msg: '登录账号唯一且不可更改' };
+}
+function renameAccountLegacy(newU) {
   if (!DB.sess) return { ok: false, msg: '登录状态已失效，请重新登录' };
   const old = DB.sess.u, v = String(newU || '').trim();
   if (!v) return { ok: false, msg: '账号不能为空' };
@@ -1341,7 +1504,21 @@ function settingsOf() {
   if (s.accent == null) s.accent = '#2f5bea';
   if (s.bg == null) s.bg = 'sci:0';
   if (s.bgCustom == null) s.bgCustom = '';
+  if (!Array.isArray(s.partyTypes) || !s.partyTypes.length) s.partyTypes = COMPANY_TYPES.slice();
   return s;
+}
+/* 供应商公司类型：预设可增删 */
+function partyTypes() { return settingsOf().partyTypes; }
+function addPartyType(name) {
+  const v = String(name || '').trim();
+  if (!v) return '';
+  const s = settingsOf();
+  if (s.partyTypes.indexOf(v) < 0) s.partyTypes.push(v);
+  return v;
+}
+function partyTypeOptions(sel, ph) {
+  return '<option value="">' + (ph || '全部类型') + '</option>' +
+    partyTypes().map(t => '<option value="' + esc(t) + '"' + (sel === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
 }
 /* ---------- v2.5 主题色 / 背景图（10 风格 × 5 张，纯 SVG 生成，不占体积） ---------- */
 const ACCENTS = [['#2f5bea', '经典蓝'], ['#0e9488', '青碧'], ['#6d28d9', '星紫'], ['#d97706', '琥珀'],
@@ -1756,17 +1933,21 @@ function reportDocs(kind, f) {
 }
 function kpis() {
   const sm = stockMap();
-  let totalQty = 0, totalVal = 0;
-  data().items.forEach(it => data().warehouses.forEach(w => {
-    const q = sm.get(it.id + '@' + w.id) || 0;
-    totalQty += q; totalVal += q * num(it.price);
-  }));
+  let totalQty = 0, totalVal = 0, stockKinds = 0;
+  data().items.forEach(it => {
+    let own = 0;
+    data().warehouses.forEach(w => {
+      const q = sm.get(it.id + '@' + w.id) || 0;
+      totalQty += q; totalVal += q * num(it.price); own += q;
+    });
+    if (Math.abs(own) > 1e-9) stockKinds++;
+  });
   const t = today();
   const inToday = docList('inbound').filter(d => d.status !== 'void' && d.date === t);
   const outToday = docList('outbound').filter(d => d.status !== 'void' && d.date === t);
   const low = lowStockList();
   return {
-    totalQty, totalVal, lowCount: low.length, itemCount: data().items.length,
+    totalQty, totalVal, stockKinds, lowCount: low.length, itemCount: data().items.length,
     todayIn: inToday.reduce((a, d) => a + sumQty(d), 0), todayInDocs: inToday.length,
     todayOut: outToday.reduce((a, d) => a + sumQty(d), 0), todayOutDocs: outToday.length,
     low
@@ -1836,7 +2017,8 @@ const ICON = {
 const TITLES = {
   dash: ['概览', '工作台'], inbound: ['单据', '入库'], outbound: ['单据', '出库'], transfer: ['单据', '调库'],
   inboundReport: ['报表', '入库报表'], outboundReport: ['报表', '出库报表'], transferReport: ['报表', '调库报表'], stockReport: ['报表', '库存报表'], backup: ['报表', '数据备份'],
-  base: ['管理', '基础数据'], members: ['管理', '团队成员'], logs: ['管理', '操作日志'], settings: ['管理', '设置']
+  base: ['管理', '基础数据'], members: ['管理', '团队成员'], logs: ['管理', '操作日志'], settings: ['管理', '设置'],
+  welcome: ['开始', '选择团队'], accounts: ['管理', '账户管理']
 };
 const NAVS = [
   { g: '概览', items: [['dash', '工作台', ICON.dash]] },
@@ -1901,14 +2083,21 @@ function switchAuthTab(tab) {
 function startApp() {
   document.getElementById('authView').classList.add('hidden');
   document.getElementById('appView').classList.remove('hidden');
+  try { if (ensureTeamSeeds()) { persist({ silent: true }); } } catch (e) { }
   $('#meName').textContent = displayName(DB.sess.u);
-  $('#meRole').textContent = ROLE_NAME[myRole()];
+  $('#meRole').textContent = team() ? ROLE_NAME[myRole()] : '无团队';
   $('#meAv').textContent = (displayName(DB.sess.u) || '?').slice(0, 1);
   $('#avatarBtn').textContent = (displayName(DB.sess.u) || '?').slice(0, 1);
   const t = team();
-  $('#teamName').textContent = t ? t.name : '—';
-  $('#teamRole').textContent = t ? (t.members.length + ' 人 · ' + (ROLE_NAME[myRole()] || '')) : '—';
-  $('#teamAv').textContent = t ? (t.name || '仓').slice(0, 1) : '仓';
+  $('#teamName').textContent = t ? t.name : '未加入团队';
+  $('#teamRole').textContent = t ? (t.members.length + ' 人 · ' + (ROLE_NAME[myRole()] || '')) : '创建或加入团队';
+  $('#teamAv').textContent = t ? (t.name || '仓').slice(0, 1) : '＋';
+  if (!t) {
+    renderNav(); renderCrumb();
+    S.view = 'welcome'; render();
+    try { history.replaceState(null, '', '#/welcome'); } catch (e) { }
+    return;
+  }
   $('#aiModeChip').textContent = aiCfg().key ? '大模型增强' : '规则引擎';
   applyTheme();
   renderNav();
@@ -1923,9 +2112,12 @@ function startApp() {
 }
 
 /* ---------- 路由 ---------- */
+function isSuper() { return !!(DB.sess && DB.sess.u === SUPER_U); }
 function renderNav() {
   const low = settingsOf().alertOn ? lowStockList().length : 0;
-  const html = NAVS.map(g => '<div class="nav-grp">' + g.g + '</div>' + g.items.map(([v, label, icon]) =>
+  const groups = NAVS.map(g => ({ g: g.g, items: g.items.slice() }));
+  if (isSuper()) groups[groups.length - 1].items.push(['accounts', '账户管理', ICON.member]);
+  const html = groups.map(g => '<div class="nav-grp">' + g.g + '</div>' + g.items.map(([v, label, icon]) =>
     '<a class="nav-item ' + (S.view === v ? 'on' : '') + '" data-view="' + v + '" href="#/' + v + '">' + icon + '<span>' + label + '</span>' +
     (v === 'stockReport' && low ? '<span class="badge">' + low + '</span>' : '') + '</a>').join('')).join('');
   $('#nav').innerHTML = html;
@@ -1941,6 +2133,8 @@ function renderCrumb() {
 }
 function route(view, silent) {
   if (!TITLES[view]) view = 'dash';
+  if (!team() && view !== 'welcome' && !(view === 'accounts' && isSuper())) view = 'welcome';
+  if (view === 'accounts' && !isSuper()) view = 'dash';
   const sd = $('#side'); if (sd) sd.classList.remove('open');
   if (view !== 'dash') S.dashEdit = false;
   S.view = view;
@@ -1962,13 +2156,15 @@ function render() {
   const fn = {
     dash: viewDash, inbound: () => viewDoc('inbound'), outbound: () => viewDoc('outbound'), transfer: () => viewDoc('transfer'),
     inboundReport: () => viewReport('inbound'), outboundReport: () => viewReport('outbound'), transferReport: () => viewReport('transfer'),
-    stockReport: viewStock, backup: viewBackup, base: viewBase, members: viewMembers, logs: viewLogs, settings: viewSettings
+    stockReport: viewStock, backup: viewBackup, base: viewBase, members: viewMembers, logs: viewLogs, settings: viewSettings,
+    welcome: viewWelcome, accounts: viewAccounts
   }[S.view];
   root.innerHTML = fn ? fn() : '';
   const mount = {
     dash: mountDash, inbound: () => mountDoc('inbound'), outbound: () => mountDoc('outbound'), transfer: () => mountDoc('transfer'),
     inboundReport: () => mountReport('inbound'), outboundReport: () => mountReport('outbound'), transferReport: () => mountReport('transfer'),
-    stockReport: mountStock, backup: mountBackup, base: mountBase, members: mountMembers, logs: mountLogs, settings: mountSettings
+    stockReport: mountStock, backup: mountBackup, base: mountBase, members: mountMembers, logs: mountLogs, settings: mountSettings,
+    welcome: mountWelcome, accounts: mountAccounts
   }[S.view];
   if (mount) mount();
 }
@@ -1981,7 +2177,7 @@ function dashKpisHtml(k) {
     ? '<div class="kpi ' + (k.lowCount ? 'dan' : '') + '"><div class="lb"><span class="ic">' + ICON.log + '</span>库存预警</div><div class="vl">' + k.lowCount + '<small>种</small></div><div class="ft">' + (k.lowCount ? '低于安全库存，需补货' : '库存健康') + '</div></div>'
     : '<div class="kpi teal"><div class="lb"><span class="ic">' + ICON.transfer + '</span>今日调库</div><div class="vl">' + tToday + '<small>张</small></div><div class="ft">预警提醒已在设置中关闭</div></div>';
   return '<div class="kpis">' +
-    '<div class="kpi"><div class="lb"><span class="ic">' + ICON.stock + '</span>库存总量</div><div class="vl">' + fmt(k.totalQty) + '<small>件/单位</small></div><div class="ft">' + k.itemCount + ' 种物料 · 库存金额 ¥' + money(k.totalVal) + '</div></div>' +
+    '<div class="kpi"><div class="lb"><span class="ic">' + ICON.stock + '</span>库存总量</div><div class="vl">' + k.stockKinds + '<small>种物料</small></div><div class="ft">结存 ' + fmt(k.totalQty) + ' · 库存金额 ¥' + money(k.totalVal) + '</div></div>' +
     '<div class="kpi teal"><div class="lb"><span class="ic">' + ICON.inbound + '</span>今日入库</div><div class="vl">' + fmt(k.todayIn) + '<small>件</small></div><div class="ft">' + k.todayInDocs + ' 张入库单</div></div>' +
     '<div class="kpi"><div class="lb"><span class="ic">' + ICON.outbound + '</span>今日出库</div><div class="vl">' + fmt(k.todayOut) + '<small>件</small></div><div class="ft">' + k.todayOutDocs + ' 张出库单</div></div>' +
     fourth + '</div>';
@@ -2177,6 +2373,10 @@ function viewDoc(kind) {
   })();
   const whOpts = sel => '<option value="">请选择仓库</option>' + data().warehouses.map(w => '<option value="' + w.id + '"' + (sel === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
   const parOpts = (list, ph) => '<option value="">' + ph + '</option>' + list.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
+  const supOpts = (type, sel) => {
+    const list = data().suppliers.filter(x => !type || x.companyType === type);
+    return '<option value="">' + (type ? '请选择供应商' : '不指定供应商') + '</option>' + list.map(x => '<option value="' + x.id + '"' + (sel === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
+  };
   const canWrite = can('doc.write');
   return '<div class="page-head doc-head"><div><h1>新建' + meta.label + '</h1><p>' + (isT ? '同一物料在不同仓库之间转移，总库存不变' : '保存后立即影响库存，可随时查看报表或作废') + '</p></div>' +
     '<div class="sp"><span class="chip pri mono" id="docNoPreview">' + noPreview + '</span></div></div>' +
@@ -2187,8 +2387,10 @@ function viewDoc(kind) {
       ? '<div class="field"><label>调出仓库 <span class="req">*</span></label><select class="inp" id="docFromWh">' + whOpts('') + '</select></div>' +
         '<div class="field"><label>调入仓库 <span class="req">*</span></label><select class="inp" id="docToWh">' + whOpts('') + '</select></div>'
       : '<div class="field"><label>' + (kind === 'inbound' ? '入库' : '出库') + '仓库 <span class="req">*</span></label><select class="inp" id="docWh">' + whOpts(data().warehouses[0] && data().warehouses[0].id) + '</select></div>' +
-        '<div class="field"><label>' + (kind === 'inbound' ? '供应商' : '客户') + '</label><select class="inp" id="docPartner">' +
-        (kind === 'inbound' ? parOpts(data().suppliers, '不指定供应商') : parOpts(data().customers, '不指定客户')) + '</select></div>') +
+        (kind === 'inbound'
+          ? '<div class="field"><label>供应商公司类型</label><select class="inp" id="docPType">' + partyTypeOptions('', '全部类型') + '</select></div>' +
+            '<div class="field"><label>供应商</label><select class="inp" id="docPartner">' + supOpts('', '') + '</select></div>'
+          : '<div class="field"><label>客户</label><select class="inp" id="docPartner">' + parOpts(data().customers, '不指定客户') + '</select></div>')) +
     '<div class="field"><label>经手人</label><input class="inp" id="docOperator" value="' + esc(displayName(DB.sess.u)) + '"></div>' +
     (isT ? '' :
       '<div class="field tax-wrap span2"><div class="tax-grid">' +
@@ -2286,7 +2488,35 @@ function mountDoc(kind) {
         if (--left === 0) { paintPhotos(); fileEl.value = ''; }
       }));
     });
+    // 拖拽添加：把图片直接拖到「单据照片」区域即可
+    const dz = $('.ph-empty'), list = $('#docPhotoList');
+    const takeDrop = e => {
+      e.preventDefault();
+      const dt = e.dataTransfer; if (!dt) return;
+      const files = Array.prototype.slice.call(dt.files || []).filter(f => /^image\//.test(f.type)).slice(0, 3 - photoData.length);
+      if (!files.length) return;
+      let left = files.length;
+      files.forEach(file => compressImage(file, src => {
+        if (src && photoData.length < 3) photoData.push(src);
+        if (--left === 0) paintPhotos();
+      }));
+    };
+    [dz, list].forEach(el => {
+      if (!el) return;
+      ['dragenter', 'dragover'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add('dz-on'); }));
+      ['dragleave', 'drop'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove('dz-on'); }));
+      el.addEventListener('drop', takeDrop);
+    });
   }
+  const ptSel = $('#docPType');
+  if (ptSel) ptSel.addEventListener('change', () => {
+    const sp = $('#docPartner'); if (!sp) return;
+    const type = ptSel.value, cur = sp.value;
+    const list = data().suppliers.filter(x => !type || x.companyType === type);
+    sp.innerHTML = '<option value="">' + (type ? '请选择供应商' : '不指定供应商') + '</option>' +
+      list.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
+    if (cur && list.some(x => x.id === cur)) sp.value = cur;
+  });
   const setAvail = tr => {
     const itemId = $('.li-item', tr).value;
     const wh = whSel();
@@ -2493,7 +2723,7 @@ function viewReport(kind) {
         : (f.from === monthStart() && f.to === today()) ? 'month' : '';
   const rows = docs.map(d => '<tr>' +
     '<td class="mono" style="font-size:12px">' + esc(d.no) + '</td>' +
-    '<td class="nowrap">' + esc(d.date) + '</td>' +
+    '<td class="nowrap">' + esc(docWhen(d)) + '</td>' +
     '<td>' + esc(isT ? (d.fromWhName + ' → ' + d.toWhName) : d.whName) + '</td>' +
     '<td>' + esc(isT ? '—' : ((kind === 'inbound' ? d.supplierName : d.customerName) || '—')) + '</td>' +
     '<td class="num right">' + fmt(sumQty(d)) + '</td>' +
@@ -2586,8 +2816,8 @@ function exportDocCsv(kind) {
   const docs = reportDocs(kind, f);
   const isT = kind === 'transfer';
   const isTaxDoc = d => !!(d.tax && taxGrossOn(d.tax));
-  const head = ['单号', '日期', '类型', '仓库', isT ? '调出→调入' : (kind === 'inbound' ? '供应商' : '客户'), '数量', '金额', '计价方式', '税额', '预扣税', '经手人', '状态', '物料明细', '备注'];
-  const rows = docs.map(d => [d.no, d.date, meta.label, isT ? '' : d.whName, isT ? (d.fromWhName + '→' + d.toWhName) : ((kind === 'inbound' ? d.supplierName : d.customerName) || ''),
+  const head = ['单号', '日期时间', '类型', '仓库', isT ? '调出→调入' : (kind === 'inbound' ? '供应商' : '客户'), '数量', '金额', '计价方式', '税额', '预扣税', '经手人', '状态', '物料明细', '备注'];
+  const rows = docs.map(d => [d.no, docWhen(d), meta.label, isT ? '' : d.whName, isT ? (d.fromWhName + '→' + d.toWhName) : ((kind === 'inbound' ? d.supplierName : d.customerName) || ''),
     sumQty(d), isT ? '' : (isTaxDoc(d) ? docGross(d) : docNet(d)).toFixed(2), isT ? '' : (isTaxDoc(d) ? '含税' : '不含税'),
     isT ? '' : (isTaxDoc(d) && docTax(d) ? docTax(d).tax.toFixed(2) : ''), isT ? '' : (isTaxDoc(d) && docTax(d) ? docTax(d).wht.toFixed(2) : ''),
     d.operator, d.status === 'void' ? '已作废' : '有效',
@@ -2634,6 +2864,16 @@ function exportCSV(filename, headers, rows) {
 function nowText() {
   const d = new Date();
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+/* 单据发生时间：日期 + 时分（报表要求精确到分） */
+function docWhen(d) {
+  const base = (d && d.date) || '';
+  const ts = d && d.createdAt;
+  if (!ts) return base;
+  const dt = new Date(ts);
+  if (isNaN(dt.getTime())) return base;
+  const ymd = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+  return (base || ymd) + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes());
 }
 function sheetHTML(cfg, v) {
   const meta = (cfg.meta || []).filter(x => x).map(([k, val]) =>
@@ -2692,13 +2932,16 @@ function doPrintSheet(sheetEl) {
     setTimeout(done, 1500);
   }, 80);
 }
-function tableFromDom(sel) {
+function tableFromDom(sel, opt) {
   const t = document.querySelector(sel);
   if (!t) return '';
+  const o = opt || {};
   const c = t.cloneNode(true);
   c.querySelectorAll('button').forEach(b => b.remove());
   c.querySelectorAll('.acts').forEach(n => n.remove());
+  if (o.stripInputs) c.querySelectorAll('input,select').forEach(n => n.remove());
   c.querySelectorAll('tr').forEach(tr => {
+    if (o.skipFirst) { const f = tr.firstElementChild; if (f) f.remove(); }
     const last = tr.lastElementChild;
     if (last && !last.textContent.trim()) last.remove();
   });
@@ -2748,7 +2991,7 @@ function printReportCfg(kind) {
   const hasTaxR = valid.some(isTax), hasNetR = valid.some(d => !isTax(d)), mixedR = hasTaxR && hasNetR;
   const amtLabelR = taxModeR === 'tax' ? '含税金额' : taxModeR === 'net' ? '不含税金额' : (!mixedR ? (hasTaxR ? '含税金额' : '不含税金额') : '金额合计');
   const amtShowR = taxModeR === 'tax' ? amtTax : taxModeR === 'net' ? amtNet : (mixedR ? amtTax + amtNet : (hasTaxR ? amtTax : amtNet));
-  const rows = docs.map((d, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(d.no) + '</td><td class="c">' + esc(d.date) + '</td>' +
+  const rows = docs.map((d, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(d.no) + '</td><td class="c">' + esc(docWhen(d)) + '</td>' +
     '<td>' + esc(isT ? (d.fromWhName + ' → ' + d.toWhName) : d.whName) + '</td>' +
     '<td>' + esc(isT ? '—' : ((kind === 'inbound' ? d.supplierName : d.customerName) || '—')) + '</td>' +
     '<td class="c num">' + fmt(sumQty(d)) + '</td>' +
@@ -2779,7 +3022,7 @@ function printReportCfg(kind) {
 }
 function printStockCfg() {
   const f = filterOf('stock');
-  const tbl = tableFromDom('.tbl');
+  const tbl = tableFromDom('.tbl', { skipFirst: true, stripInputs: true });
   const cond = [];
   cond.push('仓库：' + (f.wh ? whName(f.wh) : '全部'));
   if (f.cat) cond.push('分类：' + f.cat);
@@ -2827,16 +3070,18 @@ function viewStock() {
   const warnCount = rows.filter(r => num(r.it.safeStock) > 0 && r.total < num(r.it.safeStock)).length;
   const body = rows.map(r => {
     const st = stockStatus(r.total, r.it.safeStock);
-    return '<tr><td><div class="name" title="' + esc(r.it.name) + '">' + esc(r.it.name) + '</div><div class="sub">' + esc(r.it.code || '') + (r.it.spec ? ' · ' + esc(r.it.spec) : '') + '</div></td>' +
+    const picked = (S.stSel || {})[r.it.id];
+    return '<tr data-srow="' + r.it.id + '"><td><input type="checkbox" data-spick="' + r.it.id + '"' + (picked ? ' checked' : '') + '></td>' +
+      '<td><div class="name" title="' + esc(r.it.name) + '">' + esc(r.it.name) + '</div><div class="sub">' + esc(r.it.code || '') + (r.it.spec ? ' · ' + esc(r.it.spec) : '') + '</div></td>' +
       whCols.map(w => '<td class="num' + ((r.cells.find(c => c.w.id === w.id) || {}).q ? '' : ' muted') + '">' + fmt((r.cells.find(c => c.w.id === w.id) || {}).q || 0) + '</td>').join('') +
-      '<td class="num' + (r.total < 0 ? ' neg' : '') + '"><b>' + fmt(r.total) + '</b> <span class="muted">' + esc(r.it.unit || '') + '</span></td>' +
+      '<td class="num' + (r.total < 0 ? ' neg' : '') + '" style="white-space:nowrap"><b>' + fmt(r.total) + '</b> <span class="muted">' + esc(r.it.unit || '') + '</span></td>' +
       '<td class="num">' + money(num(r.it.price)) + '</td><td class="num">' + money(r.total * num(r.it.price)) + '</td>' +
       '<td class="num">' + fmt(r.it.safeStock) + '</td><td><span class="chip ' + st.cls + '">' + st.label + '</span></td>' +
       '<td><div class="acts"><button class="btn sm" data-detail="' + r.it.id + '">明细</button>' + (can('doc.write') ? '<button class="btn sm" data-check="' + r.it.id + '">盘点</button>' : '') + '</div></td></tr>';
   }).join('');
   const showZeroHint = stKey === 'have' && hiddenZero > 0;
   const whTotals = whCols.map(w => rows.reduce((a, r) => a + ((r.cells.find(c => c.w.id === w.id) || {}).q || 0), 0));
-  const foot = rows.length ? '<tfoot><tr><td><b>合计</b></td>' +
+  const foot = rows.length ? '<tfoot><tr><td></td><td><b>合计</b></td>' +
     whTotals.map(q => '<td class="num"><b>' + fmt(q) + '</b></td>').join('') +
     '<td class="num"><b>' + fmt(totQty) + '</b></td><td></td><td class="num"><b>¥' + money(totVal) + '</b></td><td></td><td></td><td></td></tr></tfoot>' : '';
   const noHit = !!(f.wh || f.cat || kw || stKey !== 'have');
@@ -2845,8 +3090,12 @@ function viewStock() {
     '<div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn sm" data-st="all">查看全部物料</button>' +
     '<button class="btn sm" id="sClear">清除筛选</button></div></div>'
     : '<div class="tbl-empty"><div class="big">还没有物料档案</div><div class="sm">先到「基础数据 → 物料档案」建档或批量添加</div></div>';
-  return '<div class="page-head"><div><h1>库存报表</h1><p>按仓库汇总实时结存；默认只显示有库存的物料，支持盘点调整与导出</p></div>' +
-    '<div class="sp"><button class="btn" id="expStock">导出 Excel</button><button class="btn" id="printStock">打印</button><button class="btn pri" data-goto="stockReport" id="refreshStock">刷新</button></div></div>' +
+  const selN = Object.keys(S.stSel || {}).filter(id => itemById(id)).length;
+  return '<div class="page-head"><div><h1>库存报表</h1><p>按仓库汇总实时结存；勾选多行可批量打印 / 调库 / 导出</p></div>' +
+    '<div class="sp"><button class="btn" id="expStock">导出 Excel</button><button class="btn" id="printStock">打印</button><button class="btn" data-goto="backup">数据备份</button><button class="btn pri" data-goto="stockReport" id="refreshStock">刷新</button></div></div>' +
+    '<div class="fbar" id="stSelBar" style="margin-bottom:10px;display:' + (selN ? 'flex' : 'none') + '"><span>已选中 <b id="stSelN">' + selN + '</b> 种物料</span><span class="sp">' +
+      '<button class="btn sm" id="stPrintSel">打印选中</button><button class="btn sm" id="stTrSel">调库选中</button><button class="btn sm" id="stExpSel">导出选中</button>' +
+      '<button class="btn sm" id="stSelClear">取消选择</button></span></div>' +
     '<div class="card' + (S.ui.fOpen ? ' f-open' : '') + '"><div class="card-bd">' +
     '<button type="button" class="f-toggle" id="fToggle">筛选条件 <span class="ar">▾</span></button>' +
     '<div class="filters' + (S.ui.fOpen ? '' : ' f-collapsed') + '">' +
@@ -2864,10 +3113,10 @@ function viewStock() {
       '<span class="sp"><button class="btn sm" data-st="all">显示全部</button></span></div>' : '') +
     '<div class="sum-chips"><span class="sum-chip">物料 <b>' + rows.length + '</b> 种</span><span class="sum-chip">结存数量 <b>' + fmt(totQty) + '</b></span>' +
     '<span class="sum-chip">库存金额 <b>¥' + money(totVal) + '</b></span><span class="sum-chip">预警 <b>' + warnCount + '</b> 种</span></div></div></div>' +
-    '<div class="card" style="margin-top:14px"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl pin1"><thead><tr><th>物料</th>' +
+    '<div class="card" style="margin-top:14px"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl pin1 stk"><thead><tr><th style="width:34px"><input type="checkbox" id="stAll" title="全选当前列表"></th><th>物料</th>' +
     whCols.map(w => '<th class="right">' + esc(w.name) + '</th>').join('') +
     '<th class="right">合计</th><th class="right">单价</th><th class="right">金额</th><th class="right">安全库存</th><th>状态</th><th></th></tr></thead><tbody>' +
-    (rows.length ? body : '<tr><td colspan="' + (whCols.length + 8) + '">' + emptyHtml + '</td></tr>') +
+    (rows.length ? body : '<tr><td colspan="' + (whCols.length + 9) + '">' + emptyHtml + '</td></tr>') +
     '</tbody>' + foot + '</table></div></div></div>';
 }
 function mountStock() {
@@ -2885,13 +3134,103 @@ function mountStock() {
   $('#refreshStock').addEventListener('click', () => render());
   $('#printStock').addEventListener('click', () => openPrintModal(printStockCfg()));
   $('#expStock').addEventListener('click', () => {
-    const whs = data().warehouses;
-    const head = ['物料', '编码', '规格', '单位'].concat(whs.map(w => w.name)).concat(['合计', '单价', '金额', '安全库存', '状态']);
-    const rows = $$('.tbl tbody tr').map(tr => $$('td', tr).map(td => td.innerText.trim())).filter(r => r.length >= 6 && r[0] && !/没有匹配/.test(r[0]));
-    exportCSV('库存报表_' + today() + '.csv', head, rows);
+    const head = ['物料', '编码', '规格', '单位'].concat(whCols.map(w => w.name)).concat(['合计', '单价', '金额', '安全库存', '状态']);
+    const list = rows.map(r => {
+      const st = stockStatus(r.total, r.it.safeStock);
+      return [r.it.name, r.it.code || '', r.it.spec || '', r.it.unit || '']
+        .concat(whCols.map(w => (r.cells.find(c => c.w.id === w.id) || {}).q || 0))
+        .concat([r.total, num(r.it.price), round2(r.total * num(r.it.price)), num(r.it.safeStock), st.label]);
+    });
+    exportCSV('库存报表_' + today() + '.xlsx', head, list);
   });
   $$('[data-detail]').forEach(b => b.addEventListener('click', () => showItemStockModal(b.dataset.detail)));
   $$('[data-check]').forEach(b => b.addEventListener('click', () => openCheckModal(b.dataset.check)));
+  // 多选：打印 / 调库 / 导出（不重绘，勾选状态存在 S.stSel）
+  S.stSel = S.stSel || {};
+  const paintStSel = () => {
+    const n = Object.keys(S.stSel).filter(id => itemById(id)).length;
+    const bar = $('#stSelBar'), lab = $('#stSelN');
+    if (bar) bar.style.display = n ? 'flex' : 'none';
+    if (lab) lab.textContent = n;
+  };
+  const sAll = $('#stAll');
+  if (sAll) sAll.addEventListener('change', () => {
+    S.stSel = {};
+    $$('[data-spick]').forEach(c => { c.checked = sAll.checked; if (sAll.checked) S.stSel[c.dataset.spick] = 1; });
+    paintStSel();
+  });
+  $$('[data-spick]').forEach(c => c.addEventListener('change', () => {
+    if (c.checked) S.stSel[c.dataset.spick] = 1; else delete S.stSel[c.dataset.spick];
+    paintStSel();
+  }));
+  const stClr = $('#stSelClear'); if (stClr) stClr.addEventListener('click', () => { S.stSel = {}; render(); });
+  const stP = $('#stPrintSel'); if (stP) stP.addEventListener('click', () => printStockSelected());
+  const stE = $('#stExpSel'); if (stE) stE.addEventListener('click', () => exportStockSelected());
+  const stT = $('#stTrSel'); if (stT) stT.addEventListener('click', () => openBulkTransfer());
+}
+
+/* 库存报表：选中行的打印 / 导出 / 批量调库 */
+function stockSelIds() { return Object.keys(S.stSel || {}).filter(id => itemById(id)); }
+function stockSelRowsCfg() {
+  const ids = stockSelIds();
+  const whs = data().warehouses;
+  const rows = ids.map(id => {
+    const it = itemById(id), total = totalOf(id);
+    const st = stockStatus(total, it.safeStock);
+    return '<tr><td>' + esc(it.name) + '</td><td>' + esc(it.code || '') + '</td><td>' + esc(it.spec || '') + '</td><td>' + esc(it.unit || '') + '</td>' +
+      '<td class="right">' + fmt(total) + '</td><td class="right">' + money(it.price) + '</td><td class="right">' + money(total * num(it.price)) + '</td>' +
+      '<td class="right">' + fmt(it.safeStock) + '</td><td>' + st.label + '</td></tr>';
+  }).join('');
+  const head = '<tr><th>物料</th><th>编码</th><th>规格</th><th>单位</th><th class="right">合计</th><th class="right">单价</th><th class="right">金额</th><th class="right">安全库存</th><th>状态</th></tr>';
+  return '<table class="sheet-tbl"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>';
+}
+function printStockSelected() {
+  const ids = stockSelIds();
+  if (!ids.length) { notify('先勾选要打印的物料', 'err'); return; }
+  openPrintModal({
+    title: '库存报表（选中 ' + ids.length + ' 种）',
+    sub: '截至 ' + today(),
+    meta: [['范围', '勾选的 ' + ids.length + ' 种物料'], ['打印时间', nowText()]],
+    table: stockSelRowsCfg(), totals: '', maker: displayName(DB.sess.u), keeper: '', remark: ''
+  });
+}
+function exportStockSelected() {
+  const ids = stockSelIds();
+  if (!ids.length) { notify('先勾选要导出的物料', 'err'); return; }
+  const rows = ids.map(id => {
+    const it = itemById(id), total = totalOf(id);
+    return [it.name, it.code || '', it.spec || '', it.unit || '', total, num(it.price), round2(total * num(it.price)), num(it.safeStock), stockStatus(total, it.safeStock).label];
+  });
+  exportCSV('库存报表_选中' + ids.length + '种_' + today() + '.csv', ['物料', '编码', '规格', '单位', '合计', '单价', '金额', '安全库存', '状态'], rows);
+}
+function openBulkTransfer() {
+  const ids = stockSelIds();
+  if (!ids.length) { notify('先勾选要调库的物料', 'err'); return; }
+  if (!can('doc.write')) { notify('当前角色不能开单', 'err'); return; }
+  const whOpts = sel => data().warehouses.map(w => '<option value="' + w.id + '"' + (sel === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
+  const whs = data().warehouses;
+  const body = '<div class="form-2">' +
+    '<div class="field"><label>调出仓库 <span class="req">*</span></label><select class="inp" id="btFrom">' + whOpts(whs[0] && whs[0].id) + '</select></div>' +
+    '<div class="field"><label>调入仓库 <span class="req">*</span></label><select class="inp" id="btTo">' + whOpts(whs[1] && whs[1].id) + '</select></div>' +
+    '<div class="field"><label>每种调拨数量</label><input class="inp" id="btQty" type="number" step="any" value="1"></div>' +
+    '<div class="field"><label>备注</label><input class="inp" id="btRemark" placeholder="批量调库"></div></div>' +
+    '<div class="note" style="margin-top:10px">将把选中的 <b>' + ids.length + '</b> 种物料各调拨同一数量；调出仓库存不足会提示。</div>';
+  const mask = openModal({
+    title: '批量调库 · ' + ids.length + ' 种', body,
+    footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="btOk">生成调库单</button>'
+  });
+  $('#btOk', mask).addEventListener('click', () => {
+    const from = $('#btFrom', mask).value, to = $('#btTo', mask).value;
+    const qty = num($('#btQty', mask).value);
+    if (!from || !to) { notify('请选择调出和调入仓库', 'err'); return; }
+    if (from === to) { notify('调出和调入不能是同一个仓库', 'err'); return; }
+    if (qty <= 0) { notify('数量要大于 0', 'err'); return; }
+    const lines = ids.map(id => { const it = itemById(id); return { itemId: id, name: it.name, code: it.code || '', spec: it.spec || '', unit: it.unit || '', qty, price: num(it.price), priceIncl: num(it.priceIncl) }; });
+    const r = commitDoc('transfer', { date: today(), fromWh: from, toWh: to, operator: displayName(DB.sess.u), remark: ($('#btRemark', mask).value.trim() || '库存报表批量调库'), lines });
+    if (!r.ok) { notify(r.msg, 'err'); return; }
+    closeModal(mask); S.stSel = {};
+    notify('已生成调库单 ' + r.doc.no, 'ok'); render(); renderNav();
+  });
 }
 function showItemStockModal(itemId) {
   const it = itemById(itemId); if (!it) return;
@@ -2936,6 +3275,31 @@ function openCheckModal(itemId) {
   });
 }
 
+/* ---------- 物料编码自动生成 / 子菜单 ---------- */
+function catSubs(cat) { const d = data(); d.catSubs = d.catSubs || {}; if (!cat) return []; return d.catSubs[cat] || (d.catSubs[cat] = []); }
+function addSub(cat, sub) {
+  const v = String(sub || '').trim();
+  if (!cat || !v) return '';
+  const arr = catSubs(cat);
+  if (arr.indexOf(v) < 0) arr.push(v);
+  return v;
+}
+/* 编码规则：母分类序号 + 3 位流水，如 C01-008；保存后自动生成，人工编码保留 */
+function autoItemCode(cat, name, excludeId) {
+  const cats = catList();
+  const ci = cats.indexOf(cat) + 1;
+  const pref = 'C' + pad2(Math.max(1, ci || 1)) + '-';
+  const used = {};
+  data().items.forEach(it => { if (it.id !== excludeId && it.code) used[String(it.code).toUpperCase()] = 1; });
+  let n = 1;
+  for (let i = 0; i < 9999; i++) {
+    const code = pref + pad3(n + i);
+    if (!used[code]) return code;
+  }
+  return pref + pad3(Date.now() % 1000);
+}
+const pad2 = n => (n < 10 ? '0' : '') + n;
+const pad3 = n => String(n).padStart(3, '0');
 /* ---------- 基础数据 ---------- */
 function viewBase() {
   const tab = S.baseTab, kw = (S.baseKw || '').trim().toLowerCase();
@@ -2963,16 +3327,20 @@ function viewBase() {
   const addLabel = { items: '新增物料', warehouses: '新增仓库', suppliers: '新增供应商', customers: '新增客户' }[tab];
   let head = '', body = '', colspan = 6;
   if (tab === 'items') {
-    colspan = 10;
-    head = '<tr><th>分类（母）</th><th>物料名称（子）</th><th>编码</th><th>规格</th><th>单位</th><th class="right">不含税单价</th><th class="right">含税单价</th><th class="right">安全库存</th><th class="right">当前库存</th><th></th></tr>';
-    let rows = data().items.filter(it => !kw || (it.name + ' ' + (it.code || '') + ' ' + (it.spec || '') + ' ' + (it.category || '')).toLowerCase().includes(kw));
+    colspan = 11;
+    head = '<tr><th style="width:34px"><input type="checkbox" id="itAll" title="全选当前列表"></th><th>分类（母 / 子）</th><th>物料名称</th><th>编码</th><th>规格</th><th>单位</th>' +
+      '<th class="right" style="width:110px">不含税单价</th><th class="right" style="width:110px">含税单价</th><th class="right" style="width:88px">安全库存</th><th class="right">当前库存</th><th></th></tr>';
+    let rows = data().items.filter(it => !kw || (it.name + ' ' + (it.code || '') + ' ' + (it.spec || '') + ' ' + (it.category || '') + ' ' + (it.sub || '')).toLowerCase().includes(kw));
     if (cat) rows = rows.filter(it => String(it.category || '') === cat);
     if (sub) rows = rows.filter(it => it.id === sub);
-    body = rows.map(it => '<tr><td><span class="chip pri">' + esc(it.category || '未分类') + '</span></td>' +
+    const sel = S.itSel || (S.itSel = {});
+    body = rows.map(it => '<tr data-row="' + it.id + '"><td><input type="checkbox" data-pick="' + it.id + '"' + (sel[it.id] ? ' checked' : '') + '></td>' +
+      '<td><span class="chip pri">' + esc(it.category || '未分类') + '</span>' + (it.sub ? '<div class="sub">' + esc(it.sub) + '</div>' : '') + '</td>' +
       '<td><div class="name">' + esc(it.name) + '</div></td>' +
       '<td class="mono" style="font-size:12px">' + esc(it.code || '—') + '</td><td>' + esc(it.spec || '—') + '</td><td>' + esc(it.unit || '—') + '</td>' +
-      '<td class="num right">' + money(itemPriceNet(it)) + '</td><td class="num right">' + moneyP(itemPriceIncl(it)) + '</td>' +
-      '<td class="num right">' + fmt(it.safeStock) + '</td>' +
+      '<td class="num right"><input class="inp mini inl right" data-f="price" type="number" step="any" value="' + (num(it.price) ? priceText(it.price) : '') + '" placeholder="—"></td>' +
+      '<td class="num right"><input class="inp mini inl right" data-f="priceIncl" type="number" step="any" value="' + (num(it.priceIncl) ? priceText(it.priceIncl) : '') + '" placeholder="—"></td>' +
+      '<td class="num right"><input class="inp mini inl right" data-f="safeStock" type="number" step="any" value="' + (it.safeStock == null ? '' : it.safeStock) + '" placeholder="0"></td>' +
       '<td class="num right"><b>' + fmt(totalOf(it.id)) + '</b></td>' +
       '<td><div class="acts"><button class="btn sm" data-edit="' + it.id + '">编辑</button>' + (can('base.write') ? '<button class="btn sm dan" data-del="' + it.id + '">删除</button>' : '') + '</div></td></tr>').join('');
   } else if (tab === 'warehouses') {
@@ -3001,10 +3369,17 @@ function viewBase() {
   }
   const subOpts = '<option value="">全部物料</option>' + (cat ? itemsOfCat(cat) : data().items)
     .map(it => '<option value="' + it.id + '"' + (sub === it.id ? ' selected' : '') + '>' + esc(it.name) + '</option>').join('');
-  return '<div class="page-head"><div><h1>基础数据</h1><p>物料按「分类（母）→ 名称（子）」两级管理，可批量添加</p></div>' +
-    '<div class="sp">' + (tab === 'items' ? '<button class="btn" id="batchBase">批量添加</button>' : '') +
+  const selCount = tab === 'items' ? Object.keys(S.itSel || {}).filter(id => itemById(id)).length : 0;
+  return '<div class="page-head"><div><h1>基础数据</h1><p>物料按「分类（母）→ 名称（子）」两级管理，价格可直接在表格里改，选中多行可批量修改</p></div>' +
+    '<div class="sp">' + (tab === 'items' ? '<button class="btn" id="batchBase">批量添加</button><button class="btn" id="itBatch">批量操作</button><button class="btn pri" id="itSaveAll">保存修改</button>' : '') +
     '<button class="btn" id="expBase">导出物料</button><button class="btn pri" id="addBase">+ ' + addLabel + '</button></div></div>' +
     '<div class="subtabs">' + tabsHtml + '</div>' +
+    (tab === 'suppliers' ? '<div class="fbar" style="margin-bottom:10px;flex-wrap:wrap"><span>公司类型预设：</span>' +
+      partyTypes().map(t => '<span class="chip mute">' + esc(t) + '<button class="colx" data-ptdel="' + esc(t) + '" title="删除该类型" style="margin-left:4px">✕</button></span>').join('') +
+      '<span class="sp" style="display:flex;gap:6px"><input class="inp sm" id="ptNew" placeholder="新增类型，例如：五金店" style="width:180px"><button class="btn sm" id="ptAdd">添加</button></span></div>' : '') +
+    (tab === 'items' ? '<div class="fbar" id="itSelBar" style="margin-bottom:10px;display:' + (selCount ? 'flex' : 'none') + '"><span>已选中 <b id="itSelN">' + selCount + '</b> 种物料</span><span class="sp">' +
+      '<button class="btn sm" id="itBatch2">批量修改</button><button class="btn sm dan" id="itBatchDel">删除选中</button>' +
+      '<button class="btn sm" id="itSelClear">取消选择</button></span></div>' : '') +
     '<div class="card"><div class="card-hd"><h3>' + tabs.filter(t => t[0] === tab)[0][1] + '</h3><span class="sp">' +
     (tab === 'items'
       ? '<select class="inp sm" id="baseCat" style="width:150px" title="物料分类（母）">' + catOptions(cat, '全部分类') + '</select>' +
@@ -3016,13 +3391,67 @@ function viewBase() {
     '</tbody></table></div></div></div>';
 }
 function mountBase() {
-  $$('.subtabs button').forEach(b => b.addEventListener('click', () => { S.baseTab = b.dataset.tab; S.baseCat = ''; S.baseItemSel = ''; S.baseKw = ''; render(); }));
+  $$('.subtabs button').forEach(b => b.addEventListener('click', () => { S.baseTab = b.dataset.tab; S.baseCat = ''; S.baseItemSel = ''; S.baseKw = ''; S.itSel = {}; render(); }));
   const cSel = $('#baseCat');
   if (cSel) cSel.addEventListener('change', e => { S.baseCat = e.target.value; S.baseItemSel = ''; render(); });
   const iSel = $('#baseItem');
   if (iSel) iSel.addEventListener('change', e => { S.baseItemSel = e.target.value; render(); });
   const bt = $('#batchBase');
   if (bt) bt.addEventListener('click', () => openBatchItems());
+  // 多选（不重绘，避免丢掉正在编辑的输入）
+  const paintSel = () => {
+    const n = Object.keys(S.itSel || {}).filter(id => itemById(id)).length;
+    const bar = $('#itSelBar'), lab = $('#itSelN');
+    if (bar) bar.style.display = n ? 'flex' : 'none';
+    if (lab) lab.textContent = n;
+  };
+  const all = $('#itAll');
+  if (all) all.addEventListener('change', () => {
+    S.itSel = {};
+    $$('[data-pick]').forEach(c => { c.checked = all.checked; if (all.checked) S.itSel[c.dataset.pick] = 1; });
+    paintSel();
+  });
+  $$('[data-pick]').forEach(c => c.addEventListener('change', () => {
+    if (c.checked) S.itSel[c.dataset.pick] = 1; else delete S.itSel[c.dataset.pick];
+    paintSel();
+  }));
+  $$('[data-pick]').forEach(c => { if (S.itSel && S.itSel[c.dataset.pick]) c.checked = true; });
+  const clr = $('#itSelClear');
+  if (clr) clr.addEventListener('click', () => { S.itSel = {}; render(); });
+  const ob = $('#itBatch'); if (ob) ob.addEventListener('click', () => openItemBatch());
+  const ob2 = $('#itBatch2'); if (ob2) ob2.addEventListener('click', () => openItemBatch());
+  const obd = $('#itBatchDel'); if (obd) obd.addEventListener('click', () => batchDeleteItems());
+  // 表格内直接改价 / 安全库存，点右上角「保存修改」一次落库
+  const saveAll = $('#itSaveAll');
+  if (saveAll) saveAll.addEventListener('click', () => {
+    const d = data(); let n = 0;
+    const rate = num(settingsOf().taxRate) / 100;
+    $$('tr[data-row]').forEach(tr => {
+      const it = itemById(tr.dataset.row); if (!it) return;
+      let ch = false;
+      const val = {};
+      $$('.inl', tr).forEach(inp => { val[inp.dataset.f] = inp.value.trim(); });
+      if (val.price !== undefined) {
+        const net = val.price === '' ? 0 : num(val.price);
+        const inc = val.priceIncl === '' ? 0 : num(val.priceIncl);
+        if (net !== num(it.price)) { it.price = net; ch = true; }
+        if (inc !== num(it.priceIncl)) { it.priceIncl = inc; ch = true; }
+        // 只改了一个单价时，另一边为空才按税率补，已有值不覆盖
+        if (!net && inc) { it.price = round2(inc / (1 + rate)); ch = true; }
+        if (!inc && net) { it.priceIncl = round2(net * (1 + rate)); ch = true; }
+      }
+      if (val.safeStock !== undefined) {
+        const sv = val.safeStock === '' ? 0 : num(val.safeStock);
+        if (num(it.safeStock) !== sv) { it.safeStock = sv; ch = true; }
+      }
+      if (!it.code || it.codeAuto) { const c2 = autoItemCode(it.category, it.name, it.id); if (c2 !== it.code) { it.code = c2; it.codeAuto = true; ch = true; } }
+      if (ch) { it.updatedAt = Date.now(); n++; }
+    });
+    if (!n) { notify('没有改动', 'ok'); return; }
+    logAct('编辑物料', '表格内联修改 ' + n + ' 种（价格 / 安全库存 / 编码）');
+    persist(); notify('已保存 ' + n + ' 种物料的修改', 'ok'); render();
+  });
+  $$('.inl', $('#appView') || document).forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#itSaveAll'); if (b) b.click(); } }));
   const txSave = $('#txSave');
   if (txSave) txSave.addEventListener('click', () => {
     const rs = parseRateList($('#txRates').value), ws = parseRateList($('#txWhts').value);
@@ -3062,6 +3491,18 @@ function mountBase() {
       persist(); notify('已删除', 'ok'); render();
     }, '删除');
   }));
+  const pta = $('#ptAdd');
+  if (pta) pta.addEventListener('click', () => {
+    const v = addPartyType($('#ptNew').value);
+    if (!v) { notify('请填写类型名称', 'err'); return; }
+    persist(); notify('已添加类型「' + v + '」', 'ok'); render();
+  });
+  $$('[data-ptdel]').forEach(b => b.addEventListener('click', () => {
+    const t = b.dataset.ptdel, st = settingsOf();
+    if (st.partyTypes.length <= 1) { notify('至少保留一个公司类型', 'err'); return; }
+    st.partyTypes = st.partyTypes.filter(x => x !== t);
+    persist(); notify('已删除类型', 'ok'); render();
+  }));
   const exp = $('#expBase');
   if (exp) exp.addEventListener('click', () => {
     const rows = data().items.map(it => [it.name, it.code || '', it.spec || '', it.unit || '', num(itemPriceNet(it)), num(itemPriceIncl(it)), num(it.safeStock), it.category || '', totalOf(it.id)]);
@@ -3093,7 +3534,11 @@ function openBaseModal(tab, id) {
       '<div class="field"><label>新建分类名称</label><input class="inp" id="mCatNew" placeholder="选择「新建分类」后填写" disabled></div>' +
       '<div class="field span2"><label>物料名称（子）<span class="req">*</span></label><select class="inp" id="mNameSel">' + nameOpts(curCat) + '</select></div>' +
       '<div class="field span2"><label>新建名称</label><input class="inp" id="mName" value="' + (rec ? '' : '') + '" placeholder="选「＋ 新建」后填写" disabled></div>' +
-      '<div class="field"><label>编码</label><input class="inp" id="mCode" value="' + v('code') + '" placeholder="BOLT-M8"></div>' +
+      '<div class="field"><label>编码</label><input class="inp" id="mCode" value="' + v('code') + '" placeholder="留空保存后自动生成"></div>' +
+      '<div class="field"><label>子菜单</label><select class="inp" id="mSub">' +
+        '<option value="">未指定</option>' + catSubs(curCat).map(s => '<option value="' + esc(s) + '"' + (rec && rec.sub === s ? ' selected' : '') + '>' + esc(s) + '</option>').join('') +
+        '<option value="__new">＋ 新建子菜单…</option></select></div>' +
+      '<div class="field"><label>新建子菜单名称</label><input class="inp" id="mSubNew" placeholder="选「新建子菜单」后填写" disabled></div>' +
       '<div class="field"><label>规格</label><input class="inp" id="mSpec" value="' + v('spec') + '" placeholder="M8×40 镀锌"></div>' +
       '<div class="field"><label>单位</label><select class="inp" id="mUnit">' + UNITS.map(u => '<option' + (rec && rec.unit === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>' +
       '<div class="field"><label>不含税单价</label><input class="inp" id="mPrice" type="number" step="any" value="' + (rec ? priceText(itemPriceNet(rec)) : '0') + '"></div>' +
@@ -3110,8 +3555,10 @@ function openBaseModal(tab, id) {
       (tab === 'suppliers'
         ? '<div class="field span2"><label>公司类型</label><select class="inp" id="pType">' +
           '<option value="">未分类</option>' +
-          COMPANY_TYPES.map(t => '<option value="' + esc(t) + '"' + (v('companyType') === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') +
-          '</select></div>'
+          partyTypes().map(t => '<option value="' + esc(t) + '"' + (v('companyType') === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') +
+          '<option value="__new">＋ 新增类型…</option>' +
+          '</select></div>' +
+          '<div class="field span2"><label>新类型名称</label><input class="inp" id="pTypeNew" placeholder="选「新增类型」后填写，保存后成为预设" disabled></div>'
         : '') +
       '<div class="field"><label>联系人</label><input class="inp" id="pContact" value="' + v('contact') + '"></div>' +
       '<div class="field"><label>电话</label><input class="inp" id="pPhone" value="' + v('phone') + '"></div>' +
@@ -3121,8 +3568,18 @@ function openBaseModal(tab, id) {
     title, body: '<div class="form-2">' + fields + '</div>',
     footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="bmSave">保存</button>'
   });
+  const pty = $('#pType', mask), ptn = $('#pTypeNew', mask);
+  if (pty && ptn) pty.addEventListener('change', () => { const isNew = pty.value === '__new'; ptn.disabled = !isNew; if (!isNew) ptn.value = ''; if (isNew) ptn.focus(); });
   if (tab === 'items') {
     const cs = $('#mCat', mask), cn = $('#mCatNew', mask), ns = $('#mNameSel', mask), nn = $('#mName', mask);
+    const ms = $('#mSub', mask), mn = $('#mSubNew', mask);
+    const fillSubs = c => {
+      if (!ms) return;
+      const cur = ms.value;
+      ms.innerHTML = '<option value="">未指定</option>' + catSubs(c).map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('') + '<option value="__new">＋ 新建子菜单…</option>';
+      if (cur && cur !== '__new') ms.value = cur;
+    };
+    if (ms) ms.addEventListener('change', () => { const isNew = ms.value === '__new'; if (mn) { mn.disabled = !isNew; if (!isNew) mn.value = ''; if (isNew) mn.focus(); } });
     const fillNames = c => {
       const names = (c ? itemsOfCat(c) : data().items).map(it => it.name);
       ns.innerHTML = '<option value="">请选择物料名称</option>' +
@@ -3132,6 +3589,7 @@ function openBaseModal(tab, id) {
       const isNew = cs.value === '__new';
       cn.disabled = !isNew; if (!isNew) cn.value = '';
       fillNames(isNew ? '' : cs.value);
+      fillSubs(isNew ? '' : cs.value);
       ns.value = '__new'; nn.disabled = false; nn.value = rec ? rec.name : '';
       if (isNew) cn.focus(); else nn.focus();
     });
@@ -3141,13 +3599,8 @@ function openBaseModal(tab, id) {
       if (!isNew) nn.value = '';
     });
     const pn = $('#mPrice', mask), pg = $('#mPriceIn', mask);
-    const pr = num(settingsOf().taxRate) / 100;
-    if (pn && pg) {
-      const sFromNet = () => { const n = num(pn.value); pg.value = n ? priceText(n * (1 + pr)) : ''; };
-      const sFromInc = () => { const g = num(pg.value); pn.value = g ? priceText(round2(g / (1 + pr))) : ''; };
-      pn.addEventListener('input', sFromNet); pn.addEventListener('change', sFromNet);
-      pg.addEventListener('input', sFromInc); pg.addEventListener('change', sFromInc);
-    }
+    // 两个单价互不覆盖：只填一个时，保存阶段才按税率补算另一边
+    if (pn && pg) { const keep = () => { }; pn.addEventListener('change', keep); pg.addEventListener('change', keep); }
   }
   $('#bmSave', mask).addEventListener('click', () => {
     const get = s => { const el = $('#' + s, mask); return el ? el.value.trim() : ''; };
@@ -3159,10 +3612,13 @@ function openBaseModal(tab, id) {
       const name = String(nsEl && (nsEl.value === '__new' || !nsEl.value) ? get('mName') : (nsEl ? nsEl.value : '')).trim();
       if (!category) { notify('请先选择物料分类（母菜单）', 'err'); return; }
       if (!name) { notify('请选择或填写物料名称（子菜单）', 'err'); return; }
-      const obj = { name, code: get('mCode'), category, spec: get('mSpec'), unit: $('#mUnit', mask).value, price: num(get('mPrice')), priceIncl: num(get('mPriceIn')), safeStock: num(get('mSafe')) };
+      const subSelEl = $('#mSub', mask);
+      const subName = String(subSelEl && (subSelEl.value === '__new' || !subSelEl.value) ? get('mSubNew') : (subSelEl ? subSelEl.value : '')).trim();
+      const obj = { name, code: get('mCode'), category, sub: subName ? addSub(category, subName) : '', spec: get('mSpec'), unit: $('#mUnit', mask).value, price: num(get('mPrice')), priceIncl: num(get('mPriceIn')), safeStock: num(get('mSafe')) };
       const pr2 = num(settingsOf().taxRate) / 100;
       if (!obj.price && obj.priceIncl) obj.price = round2(obj.priceIncl / (1 + pr2));
       if (!obj.priceIncl && obj.price) obj.priceIncl = round2(obj.price * (1 + pr2));
+      if (!obj.code) { obj.code = autoItemCode(category, name, rec ? rec.id : null); obj.codeAuto = true; }
       if (rec) Object.assign(rec, obj); else d.items.push(Object.assign({ id: 'i_' + uid(), createdAt: ts }, obj));
       logAct(rec ? '编辑物料' : '新增物料', name);
     } else if (tab === 'warehouses') {
@@ -3176,7 +3632,10 @@ function openBaseModal(tab, id) {
       if (!name) { notify('名称必填', 'err'); return; }
       const list = tab === 'suppliers' ? d.suppliers : d.customers;
       const obj = { name, contact: get('pContact'), phone: get('pPhone'), note: get('pNote') };
-      if (tab === 'suppliers') obj.companyType = get('pType');
+      if (tab === 'suppliers') {
+        const tv = get('pType');
+        obj.companyType = tv === '__new' ? addPartyType(get('pTypeNew')) : tv;
+      }
       if (rec) Object.assign(rec, obj); else list.push(Object.assign({ id: 'p_' + uid(), createdAt: ts }, obj));
       logAct(rec ? '编辑往来单位' : '新增往来单位', name);
     }
@@ -3191,7 +3650,7 @@ function openBatchItems() {
     '<div class="field"><label>物料分类（母菜单）<span class="req">*</span></label><select class="inp" id="bCat">' +
       catOptions('', '请选择分类') + '<option value="__new">＋ 新建分类…</option></select></div>' +
     '<div class="field" id="bCatNewWrap" style="display:none;margin-top:10px"><label>新建分类名称</label><input class="inp" id="bCatNew" placeholder="例如：劳保"></div>' +
-    '<p class="muted" style="font-size:12.3px;line-height:1.7;margin:12px 0 8px">直接在格子里逐行填写，只有<b>物料名称</b>必填；<b>不含税单价 / 含税单价</b>按默认税率自动互算，填一个另一个会跟着变。</p>' +
+    '<p class="muted" style="font-size:12.3px;line-height:1.7;margin:12px 0 8px">直接在格子里逐行填写，只有<b>物料名称</b>必填；<b>不含税单价 / 含税单价</b>两个只填一个即可（填哪个就存哪个，另一个不会被改写），表头 ✕ 可以删掉不用的那一列。</p>' +
     '<div class="bgrid-wrap"><table class="bgrid"><thead><tr><th style="width:28px">#</th><th>物料名称 <span class="req">*</span></th><th style="width:96px" class="c-code-th">编码</th><th class="c-spec-th">规格</th>' +
       '<th style="width:72px">单位</th><th style="width:104px" class="c-net-th">不含税单价<button type="button" class="colx" data-bhide="net" title="删除这一列">✕</button></th>' +
       '<th style="width:104px" class="c-in-th">含税单价<button type="button" class="colx" data-bhide="in" title="删除这一列">✕</button></th>' +
@@ -3249,11 +3708,8 @@ function openBatchItems() {
       '<td class="c-del"><button type="button" class="line-del b-del" title="删除此行">✕</button></td>';
     bb.appendChild(tr);
     const net = $('.b-net', tr), inc = $('.b-in', tr);
-    // 单价互算：填不含税→换算含税，填含税→反算不含税（input 与 change 都触发，兼容手机输入法）
-    const fromNet = () => { const n = num(net.value); inc.value = n ? priceText(n * (1 + brate)) : ''; refreshCount(); };
-    const fromInc = () => { const g = num(inc.value); net.value = g ? priceText(round2(g / (1 + brate))) : ''; refreshCount(); };
-    net.addEventListener('input', fromNet); net.addEventListener('change', fromNet);
-    inc.addEventListener('input', fromInc); inc.addEventListener('change', fromInc);
+    // 双单价不再自动互算：只填一个就只记一个，避免覆盖已核对过的价格
+    net.addEventListener('input', refreshCount); inc.addEventListener('input', refreshCount);
     $('.b-name', tr).addEventListener('input', refreshCount);
     $('.b-del', tr).addEventListener('click', () => {
       tr.remove();
@@ -3282,10 +3738,11 @@ function openBatchItems() {
     const d = data(); let n = 0, skip = 0;
     list.forEach(x => {
       if (d.items.some(it => it.name === x.name && String(it.category || '') === category)) { skip++; return; }
-      // 只填一个单价也能正确入库：缺哪边就按默认税率补算哪边
+      // 只填一个单价也能正确入库：缺哪边就按默认税率补算哪边（仅保存时算，不干扰录入）
       if (!x.price && x.priceIncl) x.price = round2(x.priceIncl / (1 + brate));
       if (!x.priceIncl && x.price) x.priceIncl = round2(x.price * (1 + brate));
       if (!x.priceIncl && !x.price) x.priceIncl = 0;
+      if (!x.code) x.code = autoItemCode(category, x.name);
       d.items.push(Object.assign({ id: 'i_' + uid(), createdAt: Date.now(), category }, x));
       n++;
     });
@@ -3294,6 +3751,200 @@ function openBatchItems() {
     notify('已添加 ' + n + ' 种物料' + (skip ? '，跳过重复 ' + skip : ''), 'ok');
     render(); renderNav();
   });
+}
+
+/* ---------- 物料档案：多选批量修改 / 批量删除 ---------- */
+function pickedItems() { return Object.keys(S.itSel || {}).map(id => itemById(id)).filter(Boolean); }
+function openItemBatch() {
+  const list = pickedItems();
+  if (!list.length) { notify('先在左侧勾选要修改的物料（表头可全选）', 'err'); return; }
+  const body = '<p class="muted" style="margin:0 0 12px;font-size:12.5px">已选 <b>' + list.length + '</b> 种物料，只填写要统一修改的项，留空或「不修改」的字段保持原样。</p>' +
+    '<div class="form-2">' +
+    '<div class="field"><label>母分类</label><select class="inp" id="ibCat"><option value="">不修改</option>' +
+    catList().map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('') + '<option value="__new">＋ 新建分类…</option></select></div>' +
+    '<div class="field"><label>新建分类名称</label><input class="inp" id="ibCatNew" placeholder="选「新建分类」后填写" disabled></div>' +
+    '<div class="field"><label>子菜单</label><input class="inp" id="ibSub" placeholder="留空不修改，例如：螺纹钢"></div>' +
+    '<div class="field"><label>单位</label><select class="inp" id="ibUnit"><option value="">不修改</option>' + UNITS.map(u => '<option value="' + u + '">' + u + '</option>').join('') + '</select></div>' +
+    '<div class="field"><label>不含税单价</label><input class="inp" id="ibPrice" type="number" step="any" placeholder="留空不修改"></div>' +
+    '<div class="field"><label>安全库存</label><input class="inp" id="ibSafe" type="number" step="any" placeholder="留空不修改"></div>' +
+    '</div><div class="note" style="margin-top:10px">改母分类会同时把「子菜单」归到新分类下；编码会在保存后按新分类自动重排（人工编码保留）。</div>';
+  const mask = openModal({
+    title: '批量修改 · ' + list.length + ' 种物料', body,
+    footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="ibOk">应用到选中</button>'
+  });
+  const cs = $('#ibCat', mask), cn = $('#ibCatNew', mask);
+  cs.addEventListener('change', () => { const isNew = cs.value === '__new'; cn.disabled = !isNew; if (!isNew) cn.value = ''; if (isNew) cn.focus(); });
+  $('#ibOk', mask).addEventListener('click', () => {
+    const catV = cs.value === '__new' ? addCat(cn.value) : cs.value;
+    if (cs.value === '__new' && !catV) { notify('请填写新分类名称', 'err'); return; }
+    const subV = $('#ibSub', mask).value.trim();
+    const unitV = $('#ibUnit', mask).value;
+    const priceV = $('#ibPrice', mask).value.trim();
+    const safeV = $('#ibSafe', mask).value.trim();
+    if (!catV && !subV && !unitV && priceV === '' && safeV === '') { notify('没有填要修改的内容', 'err'); return; }
+    const rate = num(settingsOf().taxRate) / 100;
+    list.forEach(it => {
+      if (catV) { it.category = catV; it.codeAuto = true; }
+      if (subV) { it.sub = addSub(it.category, subV); }
+      if (unitV) it.unit = unitV;
+      if (priceV !== '') { it.price = num(priceV); it.priceIncl = round2(num(priceV) * (1 + rate)); }
+      if (safeV !== '') it.safeStock = num(safeV);
+      if (it.codeAuto || !it.code) it.code = autoItemCode(it.category, it.name, it.id);
+      it.updatedAt = Date.now();
+    });
+    logAct('批量修改物料', list.length + ' 种' + (catV ? ' · 分类→' + catV : '') + (unitV ? ' · 单位→' + unitV : '') + (priceV !== '' ? ' · 单价→' + priceV : ''));
+    persist(); closeModal(mask); notify('已更新 ' + list.length + ' 种物料', 'ok'); render(); renderNav();
+  });
+}
+function batchDeleteItems() {
+  const list = pickedItems();
+  if (!list.length) { notify('先勾选要删除的物料', 'err'); return; }
+  if (!can('base.write')) { notify('当前角色不能删除物料', 'err'); return; }
+  const used = list.filter(it => allDocs().some(d => (d.lines || []).some(l => l.itemId === it.id)));
+  if (used.length) { notify(used.length + ' 种物料已被单据引用，不能删除：' + used.slice(0, 3).map(x => x.name).join('、') + (used.length > 3 ? ' 等' : ''), 'err'); return; }
+  confirmBox('批量删除', '将删除选中的 <b>' + list.length + '</b> 种物料（' + list.slice(0, 3).map(x => esc(x.name)).join('、') + (list.length > 3 ? ' 等' : '') + '），不可恢复。确定吗？', () => {
+    const ids = list.map(x => x.id);
+    data().items = data().items.filter(it => ids.indexOf(it.id) < 0);
+    S.itSel = {};
+    logAct('批量删除物料', list.length + ' 种');
+    persist(); notify('已删除 ' + ids.length + ' 种', 'ok'); render(); renderNav();
+  }, '删除');
+}
+
+/* ---------- 无团队引导 / 账户管理（所有者 875435942） ---------- */
+function viewWelcome() {
+  const u = DB.sess ? DB.root.users[DB.sess.u] : null;
+  const nm = u ? (u.name || u.u) : '';
+  return '<div class="page-head"><div><h1>选择团队</h1><p>账号已创建：<b>' + esc(DB.sess ? DB.sess.u : '') + '</b>（' + esc(nm) + '）· 还没有加入任何团队</p></div>' +
+    '<div class="sp">' + (isSuper() ? '<button class="btn" id="wcAccounts">账户管理</button>' : '') + '<button class="btn" id="wcLogout">退出登录</button></div></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
+    '<div class="card"><div class="card-hd"><h3>创建团队</h3><span class="sp"><span class="chip pri">你是拥有者</span></span></div><div class="card-bd">' +
+    '<div class="field"><label>团队名称 <span class="req">*</span></label><input class="inp" id="wcTeamName" placeholder="例如：特牛采购部" maxlength="20"></div>' +
+    '<div class="note" style="margin-top:10px">团队名称不能与已有团队重名。创建后会带好 11 个仓库、20 个物料母菜单与肯尼亚供应商目录。</div>' +
+    '<button class="btn pri block" id="wcCreate" style="margin-top:12px">创建并进入</button></div></div>' +
+    '<div class="card"><div class="card-hd"><h3>加入团队</h3><span class="sp"><span class="chip mute">同事给你邀请码</span></span></div><div class="card-bd">' +
+    '<div class="field"><label>邀请码 <span class="req">*</span></label><input class="inp mono" id="wcCode" placeholder="8 位，例如 K7Q2M9XD" style="letter-spacing:2px;text-transform:uppercase"></div>' +
+    '<div class="note" style="margin-top:10px">加入后以「仓管」身份开始，可与同事共用同一套库存并实时同步。</div>' +
+    '<button class="btn pri block" id="wcJoin" style="margin-top:12px">加入并进入</button></div></div>' +
+    '</div>';
+}
+function mountWelcome() {
+  const lo = $('#wcLogout'); if (lo) lo.addEventListener('click', () => confirmBox('退出登录', '退出后可用同一账号再次登录。', () => logout(), '退出'));
+  const ac = $('#wcAccounts'); if (ac) ac.addEventListener('click', () => route('accounts'));
+  const cr = $('#wcCreate');
+  if (cr) cr.addEventListener('click', () => {
+    const name = $('#wcTeamName').value.trim();
+    const r = createTeam(DB.sess.u, name);
+    if (!r.ok) { notify(r.msg, 'err'); return; }
+    DB.sess = { u: DB.sess.u, teamId: r.team.id }; saveSession(DB.sess);
+    startApp(); notify('团队已创建', 'ok');
+  });
+  const jn = $('#wcJoin');
+  if (jn) jn.addEventListener('click', () => {
+    const r = joinTeamSelf($('#wcCode').value);
+    if (!r.ok) { notify(r.msg, 'err'); return; }
+    startApp(); notify('已加入「' + r.team.name + '」', 'ok');
+  });
+}
+function memberRoleIn(t, u) { const m = (t.members || []).find(x => x.u === u); return m ? m.role : ''; }
+function viewAccounts() {
+  if (!isSuper()) return '<div class="page-head"><div><h1>账户管理</h1><p>仅工作台所有者可访问</p></div></div>';
+  const users = Object.keys(DB.root.users).map(k => DB.root.users[k]);
+  const teams = Object.keys(DB.root.teams).map(k => DB.root.teams[k]);
+  const uRows = users.map(u => {
+    const ts = (u.teams || []).map(id => DB.root.teams[id]).filter(Boolean);
+    const roles = ts.map(t => esc(t.name) + '（' + (ROLE_NAME[memberRoleIn(t, u.u)] || '—') + '）').join('<br>') || '<span class="muted">无团队</span>';
+    return '<tr><td class="mono" style="font-size:12.5px">' + esc(u.u) + (u.u === SUPER_U ? ' <span class="chip pri">所有者</span>' : '') + '</td>' +
+      '<td>' + esc(u.name || '') + '</td><td class="sub">' + roles + '</td>' +
+      '<td class="sub">' + (u.lastLogin ? esc(shortTime(u.lastLogin)) : '—') + '</td>' +
+      '<td><div class="acts"><button class="btn sm" data-acct-team="' + esc(u.u) + '">加入团队</button>' +
+      (u.u === SUPER_U ? '' : '<button class="btn sm dan" data-acct-del="' + esc(u.u) + '">删除账号</button>') + '</div></td></tr>';
+  }).join('');
+  const tRows = teams.map(t => {
+    const dn = t.data || {};
+    return '<tr><td class="name">' + esc(t.name) + '</td><td class="mono" style="font-size:12px">' + esc(t.inviteCode) + '</td>' +
+      '<td class="num right">' + (t.members || []).length + '</td><td class="num right">' + ((dn.items || []).length) + '</td>' +
+      '<td class="sub">' + esc(displayName(t.owner)) + '</td>' +
+      '<td><div class="acts"><button class="btn sm" data-invite="' + t.id + '">邀请成员</button><button class="btn sm dan" data-team-del="' + t.id + '">删除团队</button></div></td></tr>';
+  }).join('');
+  return '<div class="page-head"><div><h1>账户管理</h1><p>所有者专属：查看 / 删除全部账号与团队、把账号邀请进团队</p></div>' +
+    '<div class="sp"><span class="chip pri">' + users.length + ' 个账号 · ' + teams.length + ' 个团队</span></div></div>' +
+    '<div class="card"><div class="card-hd"><h3>账号（' + users.length + '）</h3></div><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+    '<th>登录账号</th><th>姓名</th><th>所属团队 / 角色</th><th>最近登录</th><th></th></tr></thead><tbody>' + (uRows || '<tr><td colspan="5">还没有账号</td></tr>') + '</tbody></table></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>团队（' + teams.length + '）</h3></div><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr>' +
+    '<th>团队</th><th>邀请码</th><th class="right">人数</th><th class="right">物料</th><th>拥有者</th><th></th></tr></thead><tbody>' + (tRows || '<tr><td colspan="6">还没有团队</td></tr>') + '</tbody></table></div></div></div>';
+}
+function mountAccounts() {
+  if (!isSuper()) return;
+  $$('[data-invite]').forEach(b => b.addEventListener('click', () => {
+    const tid = b.dataset.invite, t = DB.root.teams[tid]; if (!t) return;
+    const pool = Object.keys(DB.root.users).map(k => DB.root.users[k]).filter(u => !(t.members || []).some(m => m.u === u.u));
+    const body = pool.length
+      ? '<div class="field"><label>选择账号</label><select class="inp" id="ivUser">' + pool.map(u => '<option value="' + esc(u.u) + '">' + esc(u.name || '') + ' · ' + esc(u.u) + '</option>').join('') + '</select></div>' +
+        '<div class="field" style="margin-top:10px"><label>角色</label><select class="inp" id="ivRole">' +
+        [['keeper', '仓管'], ['admin', '管理员'], ['viewer', '查看者']].map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select></div>' +
+        '<div class="note" style="margin-top:10px">加入后该账号下次登录即为「' + esc(t.name) + '」成员，数据实时同步。</div>'
+      : '<p style="margin:0">所有账号都已在「' + esc(t.name) + '」里了。</p>';
+    const mask = openModal({
+      title: '邀请成员 · ' + t.name, body,
+      footer: pool.length ? '<button class="btn" data-close="1">取消</button><button class="btn pri" id="ivOk">加入团队</button>' : '<button class="btn" data-close="1">关闭</button>'
+    });
+    const ok = $('#ivOk', mask);
+    if (ok) ok.addEventListener('click', () => {
+      const u = $('#ivUser', mask).value, role = $('#ivRole', mask).value;
+      const usr = DB.root.users[u]; if (!usr) return;
+      t.members.push({ u, name: usr.name || u, role, joinedAt: Date.now() });
+      usr.teams = usr.teams || []; if (usr.teams.indexOf(t.id) < 0) usr.teams.push(t.id);
+      logAct('邀请成员', u + ' → ' + t.name + '（' + ROLE_NAME[role] + '）');
+      persist({ silent: true }); cloudRowsPush(true);
+      closeModal(mask); notify('已加入团队', 'ok'); render();
+    });
+  }));
+  $$('[data-acct-team]').forEach(b => b.addEventListener('click', () => {
+    const u = b.dataset.acctTeam, usr = DB.root.users[u]; if (!usr) return;
+    const body = Object.keys(DB.root.teams).map(id => DB.root.teams[id]).filter(t => !(t.members || []).some(m => m.u === u))
+      .map(t => '<option value="' + t.id + '">' + esc(t.name) + ' · ' + esc(t.inviteCode) + '</option>').join('');
+    if (!body) { notify('该账号已在所有团队里', 'err'); return; }
+    const mask = openModal({
+      title: '把 ' + u + ' 加入团队', body: '<div class="field"><label>选择团队</label><select class="inp" id="atTid">' + body + '</select></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="atOk">加入</button>'
+    });
+    $('#atOk', mask).addEventListener('click', () => {
+      const t = DB.root.teams[$('#atTid', mask).value]; if (!t) return;
+      t.members.push({ u, name: usr.name || u, role: 'keeper', joinedAt: Date.now() });
+      usr.teams = usr.teams || []; if (usr.teams.indexOf(t.id) < 0) usr.teams.push(t.id);
+      logAct('邀请成员', u + ' → ' + t.name);
+      persist({ silent: true }); cloudRowsPush(true);
+      closeModal(mask); notify('已加入', 'ok'); render();
+    });
+  }));
+  $$('[data-acct-del]').forEach(b => b.addEventListener('click', () => {
+    const u = b.dataset.acctDel; if (u === SUPER_U) { notify('所有者账号不能删除', 'err'); return; }
+    confirmBox('删除账号', '删除 <b>' + esc(u) + '</b> 后该账号无法登录，其团队成员身份一并移除（单据保留）。确定吗？', () => {
+      delete DB.root.users[u];
+      Object.keys(DB.root.teams).forEach(id => {
+        const t = DB.root.teams[id];
+        t.members = (t.members || []).filter(m => m.u !== u);
+        if (t.owner === u) {
+          if (t.members.length) t.owner = t.members[0].u, t.members[0].role = 'owner';
+          else delete DB.root.teams[id];
+        }
+      });
+      saveRoot(); notify('账号已删除', 'ok'); render();
+    }, '删除');
+  }));
+  $$('[data-team-del]').forEach(b => b.addEventListener('click', () => {
+    const tid = b.dataset.teamDel, t = DB.root.teams[tid]; if (!t) return;
+    confirmBox('删除团队', '删除团队「' + esc(t.name) + '」会移除它的全部资料（物料、单据、日志）与成员关系。确定吗？', () => {
+      Object.keys(DB.root.users).forEach(k => {
+        const usr = DB.root.users[k];
+        usr.teams = (usr.teams || []).filter(id => id !== tid);
+      });
+      delete DB.root.teams[tid];
+      if (DB.sess && DB.sess.teamId === tid) { DB.sess.teamId = null; saveSession(DB.sess); }
+      saveRoot(); notify('团队已删除', 'ok'); startApp();
+    }, '删除');
+  }));
 }
 
 /* ---------- 成员 / 日志 / 设置 ---------- */
@@ -3438,17 +4089,19 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.13.4 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.14.0 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
-    '<div class="field" style="margin-top:12px"><label>邀请码</label><div style="display:flex;gap:8px"><input class="inp mono" value="' + esc(t.inviteCode) + '" readonly><button class="btn" id="stCopy">复制</button></div></div>' +
+    '<div class="field" style="margin-top:12px"><label>邀请码（发给同事，他登录后填这里就加入）</label><div style="display:flex;gap:8px"><input class="inp mono" value="' + esc(t.inviteCode) + '" readonly><button class="btn" id="stCopy">复制</button></div></div>' +
     '<div class="field" style="margin-top:12px"><label>我的账号</label><input class="inp" value="' + esc(u.u) + ' · ' + esc(ROLE_NAME[myRole()]) + '" readonly></div>' +
-    '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn pri" id="stSaveTeam">保存名称</button><button class="btn" id="stLogout">退出登录</button></div>' +
+    '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn pri" id="stSaveTeam">保存名称</button><button class="btn" id="stJoinTeam">加入其他团队</button>' +
+    (isSuper() ? '<button class="btn" id="stAccounts">账户管理</button>' : '') +
+    '<button class="btn" id="stLogout">退出登录</button></div>' +
     '</div></div>' +
     '<div class="card"><div class="card-hd"><h3>账号与提醒</h3><span class="sp"><span class="chip mute">' + esc(ROLE_NAME[myRole()]) + '</span></span></div><div class="card-bd">' +
     '<div class="field"><label>显示姓名（单据、打印上的名字）</label><div style="display:flex;gap:8px"><input class="inp" id="stMyName" value="' + esc(u.name || u.u) + '"><button class="btn" id="stSaveName" style="flex:none">保存</button></div></div>' +
-    '<div class="field" style="margin-top:12px"><label>登录账号</label><div style="display:flex;gap:8px"><input class="inp mono" id="stMyAcct" value="' + esc(u.u) + '"><button class="btn" id="stSaveAcct" style="flex:none">修改</button></div></div>' +
+    '<div class="field" style="margin-top:12px"><label>登录账号（唯一，不可更改）</label><input class="inp mono" value="' + esc(u.u) + '" readonly></div>' +
     '<div class="field" style="margin-top:12px"><label>登录密码</label><div style="display:flex;gap:8px"><input class="inp" type="password" id="stNewPwd" placeholder="留空表示不修改"><button class="btn" id="stSavePwd" style="flex:none">修改</button></div></div>' +
     '<div class="field" style="margin-top:14px"><label>库存预警提醒</label>' +
     '<label class="switch"><input type="checkbox" id="stAlert"' + (settingsOf().alertOn ? ' checked' : '') + '><span>在工作台显示预警卡与侧栏红色徽标</span></label></div>' +
@@ -3497,7 +4150,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.13.4 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.14.0 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -3507,8 +4160,24 @@ function mountSettings() {
   $('#stSaveTeam').addEventListener('click', () => {
     const n = $('#stTeamName').value.trim();
     if (!n) { notify('团队名称不能为空', 'err'); return; }
+    if (teamNameTaken(n, team().id)) { notify('这个团队名称已被占用，请换一个', 'err'); return; }
     team().name = n; logAct('修改团队名称', n); persist(); $('#teamName').textContent = n; notify('已保存', 'ok');
   });
+  const sj = $('#stJoinTeam');
+  if (sj) sj.addEventListener('click', () => {
+    const mask = openModal({
+      title: '加入其他团队', body: '<div class="field"><label>邀请码</label><input class="inp mono" id="jtCode" placeholder="8 位邀请码" style="text-transform:uppercase"></div>' +
+        '<div class="note" style="margin-top:10px">加入后当前团队不会丢，可在工作台左上角切换团队。</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="jtOk">加入</button>'
+    });
+    $('#jtOk', mask).addEventListener('click', () => {
+      const r = joinTeamSelf($('#jtCode', mask).value);
+      if (!r.ok) { notify(r.msg, 'err'); return; }
+      closeModal(mask); notify('已加入「' + r.team.name + '」', 'ok'); startApp();
+    });
+  });
+  const sac = $('#stAccounts');
+  if (sac) sac.addEventListener('click', () => route('accounts'));
   $('#stLogout').addEventListener('click', () => confirmBox('退出登录', '退出后数据仍保留在本机，用同一账号可再次登录。', () => logout(), '退出'));
   const sn = $('#stSaveName');
   if (sn) sn.addEventListener('click', () => {
@@ -3520,16 +4189,8 @@ function mountSettings() {
     ['#meAv', '#avatarBtn'].forEach(s => { const el = $(s); if (el) el.textContent = (nm || '?').slice(0, 1); });
     render(); renderNav();
   });
-  const sa = $('#stSaveAcct');
-  if (sa) sa.addEventListener('click', () => {
-    const nu = $('#stMyAcct').value.trim();
-    confirmBox('修改登录账号', '账号将改为 <b>' + esc(nu) + '</b>，之后请用新账号登录。历史数据、单据与团队成员身份都会跟着迁移。', () => {
-      const r = renameAccount(nu);
-      if (!r.ok) { notify(r.msg, 'err'); return; }
-      notify('登录账号已改为 ' + r.u, 'ok');
-      render(); renderNav();
-    }, '确认修改');
-  });
+  const spa = $('#stSaveAcct');
+  if (spa) spa.addEventListener('click', () => notify('登录账号唯一且不可更改', 'err'));
   const sp = $('#stSavePwd');
   if (sp) sp.addEventListener('click', () => {
     const v = $('#stNewPwd').value;
@@ -4640,7 +5301,8 @@ async function cloudRowsCheckInit() {
   const localN = ROW_TBLS.reduce((a, k) => a + ((data()[k] || []).length), 0);
   if (!hasCloud) {
     if (!owner) return;                            // 成员先等着，让所有者初始化，避免把示例数据推上去
-    confirmBox('首次接入云同步', '云端还没有这个团队的数据。要把本机现有的物料、单据上传上去吗？（只有一台设备需要做，其他设备登录后会自动下来）', () => { cloudRowsInit(true); }, '上传本机数据');
+    notify('首次接入云同步：正在自动上传本机数据…', 'ok');
+    cloudRowsInit(true);
     return;
   }
   if (!owner || !localN) {                          // 新设备/新成员：以云端为准，直接接手
@@ -4648,7 +5310,8 @@ async function cloudRowsCheckInit() {
     cloudRowsPullAll(false);
     return;
   }
-  confirmBox('合并云端数据', '云端已有这个团队的资料，本机也有自己的数据。要合并吗？（只补充本机还没有的行，不会删你本机的单据；想让本机完全跟云端一致，就点设置里的「拉取全部」）', () => { cloudRowsCatchUp(); }, '合并');
+  notify('正在自动合并云端数据…', 'ok');
+  cloudRowsCatchUp();
 }
 async function cloudRowsPullAll(ask) {
   if (!cloudReady()) { notify('请先配置云同步', 'err'); return; }
@@ -5045,8 +5708,31 @@ async function aiImage(file) {
     };
     const el = aiPush('bot', '识别到 <b>' + lines.length + '</b> 行 · 仓库「' + esc(whName(whId)) + '」· 供应商「' + esc(sup ? sup.name : '未指定') + '」' +
       '<table><tr><th>图上名称</th><th>匹配物料</th><th class="right">数量</th><th class="right">单价</th></tr>' + rows + '</table>' +
-      (miss.length ? '<div class="muted" style="font-size:11.5px;margin-top:6px">' + miss.length + ' 行没匹配到物料，已跳过。可以先去「基础数据」批量添加这些物料，再识别一次。</div>' : '') +
+      (miss.length ? '<div class="muted" style="font-size:11.5px;margin-top:6px">' + miss.length + ' 行没匹配到数据库里的物料。可以点下面按钮把它们建档，再确认入库；也可以先到「基础数据 → 批量添加」补齐。</div><div class="act2"><button class="btn sm" data-aimiss="1">把 ' + miss.length + ' 种未匹配物料加入物料库</button></div>' : '') +
       '<div class="act"><button class="btn sm pri" data-aiin="1">确认入库（' + okLines.length + ' 行）</button><button class="btn sm" data-aiin="0">放弃</button></div>');
+    const mb = el.querySelector('[data-aimiss]');
+    if (mb) mb.addEventListener('click', () => {
+      const cat = addCat('未分类');
+      let added = 0, linked = 0;
+      miss.forEach(l => {
+        const nm = String((l.raw && l.raw.name) || '').trim();
+        if (!nm) return;
+        let it = data().items.find(x => x.name === nm);
+        if (!it) {
+          it = { id: 'i_' + uid(), createdAt: Date.now(), name: nm, code: autoItemCode(cat, nm), codeAuto: true, spec: String((l.raw && l.raw.spec) || ''), unit: '个', price: num(l.raw && l.raw.price), priceIncl: 0, safeStock: 0, category: cat };
+          it.priceIncl = round2(it.price * (1 + num(settingsOf().taxRate) / 100));
+          data().items.push(it); added++;
+        }
+        if (window._aiDraft) { window._aiDraft.lines.push({ itemId: it.id, qty: l.qty, price: l.price || num(it.price) }); linked++; }
+      });
+      logAct('AI 识别补建物料', added + ' 种');
+      persist();
+      const conf = el.querySelector('[data-aiin="1"]');
+      if (conf) conf.textContent = '确认入库（' + (window._aiDraft ? window._aiDraft.lines.length : 0) + ' 行）';
+      mb.disabled = true; mb.textContent = '已加入 ' + added + ' 种物料';
+      aiPush('bot', '已把 ' + added + ' 种物料加入「未分类」（编码自动生成，价格按单据上的值），并把 ' + linked + ' 行挂到这次入库草稿。确认无误后点上面的「确认入库」。');
+      renderNav();
+    });
     $$('[data-aiin]', el).forEach(b => b.addEventListener('click', () => {
       const act = el.querySelector('.act');
       if (b.dataset.aiin === '0') { act.innerHTML = '<span class="muted" style="font-size:12px">已放弃，没有改动库存</span>'; return; }
@@ -5304,7 +5990,7 @@ function runSelfTest() {
     ok('短密码被拒', registerUser('tester2', '123').ok === false);
     const t = team();
     ok('初始团队有人', t.members.length === 1 && t.members[0].role === 'owner');
-    ok('示例数据已带', data().items.length > 0 && data().warehouses.length === 2);
+    ok('示例数据已带', data().items.length > 0 && data().warehouses.length >= 11);
 
     const r2 = registerUser('mate', '654321', '同事', '临时');
     const mateTeam = DB.sess.teamId;
