@@ -1845,6 +1845,7 @@ function renderCrumb() {
 }
 function route(view, silent) {
   if (!TITLES[view]) view = 'dash';
+  const sd = $('#side'); if (sd) sd.classList.remove('open');
   if (view !== 'dash') S.dashEdit = false;
   S.view = view;
   try {
@@ -2129,7 +2130,9 @@ function mountDoc(kind) {
   const paintTax = (base) => {
     const rateEl = $('#docRate'), whtEl = $('#docWht');
     if (!rateEl || !whtEl) return;
-    const t = calcTax(base, { inclusive: taxIncl, rate: num(rateEl.value), whtRate: num(whtEl.value) });
+    const on = taxIncl;
+    rateEl.disabled = !on; whtEl.disabled = !on;
+    const t = calcTax(base, { inclusive: on, rate: on ? num(rateEl.value) : 0, whtRate: on ? num(whtEl.value) : 0 });
     setTxt('totNet', t.net); setTxt('totTax', t.tax); setTxt('totGross', t.gross);
     setTxt('totWht', t.wht); setTxt('totPay', t.payable);
     return t;
@@ -2210,6 +2213,9 @@ function mountDoc(kind) {
     taxIncl = b.dataset.tm === 'in';
     $$('#docTaxMode button').forEach(x => x.classList.toggle('on', x === b));
     const th = $('#priceTh'); if (th) th.textContent = taxIncl ? '含税单价' : '不含税单价';
+    const re = $('#docRate'), we = $('#docWht');
+    if (re) re.disabled = !taxIncl;
+    if (we) we.disabled = !taxIncl;
     recalc();
   }));
   paintPhotos();
@@ -2228,7 +2234,7 @@ function mountDoc(kind) {
     else {
       opt.whId = $('#docWh').value;
       if (kind === 'inbound') opt.supplierId = $('#docPartner').value; else opt.customerId = $('#docPartner').value;
-      opt.tax = { inclusive: taxIncl, rate: num($('#docRate').value), whtRate: num($('#docWht').value) };
+      opt.tax = { inclusive: taxIncl, rate: taxIncl ? num($('#docRate').value) : 0, whtRate: taxIncl ? num($('#docWht').value) : 0 };
       opt.photos = photoData.slice(0, 3);
     }
     const res = commitDoc(kind, opt);
