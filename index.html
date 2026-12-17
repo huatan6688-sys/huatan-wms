@@ -529,6 +529,8 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .sheet-sign{display:flex;justify-content:space-between;gap:12px;margin-top:22px;font-size:12px;color:#334155;flex-wrap:wrap}
 .sheet-sign b{font-weight:600;border-bottom:1px solid #b9c3d4;min-width:64px;display:inline-block;text-align:center}
 .sheet-remark{margin-top:10px;font-size:12px;color:#334155;border-top:1px dashed #d9dfe9;padding-top:8px;min-height:22px;line-height:1.7}
+.sheet-photos{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sheet-photos img{width:92px;height:92px;object-fit:cover;border:1px solid #d9dfe9;border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media (max-width:760px){
   .print-cfg{grid-template-columns:1fr}
   .sheet-wrap{padding:8px;max-height:56vh}
@@ -606,6 +608,44 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
   .tax-row{grid-template-columns:1fr}
   .wadd-list{grid-template-columns:1fr}
   .dw-bar .mini{height:32px;min-width:32px;font-size:13px}
+}
+.doc-total .tot-pay{background:var(--pri-weak);border:1px solid #cfd9f8;color:var(--pri2);font-weight:600}
+.doc-total .tot-pay b{color:var(--pri2)}
+/* ---------- v2.5 主题换色 / 背景图 / 单据照片 / 所有权转让 ---------- */
+body.has-bg{background:#eef2f9}
+body.has-bg::before{content:'';position:fixed;inset:0;background-image:var(--bgimg);background-size:cover;background-position:center;background-repeat:no-repeat;opacity:.5;pointer-events:none;z-index:0}
+body.has-bg .app{position:relative;z-index:1}
+body.has-bg .side{background:rgba(255,255,255,.9);backdrop-filter:blur(12px)}
+body.has-bg .topbar{background:rgba(255,255,255,.84);backdrop-filter:blur(12px)}
+body.has-bg .card{background:rgba(255,255,255,.96)}
+body.has-bg .auth-wrap{position:relative;z-index:1}
+body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.75);border-radius:14px;padding:12px 16px;backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(20,32,70,.06)}
+@media (max-width:760px){body.has-bg .page-head{padding:10px 12px}}
+.acc-row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.sw{width:30px;height:30px;border-radius:9px;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(15,23,42,.09)}
+.sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--pri),inset 0 0 0 1px rgba(15,23,42,.09)}
+.bg-grp{margin-top:14px}
+.bg-grp h5{margin:0 0 7px;font-size:12.5px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between}
+.bg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.bg-thumb{position:relative;height:56px;border-radius:9px;background-size:cover;background-position:center;border:2px solid transparent;cursor:pointer;overflow:hidden}
+.bg-thumb.on{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-weak)}
+.bg-thumb b{position:absolute;left:5px;bottom:3px;font-size:10px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.bg-thumb.none{display:grid;place-items:center;background:#f4f6fb;border-color:#e4e8f1;color:var(--mute);font-size:11px}
+.doc-photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ph{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph button{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(15,23,42,.6);color:#fff;font-size:11px;line-height:1;border:0;cursor:pointer}
+.doc-photo-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.doc-photo-row img{width:88px;height:88px;object-fit:cover;border-radius:9px;border:1px solid var(--line);cursor:zoom-in}
+.ph-empty{border:1px dashed #c9d6f2;border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:8px;background:#f8fbff}
+.tf-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:#fff8e8;border:1px solid #f0d79b;margin-bottom:14px;font-size:13px;line-height:1.6}
+.tf-banner .sp{margin-left:auto;display:flex;gap:8px}
+@media (max-width:760px){.bg-grid{grid-template-columns:repeat(3,1fr)}.bg-thumb{height:52px}
+  .doc-total{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;justify-content:stretch;padding:12px 4px 2px}
+  .doc-total>span{display:flex;justify-content:space-between;align-items:baseline;gap:6px;background:#f7f9fd;border:1px solid var(--line2);border-radius:9px;padding:7px 10px}
+  .doc-total>span b{font-size:14px}
+  .doc-total .tot-pay{grid-column:1/-1;background:var(--pri-weak);border-color:#cfd9f8}
+  .doc-total .tot-pay b{font-size:16px}
 }
 @media (prefers-reduced-motion: reduce){*{animation-duration:.001s!important;transition-duration:.001s!important}}
 </style>
@@ -761,7 +801,7 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 
 <script>
 /* ============================================================
-   特牛 WMS v2.4 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.5 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -1175,7 +1215,155 @@ function settingsOf() {
   if (s.taxRate == null || s.rates.indexOf(num(s.taxRate)) < 0) s.taxRate = s.rates.indexOf(16) >= 0 ? 16 : num(s.rates[s.rates.length - 1]);
   if (s.whtRate == null || s.whts.indexOf(num(s.whtRate)) < 0) s.whtRate = s.whts.indexOf(2) >= 0 ? 2 : num(s.whts[0]);
   if (s.taxIncl == null) s.taxIncl = false;
+  if (s.accent == null) s.accent = '#2f5bea';
+  if (s.bg == null) s.bg = 'sci:0';
+  if (s.bgCustom == null) s.bgCustom = '';
   return s;
+}
+/* ---------- v2.5 主题色 / 背景图（10 风格 × 5 张，纯 SVG 生成，不占体积） ---------- */
+const ACCENTS = [['#2f5bea', '经典蓝'], ['#0e9488', '青碧'], ['#6d28d9', '星紫'], ['#d97706', '琥珀'],
+  ['#db2777', '玫红'], ['#15803d', '松绿'], ['#b91c1c', '朱红'], ['#1e3a8a', '藏蓝'], ['#334155', '石墨'], ['#0f766e', '深青']];
+function mixHex(hex, target, p) {
+  const h = String(hex || '#2f5bea').replace('#', '');
+  const c = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) || 0).map(v => Math.round(v + (target - v) * p));
+  return '#' + c.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+}
+function accentSet(hex) { return { pri: hex, pri2: mixHex(hex, 0, .3), weak: mixHex(hex, 255, .9) }; }
+function svgUri(s) { return 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")'; }
+function rndGen(seed) { let s = seed || 1; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+const BG_STYLES = [
+  { k: 'sci', name: '科幻星空', f: i => {
+      const h = [226, 246, 205, 286, 168][i], r = rndGen(13 + i * 17);
+      let stars = '';
+      for (let n = 0; n < 130; n++) stars += '<circle cx="' + (r() * 1600).toFixed(0) + '" cy="' + (r() * 1000).toFixed(0) +
+        '" r="' + (r() * 1.5 + .35).toFixed(1) + '" fill="#fff" opacity="' + (r() * .75 + .2).toFixed(2) + '"/>';
+      let grid = '';
+      for (let n = 0; n < 14; n++) grid += '<line x1="0" y1="' + (740 + n * 20) + '" x2="1600" y2="' + (740 + n * 20) + '" stroke="#7dd3fc" stroke-opacity="' + (.05 + n * .006).toFixed(2) + '"/>';
+      for (let n = -8; n <= 8; n++) grid += '<line x1="' + (800 + n * 120) + '" y1="740" x2="' + (800 + n * 320) + '" y2="1000" stroke="#7dd3fc" stroke-opacity=".07"/>';
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><defs>' +
+        '<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(' + h + ',72%,34%)"/><stop offset=".55" stop-color="hsl(' + (h + 18) + ',66%,24%)"/><stop offset="1" stop-color="hsl(' + (h - 20) + ',70%,42%)"/></linearGradient>' +
+        '<radialGradient id="n"><stop offset="0" stop-color="hsl(' + (h + 40) + ',95%,72%)" stop-opacity=".7"/><stop offset="1" stop-color="hsl(' + h + ',90%,60%)" stop-opacity="0"/></radialGradient></defs>' +
+        '<rect width="1600" height="1000" fill="url(#b)"/><ellipse cx="' + (300 + i * 190) + '" cy="260" rx="520" ry="240" fill="url(#n)"/>' +
+        '<ellipse cx="' + (1180 - i * 90) + '" cy="620" rx="420" ry="200" fill="url(#n)" opacity=".7"/>' + grid + stars + '</svg>';
+    } },
+  { k: 'grad', name: '简约渐变', f: i => {
+      const h = [[214, 226], [190, 170], [268, 300], [24, 344], [150, 190]][i];
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="hsl(' + h[0] + ',72%,66%)"/><stop offset="1" stop-color="hsl(' + h[1] + ',70%,54%)"/></linearGradient></defs>' +
+        '<rect width="1600" height="1000" fill="url(#g)"/><circle cx="1300" cy="180" r="300" fill="#fff" opacity=".12"/><circle cx="240" cy="860" r="360" fill="#fff" opacity=".09"/></svg>';
+    } },
+  { k: 'frost', name: '磨砂玻璃', f: i => {
+      const h = [214, 190, 268, 32, 158][i];
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="1600" height="1000" fill="hsl(' + h + ',42%,95%)"/>' +
+        '<circle cx="' + (360 + i * 60) + '" cy="280" r="300" fill="hsl(' + (h + 20) + ',70%,76%)" opacity=".55"/>' +
+        '<circle cx="' + (1150 - i * 40) + '" cy="660" r="330" fill="hsl(' + (h - 30) + ',65%,80%)" opacity=".55"/>' +
+        '<circle cx="780" cy="520" r="240" fill="hsl(' + (h + 60) + ',60%,84%)" opacity=".45"/></svg>';
+    } },
+  { k: 'biz', name: '商务蓝', f: i => {
+      const h = [216, 204, 232, 194, 222][i];
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="hsl(' + h + ',62%,26%)"/><stop offset="1" stop-color="hsl(' + (h + 14) + ',55%,40%)"/></linearGradient>' +
+        '<pattern id="p" width="46" height="46" patternTransform="rotate(35)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="46" stroke="#fff" stroke-opacity=".06" stroke-width="10"/></pattern></defs>' +
+        '<rect width="1600" height="1000" fill="url(#b)"/><rect width="1600" height="1000" fill="url(#p)"/>' +
+        '<circle cx="1350" cy="150" r="260" fill="#fff" opacity=".07"/><circle cx="180" cy="900" r="300" fill="#fff" opacity=".05"/></svg>';
+    } },
+  { k: 'ink', name: '水墨', f: i => {
+      const r = rndGen(31 + i * 9);
+      let blobs = '';
+      for (let n = 0; n < 4; n++) blobs += '<ellipse cx="' + (r() * 1400 + 100).toFixed(0) + '" cy="' + (r() * 800 + 100).toFixed(0) +
+        '" rx="' + (r() * 260 + 120).toFixed(0) + '" ry="' + (r() * 150 + 60).toFixed(0) + '" fill="#3b4552" opacity="' + (r() * .1 + .04).toFixed(2) + '"/>';
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="1600" height="1000" fill="#f6f4ee"/>' +
+        '<circle cx="' + (900 + i * 60) + '" cy="300" r="200" fill="#8a95a3" opacity=".08"/>' + blobs +
+        '<rect y="820" width="1600" height="180" fill="#8a95a3" opacity=".05"/></svg>';
+    } },
+  { k: 'wood', name: '木纹', f: i => {
+      const h = [26, 20, 32, 14, 38][i];
+      let lines = '';
+      for (let n = 0; n < 26; n++) lines += '<path d="M0 ' + (n * 40) + ' C 400 ' + (n * 40 - 16) + ', 900 ' + (n * 40 + 18) + ', 1600 ' + (n * 40 - 8) +
+        '" stroke="hsl(' + h + ',38%,' + (34 + (n % 5) * 4) + '%)" stroke-opacity=".35" stroke-width="' + (6 + (n % 4) * 3) + '" fill="none"/>';
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="1600" height="1000" fill="hsl(' + h + ',34%,' + (62 + i * 2) + '%)"/>' + lines + '</svg>';
+    } },
+  { k: 'paper', name: '纸张米白', f: i => {
+      const r = rndGen(71 + i * 13);
+      let dots = '';
+      for (let n = 0; n < 260; n++) dots += '<circle cx="' + (r() * 1600).toFixed(0) + '" cy="' + (r() * 1000).toFixed(0) + '" r="' + (r() * 1.4 + .3).toFixed(1) + '" fill="#b9a88c" opacity="' + (r() * .22 + .05).toFixed(2) + '"/>';
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="1600" height="1000" fill="hsl(38,' + (30 + i * 3) + '%,96%)"/>' + dots +
+        '<rect x="70" y="70" width="1460" height="860" fill="none" stroke="#d8cbb4" stroke-opacity=".5"/></svg>';
+    } },
+  { k: 'geo', name: '几何拼色', f: i => {
+      const h = [[214, 190], [266, 224], [22, 346], [160, 198], [300, 250]][i];
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="1600" height="1000" fill="hsl(' + h[0] + ',30%,97%)"/>' +
+        '<path d="M0 0 L' + (620 + i * 40) + ' 0 L0 ' + (520 + i * 30) + ' Z" fill="hsl(' + h[0] + ',68%,62%)" opacity=".85"/>' +
+        '<path d="M1600 1000 L' + (900 - i * 30) + ' 1000 L1600 ' + (380 + i * 40) + ' Z" fill="hsl(' + h[1] + ',66%,58%)" opacity=".8"/>' +
+        '<circle cx="' + (1180 - i * 50) + '" cy="240" r="120" fill="hsl(' + h[1] + ',70%,70%)" opacity=".5"/></svg>';
+    } },
+  { k: 'aurora', name: '极光紫夜', f: i => {
+      const h = [258, 240, 286, 274, 226][i];
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="hsl(' + h + ',62%,34%)"/><stop offset="1" stop-color="hsl(' + (h + 30) + ',58%,46%)"/></linearGradient>' +
+        '<linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80" stop-opacity=".45"/><stop offset=".5" stop-color="#22d3ee" stop-opacity=".4"/><stop offset="1" stop-color="#a78bfa" stop-opacity=".42"/></linearGradient></defs>' +
+        '<rect width="1600" height="1000" fill="url(#b)"/>' +
+        '<path d="M0 420 C 320 300, 620 520, 980 380 S 1420 300, 1600 420 L1600 700 C 1300 780, 900 620, 600 760 S 200 780, 0 700 Z" fill="url(#a)"/>' +
+        '<path d="M0 250 C 380 180, 700 340, 1100 230 S 1450 200, 1600 260 L1600 340 C 1200 300, 900 420, 520 330 S 180 340, 0 330 Z" fill="#fff" opacity=".08"/></svg>';
+    } },
+  { k: 'sand', name: '暖砂', f: i => {
+      const h = [34, 28, 42, 22, 46][i];
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="hsl(' + h + ',58%,' + (74 + i) + '%)"/><stop offset="1" stop-color="hsl(' + (h - 6) + ',62%,' + (60 + i) + '%)"/></linearGradient></defs>' +
+        '<rect width="1600" height="1000" fill="url(#s)"/>' +
+        '<path d="M0 700 C 380 620, 700 780, 1100 690 S 1450 640, 1600 700 L1600 1000 L0 1000 Z" fill="#fff" opacity=".22"/>' +
+        '<path d="M0 820 C 420 760, 780 880, 1200 800 S 1480 780, 1600 830 L1600 1000 L0 1000 Z" fill="#8b5e34" opacity=".12"/></svg>';
+    } }
+];
+function bgSvgByKey(key) {
+  const parts = String(key || 'sci:0').split(':');
+  const st = BG_STYLES.find(x => x.k === parts[0]) || BG_STYLES[0];
+  const i = Math.max(0, Math.min(4, num(parts[1]) || 0));
+  return st.f(i);
+}
+function bgCssByKey(key) { return svgUri(bgSvgByKey(key)); }
+function bgInlineStyle(key) { return "background-image:url('data:image/svg+xml," + encodeURIComponent(bgSvgByKey(key)) + "')"; }
+function currentBgCss() {
+  const s = settingsOf();
+  if (s.bgCustom) return 'url("' + s.bgCustom + '")';
+  if (s.bg === 'none') return '';
+  return bgCssByKey(s.bg || 'sci:0');
+}
+function appearanceCardHtml() {
+  const s = settingsOf();
+  const sw = ACCENTS.map(([hex, name]) => '<button type="button" class="sw' + (String(s.accent).toLowerCase() === hex ? ' on' : '') +
+    '" data-accent="' + hex + '" title="' + name + '" aria-label="' + name + '" style="background:' + hex + '"></button>').join('');
+  const groups = BG_STYLES.map(st => '<div class="bg-grp"><h5><span>' + st.name + '</span><span style="font-weight:400">5 张</span></h5><div class="bg-grid">' +
+    [0, 1, 2, 3, 4].map(i => {
+      const key = st.k + ':' + i, on = !s.bgCustom && s.bg === key;
+      return '<button type="button" class="bg-thumb' + (on ? ' on' : '') + '" data-bg="' + key + '" title="' + st.name + ' 0' + (i + 1) + '" style="' + bgInlineStyle(key) + '"><b>0' + (i + 1) + '</b></button>';
+    }).join('') + '</div></div>').join('');
+  return '<div class="card" style="grid-column:1/-1"><div class="card-hd"><h3>外观：主题色与背景</h3>' +
+    '<span class="sp"><span class="chip mute">10 种风格 × 5 张 · 默认科幻星空</span></span></div><div class="card-bd">' +
+    '<label style="font-size:12.5px;color:var(--mute);font-weight:600">主题色</label>' +
+    '<div class="acc-row" style="margin-top:8px">' + sw +
+    '<input type="color" id="accentPick" value="' + esc(s.accent) + '" title="自定义主题色" style="width:34px;height:30px;padding:0;border:1px solid #d8dfec;border-radius:9px;background:#fff;cursor:pointer">' +
+    '<button type="button" class="btn sm" id="accentReset">默认蓝</button></div>' +
+    '<div class="note" style="margin-top:10px">主题色作用于按钮、选中态与徽标；背景图按 50% 透明度铺在内容下层，卡片与标题区保持浅色，文字始终清晰可读。</div>' +
+    groups +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">' +
+    '<button class="btn" id="bgUpload">上传自定义背景</button>' +
+    '<button class="btn" id="bgNoBg">不使用背景</button>' +
+    '<button class="btn" id="bgReset">恢复默认（科幻星空 01）</button></div>' +
+    '<input type="file" id="bgFile" accept="image/*" class="hidden">' +
+    '<div class="note" style="margin-top:8px">自定义背景会自动压缩到 1600px 宽，仅保存在本机浏览器。</div>' +
+    '</div></div>';
+}
+function applyTheme() {
+  const s = settingsOf();
+  const set = accentSet(s.accent && /^#[0-9a-fA-F]{6}$/.test(s.accent) ? s.accent : '#2f5bea');
+  const r = document.documentElement.style;
+  r.setProperty('--pri', set.pri);
+  r.setProperty('--pri2', set.pri2);
+  r.setProperty('--pri-weak', set.weak);
+  const bg = currentBgCss();
+  r.setProperty('--bgimg', bg || 'none');
+  document.body.classList.toggle('has-bg', !!bg);
 }
 function parseRateList(str) {
   const out = [];
@@ -1207,6 +1395,32 @@ function taxChip(doc) {
   if (!doc.tax.inclusive && num(doc.tax.rate) <= 0) return '<span class="chip mute">不含税 · 不计税</span>';
   return '<span class="chip ' + (doc.tax.inclusive ? 'pri' : 'mute') + '">' + (doc.tax.inclusive ? '含税' : '不含税') + ' ' + fmt(num(doc.tax.rate)) + '%</span>' +
     (num(doc.tax.whtRate) > 0 ? ' <span class="chip warn">预扣 ' + fmt(num(doc.tax.whtRate)) + '%</span>' : '');
+}
+
+/* ---------- v2.5 图片压缩（单据照片 / 自定义背景） ---------- */
+function compressImage(file, cb, maxSide, quality) {
+  const MS = maxSide || 1000, Q = quality || .7;
+  try {
+    if (!file || !/^image\//.test(file.type || '')) { cb(''); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, MS / Math.max(img.width || 1, img.height || 1));
+          const cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round((img.width || 1) * scale));
+          cv.height = Math.max(1, Math.round((img.height || 1) * scale));
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          cb(cv.toDataURL('image/jpeg', Q));
+        } catch (e) { cb(''); }
+      };
+      img.onerror = () => cb('');
+      img.src = reader.result;
+    };
+    reader.onerror = () => cb('');
+    reader.readAsDataURL(file);
+  } catch (e) { cb(''); }
 }
 
 /* ---------- 工作台模块 ---------- */
@@ -1305,6 +1519,7 @@ function commitDoc(kind, opt) {
   else if (opt.tax) {
     doc.tax = { inclusive: !!opt.tax.inclusive, rate: num(opt.tax.rate) || 0, whtRate: num(opt.tax.whtRate) || 0 };
   }
+  if (Array.isArray(opt.photos) && opt.photos.length) doc.photos = opt.photos.slice(0, 3);
 
   data()[meta.key].unshift(doc);
   logAct('新建' + meta.label, doc.no + ' · ' + doc.lines.length + ' 行 · 合计 ' + fmt(sumQty(doc)) + ' ' + (doc.lines[0] ? doc.lines[0].unit : ''));
@@ -1544,6 +1759,7 @@ function startApp() {
   $('#teamRole').textContent = t ? (t.members.length + ' 人 · ' + (ROLE_NAME[myRole()] || '')) : '—';
   $('#teamAv').textContent = t ? (t.name || '仓').slice(0, 1) : '仓';
   $('#aiModeChip').textContent = aiCfg().key ? '大模型增强' : '规则引擎';
+  applyTheme();
   renderNav();
   const initial = (location.hash || '').replace(/^#\//, '') || 'dash';
   route(TITLES[initial] ? initial : 'dash', true);
@@ -1584,6 +1800,7 @@ function route(view, silent) {
   window.scrollTo(0, 0);
 }
 function render() {
+  applyTheme();
   const root = $('#viewRoot');
   const fn = {
     dash: viewDash, inbound: () => viewDoc('inbound'), outbound: () => viewDoc('outbound'), transfer: () => viewDoc('transfer'),
@@ -1816,22 +2033,24 @@ function viewDoc(kind) {
         (kind === 'inbound' ? parOpts(data().suppliers, '不指定供应商') : parOpts(data().customers, '不指定客户')) + '</select></div>') +
     '<div class="field"><label>经手人</label><input class="inp" id="docOperator" value="' + esc(displayName(DB.sess.u)) + '"></div>' +
     (isT ? '' :
-      '<div class="field"><label>含税方式</label><select class="inp" id="docTaxMode">' +
-      '<option value="ex"' + (st.taxIncl ? '' : ' selected') + '>不含税价</option>' +
-      '<option value="in"' + (st.taxIncl ? ' selected' : '') + '>含税价（单价已含税）</option></select></div>' +
       '<div class="field"><label>税率</label><select class="inp" id="docRate">' + rateOpts(st.rates, st.taxRate) + '</select></div>' +
       '<div class="field"><label>预扣税率</label><select class="inp" id="docWht">' + rateOpts(st.whts, st.whtRate) + '</select></div>') +
     '<div class="field span4"><label>备注</label><input class="inp" id="docRemark" placeholder="选填，例如：订单号 / 车牌 / 用途"></div>' +
-    '</div>' + (isT ? '' : '<div class="note" id="docTaxHint" style="margin-top:10px;display:none">当前为「不含税价」：税率与预扣税率不可用，价税合计 = 明细金额合计。切到「含税价」后税率可选，并可直接修改「价税合计」倒推不含税金额。</div>') + '</div></div>' +
+    (isT ? '' :
+      '<div class="field span4"><label>单据照片（选填，最多 3 张，自动压缩后随单据保存）</label>' +
+      '<div class="ph-empty"><span>📷 可拍送货单、称重单、货物照片留档</span><button class="btn sm" type="button" id="addPhoto" style="margin-left:auto">+ 添加照片</button></div>' +
+      '<input type="file" id="docPhotos" accept="image/*" multiple style="display:none">' +
+      '<div class="doc-photos" id="docPhotoList"></div></div>') +
+    '</div>' + (isT ? '' : '<div class="note" id="docTaxHint" style="margin-top:10px">单价统一按「不含税」录入；合计区自动算税额与价税合计，再按预扣税率扣减得到应付合计。</div>') + '</div></div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>物料明细</h3><span class="sp"><span class="muted" style="font-size:12px">支持一行一种物料</span><button class="btn sm" type="button" id="addLine">+ 添加一行</button></span></div>' +
     '<div class="card-bd tight"><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>分类</th><th>物料</th><th>可用库存</th><th>数量</th>' +
-    (isT ? '' : '<th>单价</th><th>金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
+    (isT ? '' : '<th>不含税单价</th><th>金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
     '<div class="m-hint">← 左右滑动可看完整明细</div>' +
     '<div class="doc-total"><span>合计数量 <b id="totQty">0</b></span>' +
     (isT ? '' :
       '<span>不含税金额 <b id="totNet">0.00</b></span><span>税额 <b id="totTax">0.00</b></span>' +
-      '<label class="tot-gross"><span>价税合计</span><input class="tot-inp" id="totGross" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" value="0.00"></label>' +
-      '<span>预扣税 <b id="totWht">0.00</b></span><span>应付合计 <b id="totPay">0.00</b></span>') +
+      '<span>价税合计 <b id="totGross">0.00</b></span><span>预扣税 <b id="totWht">0.00</b></span>' +
+      '<span class="tot-pay">应付合计 <b id="totPay">0.00</b></span>') +
     '</div></div>' +
     '<div class="doc-foot"><button class="btn" type="button" id="resetDoc">重置</button><button class="btn pri" type="button" id="saveDoc"' + (canWrite ? '' : ' disabled') + '>保存' + meta.label + '</button></div></div>' +
     '<div id="docResult" style="margin-top:14px"></div>';
@@ -1840,29 +2059,14 @@ function mountDoc(kind) {
   const tbody = $('#linesBody');
   const isT = kind === 'transfer';
   const whSel = () => (isT ? $('#docFromWh').value : $('#docWh').value);
-  const syncTax = () => {
-    const m = $('#docTaxMode'); if (!m) return;
-    const incl = m.value === 'in';
-    ['docRate', 'docWht'].forEach(id => {
-      const el = $('#' + id); if (!el) return;
-      el.disabled = !incl;
-      el.title = incl ? '' : '税额与预扣税只在「含税价」方式下可设置';
-      const lb = el.closest('.field') && el.closest('.field').querySelector('label');
-      if (lb) { lb.style.opacity = incl ? '' : '.55'; lb.title = incl ? '' : '不含税方式下不可用'; }
-    });
-    const gi = $('#totGross');
-    if (gi) { gi.disabled = !incl; gi.title = incl ? '含税方式下可直接改这里，按税率倒推不含税金额与税额' : '不含税方式下由明细金额合计得出'; }
-    const hint = $('#docTaxHint'); if (hint) hint.style.display = incl ? 'none' : '';
-  };
   const setTxt = (id, v) => { const el = $('#' + id); if (el) el.textContent = money(v); };
-  const paintTax = (grossBase) => {
-    const modeEl = $('#docTaxMode'), rateEl = $('#docRate'), whtEl = $('#docWht');
-    if (!modeEl || !rateEl || !whtEl) return;
-    const incl = modeEl.value === 'in';
-    const t = calcTax(grossBase, { inclusive: incl, rate: incl ? num(rateEl.value) : 0, whtRate: incl ? num(whtEl.value) : 0 });
-    setTxt('totNet', t.net); setTxt('totTax', t.tax); setTxt('totWht', t.wht); setTxt('totPay', t.payable);
-    const gi = $('#totGross');
-    if (gi && document.activeElement !== gi) gi.value = money(t.gross);
+  // 单价永远是不含税单价：不含税金额 = Σ(数量×单价)，税额 = 不含税×税率
+  const paintTax = (base) => {
+    const rateEl = $('#docRate'), whtEl = $('#docWht');
+    if (!rateEl || !whtEl) return;
+    const t = calcTax(base, { inclusive: false, rate: num(rateEl.value), whtRate: num(whtEl.value) });
+    setTxt('totNet', t.net); setTxt('totTax', t.tax); setTxt('totGross', t.gross);
+    setTxt('totWht', t.wht); setTxt('totPay', t.payable);
     return t;
   };
   const recalc = () => {
@@ -1876,33 +2080,31 @@ function mountDoc(kind) {
       const cell = $('.li-amt', tr); if (cell) cell.textContent = isT ? '—' : money(amt);
     });
     $('#totQty').textContent = fmt(q);
-    if (!isT) { syncTax(); paintTax(a); }
+    if (!isT) paintTax(round2(a));
   };
-  // 含税方式下：直接改「价税合计」，按税率倒推不含税金额，并把合计摊回明细含税单价
-  const applyGross = () => {
-    if (isT) return;
-    const gi = $('#totGross'); if (!gi || $('#docTaxMode').value !== 'in') return;
-    const gross = num(gi.value);
-    const r = num($('#docRate').value) / 100, w = num($('#docWht').value) / 100;
-    const net = round2(gross / (1 + r));
-    const rows = $$('tr', tbody).filter(tr => $('.li-price', tr) && num($('.li-qty', tr).value) > 0);
-    const totalQty = rows.reduce((s, tr) => s + num($('.li-qty', tr).value), 0);
-    if (rows.length && totalQty > 0) {
-      let acc = 0;
-      rows.forEach((tr, i) => {
-        const qty = num($('.li-qty', tr).value);
-        const share = i === rows.length - 1 ? round2(gross - acc) : round2(gross * qty / totalQty);
-        acc = round2(acc + share);
-        $('.li-price', tr).value = qty > 0 ? String(Number((share / qty).toFixed(4))) : '';
-      });
-      $$('tr', tbody).forEach(tr => {
-        const cell = $('.li-amt', tr), p = $('.li-price', tr);
-        if (cell && p) cell.textContent = money(num($('.li-qty', tr).value) * num(p.value));
-      });
-    }
-    const tax = round2(gross - net), whtAmt = round2(net * w);
-    setTxt('totNet', net); setTxt('totTax', tax); setTxt('totWht', whtAmt); setTxt('totPay', round2(gross - whtAmt));
+  // 单据照片：压缩到最长边 1200px 的 JPEG，最多 3 张
+  let photoData = [];
+  const paintPhotos = () => {
+    const box = $('#docPhotoList'); if (!box) return;
+    box.innerHTML = photoData.map((src, i) => '<div class="ph"><img src="' + src + '" alt="单据照片' + (i + 1) + '" data-photo="' + i + '"><button type="button" data-photo-del="' + i + '" title="删除">✕</button></div>').join('');
+    $$('[data-photo-del]', box).forEach(b => b.addEventListener('click', () => { photoData.splice(num(b.dataset.photoDel), 1); paintPhotos(); }));
+    $$('[data-photo]', box).forEach(img => img.addEventListener('click', () => openModal({ title: '单据照片', body: '<div style="text-align:center"><img src="' + img.getAttribute('src') + '" style="max-width:100%;border-radius:10px"></div>' })));
+    const btn = $('#addPhoto'); if (btn) btn.textContent = photoData.length >= 3 ? '已达 3 张上限' : '+ 添加照片';
+    if (btn) btn.disabled = photoData.length >= 3;
   };
+  const fileEl = $('#docPhotos');
+  if (fileEl) {
+    $('#addPhoto').addEventListener('click', () => { if (photoData.length >= 3) return notify('最多添加 3 张照片', 'err'); fileEl.click(); });
+    fileEl.addEventListener('change', () => {
+      const files = Array.prototype.slice.call(fileEl.files || []).slice(0, 3 - photoData.length);
+      if (!files.length) return;
+      let left = files.length;
+      files.forEach(file => compressImage(file, src => {
+        if (src && photoData.length < 3) photoData.push(src);
+        if (--left === 0) { paintPhotos(); fileEl.value = ''; }
+      }));
+    });
+  }
   const setAvail = tr => {
     const itemId = $('.li-item', tr).value;
     const wh = whSel();
@@ -1938,13 +2140,8 @@ function mountDoc(kind) {
   $('#addLine').addEventListener('click', () => { const tr = addRow(); $('.li-item', tr).focus(); });
   if (isT) { $('#docFromWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
   else { $('#docWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
-  ['docTaxMode', 'docRate', 'docWht'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('change', recalc); });
-  const grossEl = $('#totGross');
-  if (grossEl) {
-    grossEl.addEventListener('input', applyGross);
-    grossEl.addEventListener('blur', () => { applyGross(); const v = num(grossEl.value); grossEl.value = money(v > 0 ? v : 0); });
-    grossEl.addEventListener('focus', () => { try { grossEl.select(); } catch (e) { } });
-  }
+  ['docRate', 'docWht'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('change', recalc); });
+  paintPhotos();
   $('#resetDoc').addEventListener('click', () => { route(kind); });
   $('#saveDoc').addEventListener('click', () => {
     if (!can('doc.write')) { notify('当前角色不能开单', 'err'); return; }
@@ -1960,10 +2157,8 @@ function mountDoc(kind) {
     else {
       opt.whId = $('#docWh').value;
       if (kind === 'inbound') opt.supplierId = $('#docPartner').value; else opt.customerId = $('#docPartner').value;
-      opt.tax = (() => {
-        const incl = $('#docTaxMode').value === 'in';
-        return { inclusive: incl, rate: incl ? num($('#docRate').value) : 0, whtRate: incl ? num($('#docWht').value) : 0 };
-      })();
+      opt.tax = { inclusive: false, rate: num($('#docRate').value), whtRate: num($('#docWht').value) };
+      opt.photos = photoData.slice(0, 3);
     }
     const res = commitDoc(kind, opt);
     if (!res.ok) { notify(res.msg, 'err'); return; }
@@ -1978,6 +2173,7 @@ function mountDoc(kind) {
     $$('[data-goto]', r).forEach(b => b.addEventListener('click', () => route(b.dataset.goto)));
     $$('tr', tbody).forEach(tr => tr.remove());
     addRow(); addRow();
+    photoData = []; paintPhotos();
     renderNav();
     const t = team(); t.counters = t.counters || {};
     const key = KIND_META[kind].prefix + today().replace(/-/g, '').slice(2);
@@ -2008,12 +2204,14 @@ function showDocModal(kind, id) {
       '<span>税额：<b>¥' + money(docTax(d).tax) + '</b></span>' +
       '<span>预扣税（' + fmt(num(d.tax.whtRate)) + '%）：<b>¥' + money(docTax(d).wht) + '</b></span>' +
       '<span>应付合计：<b>¥' + money(docTax(d).payable) + '</b></span></div>' : '') +
+    (d.photos && d.photos.length ? '<div class="doc-photo-row">' + d.photos.map((s, i) => '<img src="' + s + '" data-docphoto="' + i + '" alt="单据照片' + (i + 1) + '">').join('') + '</div>' : '') +
     '<div class="sign"><span>制单人：' + esc(d.createdByName || '') + '</span><span>仓管员：____________</span><span>日期：' + esc(d.date) + '</span></div></div>';
   const mask = openModal({
     title: '单据详情', wide: true, body,
     footer: '<button class="btn" data-close="1">关闭</button>' + (can('doc.void') && d.status !== 'void' ? '<button class="btn dan" id="voidDocBtn">作废此单</button>' : '') +
       '<button class="btn pri" id="printDocBtn">打印</button>'
   });
+  $$('[data-docphoto]', mask).forEach(img => img.addEventListener('click', () => openModal({ title: '单据照片', body: '<div style="text-align:center"><img src="' + img.getAttribute('src') + '" style="max-width:100%;border-radius:10px"></div>' })));
   const p = $('#printDocBtn', mask); if (p) p.addEventListener('click', () => openPrintModal(printDocCfg(kind, d)));
   const v = $('#voidDocBtn', mask);
   if (v) v.addEventListener('click', () => confirmBox('作废单据', '作废后库存会自动回冲，单据保留在报表中并标记为「已作废」。确定作废 ' + esc(d.no) + ' 吗？', () => {
@@ -2166,6 +2364,7 @@ function sheetHTML(cfg, v) {
     (meta ? '<div class="sheet-meta">' + meta + '</div>' : '') +
     (cfg.table || '') +
     (cfg.totals ? '<div class="sheet-tot">' + cfg.totals + '</div>' : '') +
+    (cfg.photos && cfg.photos.length ? '<div class="sheet-photos">' + cfg.photos.map((s, i) => '<img src="' + s + '" alt="照片' + (i + 1) + '">').join('') + '</div>' : '') +
     '<div class="sheet-sign"><span>制单人：<b class="ed-mk">' + esc(v.maker || '—') + '</b></span>' +
     '<span>仓管员：<b class="ed-kp">' + esc(v.keeper || '＿＿＿') + '</b></span>' +
     '<span>打印时间：' + esc(nowText()) + '</span></div>' +
@@ -2252,7 +2451,8 @@ function printDocCfg(kind, d) {
       (docTax(d) && num(d.tax.whtRate) > 0 ? '<span>预扣税 <b>¥' + money(docTax(d).wht) + '</b></span><span>应付合计 <b>¥' + money(docTax(d).payable) + '</b></span>' : '')),
     maker: d.createdByName || d.operator || '',
     keeper: '',
-    remark: d.remark || ''
+    remark: d.remark || '',
+    photos: (d.photos || []).slice(0, 3)
   };
 }
 function printReportCfg(kind) {
@@ -2460,9 +2660,6 @@ function viewBase() {
       '<div class="tax-row">' +
       '<div class="field"><label>常用税率（%，逗号分隔）</label><input class="inp" id="txRates" value="' + esc(st.rates.join(', ')) + '" placeholder="0, 8, 16"></div>' +
       '<div class="field"><label>常用预扣税率（%）</label><input class="inp" id="txWhts" value="' + esc(st.whts.join(', ')) + '" placeholder="0, 2, 3, 5"></div>' +
-      '<div class="field"><label>默认计价方式</label><select class="inp" id="txIncl">' +
-      '<option value="ex"' + (st.taxIncl ? '' : ' selected') + '>不含税价</option>' +
-      '<option value="in"' + (st.taxIncl ? ' selected' : '') + '>含税价（单价含税）</option></select></div>' +
       '</div>' +
       '<div class="tax-row" style="margin-top:12px">' +
       '<div class="field"><label>默认税率</label><select class="inp" id="txRate">' + rateOpts(st.rates, st.taxRate) + '</select></div>' +
@@ -2537,7 +2734,7 @@ function mountBase() {
     const st = settingsOf();
     st.rates = rs;
     st.whts = ws.length ? ws : [0];
-    st.taxIncl = $('#txIncl').value === 'in';
+    st.taxIncl = false;
     st.taxRate = st.rates.indexOf(num($('#txRate').value)) >= 0 ? num($('#txRate').value) : st.rates[st.rates.length - 1];
     st.whtRate = st.whts.indexOf(num($('#txWht').value)) >= 0 ? num($('#txWht').value) : st.whts[0];
     logAct('修改税率预设', '税率 ' + st.rates.join('/') + '%，预扣 ' + st.whts.join('/') + '%');
@@ -2722,17 +2919,27 @@ function openBatchItems() {
 /* ---------- 成员 / 日志 / 设置 ---------- */
 function viewMembers() {
   const t = team(), my = myMember();
+  const tf = t.transfer && t.transfer.to ? t.transfer : null;
   const rows = members().map(m => '<tr><td><div class="name">' + esc(m.name || m.u) + '</div><div class="sub">' + esc(m.u) + '</div></td>' +
     '<td>' + (m.role === 'owner' ? '<span class="chip pri">' + ROLE_NAME.owner + '</span>'
       : can('member.manage') ? '<select class="inp sm" data-role="' + esc(m.u) + '" style="width:110px">' +
         ['admin', 'keeper', 'viewer'].map(r => '<option value="' + r + '"' + (m.role === r ? ' selected' : '') + '>' + ROLE_NAME[r] + '</option>').join('') + '</select>'
         : '<span class="chip">' + ROLE_NAME[m.role] + '</span>') + '</td>' +
     '<td class="sub">' + shortTime(m.joinedAt) + '</td>' +
-    '<td class="sub">' + (m.u === DB.sess.u ? '当前登录' : '') + '</td>' +
-    '<td><div class="acts">' + (can('member.manage') && m.role !== 'owner' ? '<button class="btn sm dan" data-rm="' + esc(m.u) + '">移除</button>' : '') + '</div></td></tr>').join('');
+    '<td class="sub">' + (m.u === DB.sess.u ? '当前登录' : '') + (tf && tf.to === m.u ? ' <span class="chip warn">待接受转让</span>' : '') + '</td>' +
+    '<td><div class="acts">' + (can('member.manage') && m.role !== 'owner' ? '<button class="btn sm dan" data-rm="' + esc(m.u) + '">移除</button>' : '') +
+    (myRole() === 'owner' && m.u !== DB.sess.u ? (tf && tf.to === m.u ? '<span class="chip warn">转让中</span>' : '<button class="btn sm" data-tf="' + esc(m.u) + '" title="把团队所有权转让给该成员">转让</button>') : '') +
+    '</div></td></tr>').join('');
   const myTeams = (DB.root.users[DB.sess.u].teams || []).map(id => DB.root.teams[id]).filter(Boolean);
+  const tfBanner = !tf ? '' : '<div class="tf-banner">' +
+    '<span>🔁 <b>' + esc(tf.by ? displayName(tf.by) : '拥有者') + '</b> 想把「' + esc(t.name) + '」的拥有者转让给 <b>' + esc(tf.toName || displayName(tf.to)) + '</b>，等待对方接受。</span>' +
+    '<span class="sp">' +
+    (myRole() === 'owner' ? '<button class="btn sm" id="tfCancel">撤销转让</button>' : '') +
+    (tf.to === DB.sess.u ? '<button class="btn sm" id="tfReject">拒绝</button><button class="btn sm pri" id="tfAccept">接受转让</button>' : '') +
+    '</span></div>';
   return '<div class="page-head"><div><h1>团队成员</h1><p>同一团队的成员共用一套库存数据，按角色控制权限</p></div>' +
     '<div class="sp">' + (can('member.manage') ? '<button class="btn" id="regenCode">重置邀请码</button>' : '') + '<button class="btn pri" id="newTeam">+ 新建团队</button></div></div>' +
+    tfBanner +
     '<div style="display:grid;grid-template-columns:1.8fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>成员（' + members().length + '）</h3><span class="sp"><span class="muted" style="font-size:12px">角色越高权限越大</span></span></div>' +
     '<div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>成员</th><th>角色</th><th>加入时间</th><th>备注</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div></div>' +
@@ -2801,6 +3008,42 @@ function mountMembers() {
   $$('[data-switch]').forEach(b => b.addEventListener('click', () => {
     DB.sess.teamId = b.dataset.switch; saveSession(DB.sess); startApp();
   }));
+  /* v2.5 所有权转让 / 撤销 / 接受 / 拒绝 */
+  $$('[data-tf]').forEach(b => b.addEventListener('click', () => {
+    if (myRole() !== 'owner') { notify('只有拥有者可以转让所有权', 'err'); return; }
+    const u = b.dataset.tf, t = team();
+    confirmBox('转让所有权', '把 <b>' + esc(displayName(u)) + '</b> 设为团队拥有者？对方需要在「团队成员」页面点「接受转让」后生效，生效后你降为管理员，但可随时由其转回。', () => {
+      t.transfer = { to: u, toName: displayName(u), by: DB.sess.u, byName: displayName(DB.sess.u), at: Date.now() };
+      logAct('发起所有权转让', displayName(u)); persist(); render(); notify('已发出转让请求，等待对方接受', 'ok');
+    }, '发起转让');
+  }));
+  const tfc = $('#tfCancel');
+  if (tfc) tfc.addEventListener('click', () => {
+    const t = team();
+    if (myRole() !== 'owner') { notify('只有拥有者可以撤销', 'err'); return; }
+    const to = t.transfer && (t.transfer.toName || t.transfer.to);
+    t.transfer = null; logAct('撤销所有权转让', to || ''); persist(); render(); notify('已撤销转让请求', 'ok');
+  });
+  const tfa = $('#tfAccept');
+  if (tfa) tfa.addEventListener('click', () => {
+    const t = team(), tf = t.transfer;
+    if (!tf || tf.to !== DB.sess.u) { notify('没有待你接受的转让', 'err'); return; }
+    confirmBox('接受转让', '接受后你将成为「' + esc(t.name) + '」的拥有者，拥有全部权限（删除团队、数据备份等）；原拥有者降为管理员。', () => {
+      const old = t.members.find(m => m.u === (tf.by || t.owner));
+      if (old) old.role = 'admin';
+      const me = t.members.find(m => m.u === DB.sess.u);
+      if (me) me.role = 'owner';
+      t.owner = DB.sess.u; t.transfer = null;
+      logAct('接受所有权转让', '新拥有者 ' + displayName(DB.sess.u)); persist();
+      notify('你已成为团队拥有者', 'ok'); startApp();
+    }, '接受');
+  });
+  const tfr = $('#tfReject');
+  if (tfr) tfr.addEventListener('click', () => {
+    const t = team(), tf = t.transfer;
+    if (!tf || tf.to !== DB.sess.u) return;
+    t.transfer = null; logAct('拒绝所有权转让', tf.byName || ''); persist(); render(); notify('已拒绝转让', 'ok');
+  });
 }
 function viewLogs() {
   const logs = data().logs || [];
@@ -2815,7 +3058,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.4 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.5 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -2831,6 +3074,7 @@ function viewSettings() {
     '<label class="switch"><input type="checkbox" id="stAlert"' + (settingsOf().alertOn ? ' checked' : '') + '><span>在工作台显示预警卡与侧栏红色徽标</span></label></div>' +
     '<div class="note" style="margin-top:12px">关闭后工作台不再提示预警，也不在菜单上显示红色数量；「库存报表」里的安全库存列与预警筛选不受影响。</div>' +
     '</div></div>' +
+    appearanceCardHtml() +
     '<div class="card"><div class="card-hd"><h3>AI 助手</h3><span class="sp"><span class="chip ' + (ai.key ? 'ok' : 'mute') + '">' + (ai.key ? '已接大模型' : '规则引擎') + '</span></span></div><div class="card-bd">' +
     '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">不填也能用：内置规则引擎可识别开单、查库存、预警、补货等指令。填入 OpenAI 兼容接口后，复杂问法交给大模型兜底；<b>AI 抽屉里的「相机识图」用的就是这里的视觉模型</b>——选 ChatGPT 填上 Key 即可用 gpt-4o-mini 识别单据照片。</p>' +
     '<div class="field"><label>识图服务商（一键填默认值）</label><select class="inp" id="aiPreset">' +
@@ -2862,7 +3106,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.4 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.5 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -2913,6 +3157,58 @@ function mountSettings() {
     persist(); renderNav();
     notify(al.checked ? '已开启库存预警提醒' : '已关闭库存预警提醒', 'ok');
     render();
+  });
+  /* v2.5 外观：主题色 / 背景 */
+  const relayoutAppearance = () => {
+    applyTheme();
+    $$('[data-accent]').forEach(b => b.classList.toggle('on', String(settingsOf().accent).toLowerCase() === b.dataset.accent));
+    $$('[data-bg]').forEach(b => b.classList.toggle('on', !settingsOf().bgCustom && settingsOf().bg === b.dataset.bg));
+  };
+  $$('[data-accent]').forEach(b => b.addEventListener('click', () => {
+    settingsOf().accent = b.dataset.accent; persist(); relayoutAppearance(); notify('主题色已更新', 'ok');
+  }));
+  const ap = $('#accentPick');
+  if (ap) ap.addEventListener('input', () => { settingsOf().accent = ap.value; applyTheme(); });
+  if (ap) ap.addEventListener('change', () => { settingsOf().accent = ap.value; persist(); relayoutAppearance(); notify('主题色已更新', 'ok'); });
+  const ar = $('#accentReset');
+  if (ar) ar.addEventListener('click', () => {
+    settingsOf().accent = '#2f5bea'; persist();
+    if (ap) ap.value = '#2f5bea';
+    relayoutAppearance(); notify('已恢复默认主题色', 'ok');
+  });
+  $$('[data-bg]').forEach(b => b.addEventListener('click', () => {
+    const s = settingsOf();
+    s.bg = b.dataset.bg; s.bgCustom = '';
+    persist(); relayoutAppearance(); notify('背景已更换', 'ok');
+  }));
+  const bgUpload = $('#bgUpload'), bgFile = $('#bgFile');
+  if (bgUpload && bgFile) {
+    bgUpload.addEventListener('click', () => bgFile.click());
+    bgFile.addEventListener('change', () => {
+      const f = (bgFile.files || [])[0];
+      if (!f) return;
+      notify('正在处理图片…');
+      compressImage(f, src => {
+        bgFile.value = '';
+        if (!src) { notify('图片读取失败，请换一张试试', 'err'); return; }
+        const s = settingsOf();
+        s.bgCustom = src;
+        if (persist()) { relayoutAppearance(); notify('自定义背景已应用', 'ok'); }
+        else { s.bgCustom = ''; applyTheme(); }
+      }, 1600, .72);
+    });
+  }
+  const bgNo = $('#bgNoBg');
+  if (bgNo) bgNo.addEventListener('click', () => {
+    const s = settingsOf();
+    s.bg = 'none'; s.bgCustom = '';
+    persist(); relayoutAppearance(); notify('已关闭背景图', 'ok');
+  });
+  const bgReset = $('#bgReset');
+  if (bgReset) bgReset.addEventListener('click', () => {
+    const s = settingsOf();
+    s.bg = 'sci:0'; s.bgCustom = '';
+    persist(); relayoutAppearance(); notify('已恢复默认背景（科幻星空 01）', 'ok');
   });
   $('#stSaveAI').addEventListener('click', () => {
     const cfg = { url: $('#aiUrl').value.trim(), model: $('#aiModel').value.trim(), key: $('#aiKey').value.trim() };
