@@ -690,6 +690,11 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
   #docTaxHint{display:none}
   .doc-form-card>.card-bd{padding:11px 12px 9px}
 }
+/* v2.8 明细单价列可删除（表头 ✕），并支持恢复 */
+.lines-tbl .colx{margin-left:5px;border:0;background:transparent;color:var(--muted);opacity:.55;font:400 10px/1 system-ui;cursor:pointer;padding:2px 3px;vertical-align:middle;border-radius:4px}
+.lines-tbl .colx:hover{background:#fee4e2;color:#d92d20}
+.lines-tbl.hide-net .c-net,.lines-tbl.hide-net .c-net-th{display:none}
+.lines-tbl.hide-in .c-in,.lines-tbl.hide-in .c-in-th{display:none}
 @media (max-width:760px){
   #viewRoot{padding:10px 10px 16px}
   .doc-head{padding:9px 11px;margin-bottom:9px}
@@ -863,7 +868,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.7.3 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.8 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -2167,14 +2172,15 @@ function viewDoc(kind) {
       '<input type="file" id="docPhotos" accept="image/*" multiple style="display:none">' +
       '<div class="doc-photos" id="docPhotoList"></div></div>') +
     '</div>' + (isT ? '' : '<div class="note" id="docTaxHint" style="margin-top:8px;font-size:12px;padding:8px 10px">明细单价统一为<b>不含税</b>，右侧同步显示对应含税单价；计价开关只控制下方合计：选「含税」按税率加税、再扣预扣税得到应付合计，选「不含税」合计不计税。</div>') + '</div></div>' +
-    '<div class="card" style="margin-top:12px"><div class="card-hd"><h3>物料明细</h3><span class="sp"><span class="muted" style="font-size:12px">支持一行一种物料</span><button class="btn sm" type="button" id="addLine">+ 添加一行</button></span></div>' +
-    '<div class="card-bd tight"><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>分类</th><th>物料</th><th>可用库存</th><th>数量</th>' +
-    (isT ? '' : '<th>不含税单价</th><th>含税单价</th><th>金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
+    '<div class="card" style="margin-top:12px"><div class="card-hd"><h3>物料明细</h3><span class="sp"><span class="muted" style="font-size:12px">支持一行一种物料</span><span id="colRestore"></span><button class="btn sm" type="button" id="addLine">+ 添加一行</button></span></div>' +
+    '<div class="card-bd tight"><div class="tbl-wrap"><table class="lines-tbl' + (isT ? '' : ((st.cols && st.cols.net === false ? ' hide-net' : '') + (st.cols && st.cols.incl === false ? ' hide-in' : ''))) + '"><thead><tr><th>分类</th><th>物料</th><th>可用库存</th><th>数量</th>' +
+    (isT ? '' : '<th class="c-net-th">不含税单价<button type="button" class="colx" data-hidecol="net" title="删除该列">✕</button></th>' +
+      '<th class="c-in-th">含税单价<button type="button" class="colx" data-hidecol="in" title="删除该列">✕</button></th><th>金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
     '<div class="m-hint">← 左右滑动可看完整明细</div>' +
     '<div class="doc-total"><span>合计数量 <b id="totQty">0</b></span>' +
     (isT ? '' :
-      '<span>不含税金额 <b id="totNet">0.00</b></span><span>税额 <b id="totTax">0.00</b></span>' +
-      '<span>价税合计 <b id="totGross">0.00</b></span><span>预扣税 <b id="totWht">0.00</b></span>' +
+      '<span id="totNetLb">不含税金额 <b id="totNet">0.00</b></span><span id="totTaxLb">税额 <b id="totTax">0.00</b></span>' +
+      '<span><span id="totGrossLb">不含税金额</span> <b id="totGross">0.00</b></span><span>预扣税 <b id="totWht">0.00</b></span>' +
       '<span class="tot-pay">应付合计 <b id="totPay">0.00</b></span>') +
     '</div></div>' +
     '<div class="doc-foot"><button class="btn" type="button" id="resetDoc">重置</button><button class="btn pri" type="button" id="saveDoc"' + (canWrite ? '' : ' disabled') + '>保存' + meta.label + '</button></div></div>' +
@@ -2207,6 +2213,9 @@ function mountDoc(kind) {
     rateEl.disabled = !on; whtEl.disabled = !on;
     const t = calcTax(base, { inclusive: false, rate: on ? num(rateEl.value) : 0, whtRate: on ? num(whtEl.value) : 0 });
     setTxt('totNet', t.net); setTxt('totTax', t.tax); setTxt('totGross', t.gross);
+    const lb = $('#totGrossLb'); if (lb) lb.textContent = on ? '含税金额' : '不含税金额';
+    // 不含税口径下「不含税金额 / 税额」与合计金额重复，隐藏这两块
+    ['totNetLb', 'totTaxLb'].forEach(id => { const el = $('#' + id); if (el) el.style.display = on ? '' : 'none'; });
     setTxt('totWht', t.wht); setTxt('totPay', t.payable);
     return t;
   };
@@ -2309,6 +2318,24 @@ function mountDoc(kind) {
     });
     recalc();
   }));
+  // v2.8 明细单价列可删除 / 恢复（至少保留一列）
+  const colState = () => { const s = settingsOf(); s.cols = s.cols || { net: true, incl: true }; return s.cols; };
+  const paintColRestore = () => {
+    const box = $('#colRestore'); if (!box) return;
+    const c = colState(), out = [];
+    if (c.net === false) out.push('<button class="btn sm" type="button" data-showcol="net">恢复不含税单价</button>');
+    if (c.incl === false) out.push('<button class="btn sm" type="button" data-showcol="in">恢复含税单价</button>');
+    box.innerHTML = out.join(' ');
+    $$('[data-showcol]', box).forEach(b => b.addEventListener('click', () => {
+      colState()[b.dataset.showcol === 'net' ? 'net' : 'incl'] = true; persist(); render();
+    }));
+  };
+  $$('[data-hidecol]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.hidecol === 'net' ? 'net' : 'incl', c = colState();
+    if (c[k === 'net' ? 'incl' : 'net'] === false) { notify('两列单价不能同时删除，至少保留一列', 'err'); return; }
+    c[k] = false; persist(); render();
+  }));
+  paintColRestore();
   paintPhotos();
   $('#resetDoc').addEventListener('click', () => { route(kind); });
   $('#saveDoc').addEventListener('click', () => {
@@ -2365,8 +2392,8 @@ function showDocModal(kind, id) {
       : '<div><span>仓库：</span>' + esc(d.whName) + '</div><div><span>' + (kind === 'inbound' ? '供应商' : '客户') + '：</span>' + esc((kind === 'inbound' ? d.supplierName : d.customerName) || '—') + '</div>') +
     '<div><span>经手人：</span>' + esc(d.operator) + '</div><div><span>制单：</span>' + esc(d.createdByName || '') + '</div><div><span>备注：</span>' + esc(d.remark || '—') + '</div></div>' +
     '<table><thead><tr><th class="right" style="width:38px">#</th><th>物料</th><th style="width:110px">编码</th><th class="right" style="width:96px">数量</th>' +
-    (isT ? '' : '<th class="right" style="width:88px">不含税单价</th><th class="right" style="width:88px">含税单价</th><th class="right" style="width:96px">金额（不含税）</th>') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
-    '<div class="tot"><span>合计数量 <b>' + fmt(sumQty(d)) + '</b></span>' + (isT ? '' : '<span>价税合计 <b>¥' + money(docGross(d)) + '</b></span>') + '</div>' +
+    (isT ? '' : '<th class="right" style="width:88px">不含税单价</th><th class="right" style="width:88px">含税单价</th><th class="right" style="width:96px">金额</th>') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="tot"><span>合计数量 <b>' + fmt(sumQty(d)) + '</b></span>' + (isT ? '' : '<span>金额 <b>¥' + money(docGross(d)) + '</b></span>') + '</div>' +
     (docTax(d) ? '<div class="tx-line" style="display:flex;flex-wrap:wrap;gap:16px;margin-top:6px;font-size:12.5px;color:#475467">' +
       '<span>计税方式：<b>' + (taxGrossOn(d.tax) ? '合计含税 · 税率 ' + fmt(num(d.tax.rate)) + '%' : (num(d.tax.rate) > 0 ? '不含税 · 税率 ' + fmt(num(d.tax.rate)) + '%' : '不含税 · 不计税')) + '</b></span>' +
       '<span>不含税金额：<b>¥' + money(docTax(d).net) + '</b></span>' +
@@ -2623,7 +2650,7 @@ function printDocCfg(kind, d) {
     totals: '<span>合计数量 <b>' + fmt(sumQty(d)) + '</b></span>' + (isT ? '' :
       '<span>不含税金额 <b>¥' + money(docTax(d) ? docTax(d).net : sumAmt(d)) + '</b></span>' +
       '<span>税额 <b>¥' + money(docTax(d) ? docTax(d).tax : 0) + '</b></span>' +
-      '<span>价税合计 <b>¥' + money(docGross(d)) + '</b></span>' +
+      '<span>金额 <b>¥' + money(docGross(d)) + '</b></span>' +
       (docTax(d) && num(d.tax.whtRate) > 0 ? '<span>预扣税 <b>¥' + money(docTax(d).wht) + '</b></span><span>应付合计 <b>¥' + money(docTax(d).payable) + '</b></span>' : '')),
     maker: d.createdByName || d.operator || '',
     keeper: '',
@@ -2847,7 +2874,7 @@ function viewBase() {
       '<div class="field"><label>默认预扣税率</label><select class="inp" id="txWht">' + rateOpts(st.whts, st.whtRate) + '</select></div>' +
       '<div class="field" style="display:flex;align-items:flex-end"><button class="btn pri block" id="txSave">保存预设</button></div>' +
       '</div>' +
-      '<div class="note" style="margin-top:14px;line-height:1.9">预扣税按「不含税金额 × 预扣税率」计算；价税合计 − 预扣税 = 应付合计。改了这里的预设，之后新开的单据下拉框立刻跟着变，已保存的历史单据保留原税率。</div>' +
+      '<div class="note" style="margin-top:14px;line-height:1.9">预扣税按「不含税金额 × 预扣税率」计算；含税金额 − 预扣税 = 应付合计。改了这里的预设，之后新开的单据下拉框立刻跟着变，已保存的历史单据保留原税率。</div>' +
       '</div></div>';
   }
   const addLabel = { items: '新增物料', warehouses: '新增仓库', suppliers: '新增供应商', customers: '新增客户' }[tab];
@@ -3289,7 +3316,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.7.3 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.8 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3337,7 +3364,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.7.3 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.8 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
