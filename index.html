@@ -701,6 +701,10 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 .lines-tbl .colx:hover{background:#fee4e2;color:#d92d20}
 .lines-tbl.hide-net .c-net,.lines-tbl.hide-net .c-net-th{display:none}
 .lines-tbl.hide-in .c-in,.lines-tbl.hide-in .c-in-th{display:none}
+.bgrid .colx{margin-left:4px;border:0;background:transparent;color:var(--muted);opacity:.55;font:400 10px/1 system-ui;cursor:pointer;padding:2px 3px;vertical-align:middle;border-radius:4px}
+.bgrid .colx:hover{background:#fee4e2;color:#d92d20}
+.bgrid.hide-bnet .c-net,.bgrid.hide-bnet .c-net-th{display:none}
+.bgrid.hide-bin .c-in,.bgrid.hide-bin .c-in-th{display:none}
 @media (max-width:760px){
   #viewRoot{padding:10px 10px 16px}
   .doc-head{padding:9px 11px;margin-bottom:9px}
@@ -715,6 +719,19 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
   .lines-tbl .li-price,.lines-tbl .li-price-in{font-size:12px}
   .lines-tbl .line-del{width:24px;height:24px;font-size:14px}
   .bgrid{min-width:600px}
+  .bk-tbl th,.bk-tbl td{padding:7px 5px;font-size:11.5px;white-space:nowrap}
+
+  .bgrid.hide-bnet,.bgrid.hide-bin{min-width:0;width:100%}
+  .bgrid.hide-bnet .c-unit,.bgrid.hide-bin .c-unit{width:46px!important}
+  .bgrid.hide-bnet .c-safe,.bgrid.hide-bin .c-safe{width:62px!important}
+  .bgrid.hide-bnet .c-net-th,.bgrid.hide-bnet .c-in-th,.bgrid.hide-bin .c-net-th,.bgrid.hide-bin .c-in-th{width:76px!important}
+  .bgrid.hide-bnet .c-del,.bgrid.hide-bin .c-del{width:24px!important}
+  .bgrid.hide-bnet th,.bgrid.hide-bin th{padding:6px 3px;font-size:10.5px}
+  .bgrid.hide-bnet .c-code,.bgrid.hide-bnet .c-code-th,
+  .bgrid.hide-bnet .c-spec,.bgrid.hide-bnet .c-spec-th,
+  .bgrid.hide-bin .c-code,.bgrid.hide-bin .c-code-th,
+  .bgrid.hide-bin .c-spec,.bgrid.hide-bin .c-spec-th{display:none}
+  .bgrid.hide-bnet td,.bgrid.hide-bin td{padding:5px 3px}
   .doc-total{padding:10px 2px 2px}
   .doc-total>span{padding:6px 9px;font-size:12px}
   .doc-total>span b{font-size:13.5px}
@@ -875,7 +892,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.10 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.11 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -1897,6 +1914,7 @@ function startApp() {
   renderNav();
   const initial = (location.hash || '').replace(/^#\//, '') || 'dash';
   route(TITLES[initial] ? initial : 'dash', true);
+  try { initAutoBackup(); } catch (e) { }
   if (!AIState.greeted) { AIState.greeted = true; setTimeout(() => aiGreeting(), 400); }
 }
 
@@ -2487,8 +2505,8 @@ function viewReport(kind) {
     '<div style="margin-top:14px"><button class="btn sm" id="rClear">清除筛选</button></div></div>'
     : '<div class="tbl-empty"><div class="big">还没有' + (isT ? '调库' : meta.label) + '</div><div class="sm">点右上角「+ 新建' + meta.label + '」开始第一张单据</div></div>';
   const colspan = isT ? 8 : 9;
-  return '<div class="page-head"><div><h1>' + meta.label.replace('单', '报表') + '</h1><p>日期区间、仓库、分类、状态、经手人、金额排序皆可筛选，支持导出 CSV 与打印</p></div>' +
-    '<div class="sp"><button class="btn" id="expCsv">导出 CSV</button><button class="btn" id="printRpt">打印</button><button class="btn pri" data-goto="' + meta.view + '">+ 新建' + meta.label + '</button></div></div>' +
+  return '<div class="page-head"><div><h1>' + meta.label.replace('单', '报表') + '</h1><p>日期区间、仓库、分类、状态、经手人、金额排序皆可筛选，支持导出 Excel 与打印</p></div>' +
+    '<div class="sp"><button class="btn" id="expCsv">导出 Excel</button><button class="btn" id="printRpt">打印</button><button class="btn pri" data-goto="' + meta.view + '">+ 新建' + meta.label + '</button></div></div>' +
     '<div class="card' + (S.ui.fOpen ? ' f-open' : '') + '"><div class="card-bd">' +
     '<div class="qranges">' + [['today', '今天'], ['7', '近 7 天'], ['month', '本月'], ['all', '全部']].map(([k, lb]) =>
       '<button class="btn sm' + (rangeKey === k ? ' on' : '') + '" data-range="' + k + '">' + lb + '</button>').join('') + '</div>' +
@@ -2573,10 +2591,36 @@ function exportDocCsv(kind) {
   exportCSV(meta.label + '_' + today() + '.csv', head, rows);
 }
 function exportCSV(filename, headers, rows) {
+  // 统一导出为 Excel 工作簿（.xlsx），可以直接用 Excel / WPS 打开
+  const name = filename.replace(/\.csv$/i, '.xlsx');
+  const all = [headers].concat(rows);
+  try {
+    if (!window.XLSXLite) throw new Error('xlsx 模块未就绪');
+    const cols = headers.map((h, i) => {
+      let w = String(h).length * 2 + 6;
+      all.slice(0, 60).forEach(r => {
+        const s = String(r[i] == null ? '' : r[i]);
+        let len = 0;
+        for (let k = 0; k < s.length; k++) len += s.charCodeAt(k) > 255 ? 2 : 1;
+        if (len + 2 > w) w = len + 2;
+      });
+      return Math.min(60, Math.max(10, w));
+    });
+    const wrows = all.map((r, ri) => r.map(c => ({
+      v: c == null ? '' : (typeof c === 'number' ? c : String(c)),
+      style: ri === 0 ? 1 : 2
+    })));
+    const bytes = window.XLSXLite.buildXlsx({ name: '数据', rows: wrows, cols, freeze: 1 });
+    downloadBytes(name, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    notify('已导出 ' + name, 'ok');
+    return;
+  } catch (e) {
+    // 兜底：退回 CSV
+  }
   const csv = [headers].concat(rows).map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = filename;
+  a.href = URL.createObjectURL(blob); a.download = filename.replace(/\.csv$/i, '.csv');
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
   notify('已导出 ' + filename, 'ok');
@@ -2798,7 +2842,7 @@ function viewStock() {
     '<button class="btn sm" id="sClear">清除筛选</button></div></div>'
     : '<div class="tbl-empty"><div class="big">还没有物料档案</div><div class="sm">先到「基础数据 → 物料档案」建档或批量添加</div></div>';
   return '<div class="page-head"><div><h1>库存报表</h1><p>按仓库汇总实时结存；默认只显示有库存的物料，支持盘点调整与导出</p></div>' +
-    '<div class="sp"><button class="btn" id="expStock">导出 CSV</button><button class="btn" id="printStock">打印</button><button class="btn pri" data-goto="stockReport" id="refreshStock">刷新</button></div></div>' +
+    '<div class="sp"><button class="btn" id="expStock">导出 Excel</button><button class="btn" id="printStock">打印</button><button class="btn pri" data-goto="stockReport" id="refreshStock">刷新</button></div></div>' +
     '<div class="card' + (S.ui.fOpen ? ' f-open' : '') + '"><div class="card-bd">' +
     '<button type="button" class="f-toggle" id="fToggle">筛选条件 <span class="ar">▾</span></button>' +
     '<div class="filters' + (S.ui.fOpen ? '' : ' f-collapsed') + '">' +
@@ -3144,10 +3188,13 @@ function openBatchItems() {
       catOptions('', '请选择分类') + '<option value="__new">＋ 新建分类…</option></select></div>' +
     '<div class="field" id="bCatNewWrap" style="display:none;margin-top:10px"><label>新建分类名称</label><input class="inp" id="bCatNew" placeholder="例如：劳保"></div>' +
     '<p class="muted" style="font-size:12.3px;line-height:1.7;margin:12px 0 8px">直接在格子里逐行填写，只有<b>物料名称</b>必填；<b>不含税单价 / 含税单价</b>按默认税率自动互算，填一个另一个会跟着变。</p>' +
-    '<div class="bgrid-wrap"><table class="bgrid"><thead><tr><th style="width:28px">#</th><th>物料名称 <span class="req">*</span></th><th style="width:96px">编码</th><th>规格</th>' +
-      '<th style="width:72px">单位</th><th style="width:96px">不含税单价</th><th style="width:96px">含税单价</th><th style="width:84px">安全库存</th><th style="width:32px"></th></tr></thead>' +
+    '<div class="bgrid-wrap"><table class="bgrid"><thead><tr><th style="width:28px">#</th><th>物料名称 <span class="req">*</span></th><th style="width:96px" class="c-code-th">编码</th><th class="c-spec-th">规格</th>' +
+      '<th style="width:72px">单位</th><th style="width:104px" class="c-net-th">不含税单价<button type="button" class="colx" data-bhide="net" title="删除这一列">✕</button></th>' +
+      '<th style="width:104px" class="c-in-th">含税单价<button type="button" class="colx" data-bhide="in" title="删除这一列">✕</button></th>' +
+      '<th style="width:84px">安全库存</th><th style="width:32px"></th></tr></thead>' +
       '<tbody id="bBody"></tbody></table></div>' +
-    '<div style="margin-top:8px;display:flex;align-items:center;gap:8px"><button class="btn sm" id="bAddRow">+ 添加一行</button><span class="muted" id="bCount" style="font-size:12px"></span></div>';
+    '<div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn sm" id="bAddRow">+ 添加一行</button>' +
+      '<span id="bColRestore" style="display:flex;gap:6px"></span><span class="muted" id="bCount" style="font-size:12px"></span></div>';
   const mask = openModal({
     title: '批量添加物料', wide: true, body,
     footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="bSave">批量添加</button>'
@@ -3156,6 +3203,31 @@ function openBatchItems() {
   cs.addEventListener('change', () => { $('#bCatNewWrap', mask).style.display = cs.value === '__new' ? '' : 'none'; });
   const bb = $('#bBody', mask);
   const brate = num(settingsOf().taxRate) / 100;
+  // 批量添加也支持删列：只切换显示，不重绘，已填内容保留
+  const bcols = () => { const st = settingsOf(); if (!st.bcols) st.bcols = { net: true, incl: true }; return st.bcols; };
+  const bgrid = $('.bgrid', mask);
+  const toggleBCols = () => {
+    const c = bcols();
+    bgrid.classList.toggle('hide-bnet', c.net === false);
+    bgrid.classList.toggle('hide-bin', c.incl === false);
+  };
+  const paintBRestore = () => {
+    const box = $('#bColRestore', mask); if (!box) return;
+    const c = bcols(), out = [];
+    if (c.net === false) out.push('<button class="btn sm" type="button" data-bshow="net">恢复不含税单价</button>');
+    if (c.incl === false) out.push('<button class="btn sm" type="button" data-bshow="in">恢复含税单价</button>');
+    box.innerHTML = out.join('');
+    $$('[data-bshow]', box).forEach(b => b.addEventListener('click', () => {
+      bcols()[b.dataset.bshow === 'net' ? 'net' : 'incl'] = true;
+      toggleBCols(); paintBRestore(); persist();
+    }));
+  };
+  $$('[data-bhide]', mask).forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.bhide === 'net' ? 'net' : 'incl', c = bcols();
+    if (c[k === 'net' ? 'incl' : 'net'] === false) { notify('两列单价不能同时删除，至少保留一列', 'err'); return; }
+    c[k] = false; toggleBCols(); paintBRestore(); persist();
+  }));
+  toggleBCols(); paintBRestore();
   const refreshCount = () => {
     const n = $$('.b-name', bb).filter(i => i.value.trim()).length;
     const c = $('#bCount', mask); if (c) c.textContent = n ? '已填 ' + n + ' 行' : '尚未填写';
@@ -3362,7 +3434,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.10 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.11 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3401,16 +3473,19 @@ function viewSettings() {
     '<div class="field" style="display:flex;align-items:flex-end"><button class="btn block" id="clSql">查看建表 SQL</button></div></div>' +
     '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="clSave">保存配置</button><button class="btn" id="clPush">上传到云</button><button class="btn" id="clPull">从云下载</button></div>' +
     '</div></div>' +
-    '<div class="card"><div class="card-hd"><h3>数据</h3></div><div class="card-bd">' +
+    '<div class="card"><div class="card-hd"><h3>数据</h3><span class="sp"><span class="chip ' + (autoBackupOn() ? 'ok' : 'mute') + '">' + (autoBackupOn() ? '自动备份已开启' : '自动备份已关闭') + '</span></span></div><div class="card-bd">' +
     '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">数据默认只存在这台电脑的浏览器里。换电脑或清理浏览器前，先导出备份。</p>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="stExport">导出备份 JSON</button><button class="btn" id="stImport">导入备份</button>' +
+    '<div class="field"><label>每天 00:00 自动备份</label>' +
+    '<label class="switch"><input type="checkbox" id="stAutoBk"' + (autoBackupOn() ? ' checked' : '') + '><span>每天午夜 12 点自动备份一次，存到「报表 → 数据备份」的备份历史里</span></label></div>' +
+    '<div class="note" style="margin-top:10px">自动备份保留最近 ' + BACKUP_KEEP + ' 份（优先清理最旧的自动备份）。它依赖页面处于打开状态才触发；换设备或清缓存前，请仍导出 Excel 存档。</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="stExport">导出 Excel（.xlsx）</button><button class="btn" id="stImport">导入备份</button>' +
     '<button class="btn" id="stSeed">恢复示例数据</button><button class="btn" id="stV1">导入旧版数据</button></div>' +
-    '<input type="file" id="stFile" accept=".json,application/json" class="hidden">' +
-    '<div class="note dan" style="margin-top:14px">危险操作：<a href="javascript:void(0)" id="stWipe" style="color:#b32631;font-weight:600">清空本团队全部业务数据</a>（物料、仓库、单据、日志），操作不可恢复。</div>' +
+    '<input type="file" id="stFile" accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json" class="hidden">' +
+    '<div class="note dan" style="margin-top:14px;display:block">危险操作：<a href="javascript:void(0)" id="stWipe" style="color:#b32631;font-weight:600">清空本团队全部业务数据</a>（物料、仓库、单据、日志），操作不可恢复。</div>' +
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.10 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.11 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -3541,9 +3616,16 @@ function mountSettings() {
   $('#clSql').addEventListener('click', showCloudSql);
   $('#clPush').addEventListener('click', () => cloudSync('push'));
   $('#clPull').addEventListener('click', () => cloudSync('pull'));
-  $('#stExport').addEventListener('click', exportBackup);
+  $('#stExport').addEventListener('click', exportBackupSheet);
+  const autoBk = $('#stAutoBk');
+  if (autoBk) autoBk.addEventListener('change', () => {
+    settingsOf().autoBackup = autoBk.checked;
+    if (autoBk.checked) { maybeAutoBackup(true); scheduleAutoBackup(); }
+    persist(); notify(autoBk.checked ? '已开启每天 00:00 自动备份' : '已关闭自动备份', 'ok');
+    render(); renderNav();
+  });
   $('#stImport').addEventListener('click', () => $('#stFile').click());
-  $('#stFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importBackup(f); e.target.value = ''; });
+  $('#stFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importBackupSheet(f); e.target.value = ''; });
   $('#stSeed').addEventListener('click', () => confirmBox('恢复示例数据', '将用示例物料与仓库覆盖当前基础数据，单据保留。确定吗？', () => {
     const s = seedData(), d = data();
     d.items = s.items; d.warehouses = s.warehouses; d.suppliers = s.suppliers; d.customers = s.customers;
@@ -3557,33 +3639,561 @@ function mountSettings() {
     logAct('清空业务数据', '由 ' + displayName(DB.sess.u) + ' 执行'); persist(); notify('已清空', 'ok'); render(); renderNav();
   }, '确认清空'));
 }
+/* ---------- XLSX 读写（无依赖，内联） ---------- */
+/* xlsx-lite: 无依赖的极简 XLSX 读写（写：store 方式 zip；读：支持 store + deflate） */
+(function (root) {
+  /* ---- CRC32 ---- */
+  var CRC_TABLE = (function () {
+    var t = new Int32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c;
+    }
+    return t;
+  })();
+  function crc32(buf) {
+    var c = -1;
+    for (var i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ -1) >>> 0;
+  }
+
+  /* ---- UTF-8 ---- */
+  function utf8(str) {
+    var out = [], i, c;
+    for (i = 0; i < str.length; i++) {
+      c = str.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+      else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < str.length) {
+        var c2 = str.charCodeAt(++i);
+        var cp = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
+        out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+      } else out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    }
+    return new Uint8Array(out);
+  }
+  function fromUtf8(bytes) {
+    var s = '', i = 0, c;
+    while (i < bytes.length) {
+      c = bytes[i++];
+      if (c < 0x80) s += String.fromCharCode(c);
+      else if (c < 0xE0) s += String.fromCharCode(((c & 31) << 6) | (bytes[i++] & 63));
+      else if (c < 0xF0) s += String.fromCharCode(((c & 15) << 12) | ((bytes[i++] & 63) << 6) | (bytes[i++] & 63));
+      else {
+        var cp = (((c & 7) << 18) | ((bytes[i++] & 63) << 12) | ((bytes[i++] & 63) << 6) | (bytes[i++] & 63)) - 0x10000;
+        s += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 1023));
+      }
+    }
+    return s;
+  }
+
+  /* ---- ZIP (store) ---- */
+  function zipStore(files) {
+    var chunks = [], central = [], offset = 0, i;
+    var now = new Date();
+    var dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+    var dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+    for (i = 0; i < files.length; i++) {
+      var name = utf8(files[i].name), data = files[i].data;
+      var crc = crc32(data);
+      var lh = new Uint8Array(30 + name.length);
+      var dv = new DataView(lh.buffer);
+      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true);
+      dv.setUint16(8, 0, true); dv.setUint16(10, dosTime, true); dv.setUint16(12, dosDate, true);
+      dv.setUint32(14, crc, true); dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+      dv.setUint16(26, name.length, true); dv.setUint16(28, 0, true);
+      lh.set(name, 30);
+      chunks.push(lh, data);
+      var cd = new Uint8Array(46 + name.length), cv = new DataView(cd.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, offset, true);
+      cd.set(name, 46);
+      central.push(cd);
+      offset += lh.length + data.length;
+    }
+    var cdSize = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true); ev.setUint16(20, 0, true);
+    var all = chunks.concat(central, [eocd]);
+    var total = all.reduce(function (a, b) { return a + b.length; }, 0);
+    var out = new Uint8Array(total), p = 0;
+    all.forEach(function (c) { out.set(c, p); p += c.length; });
+    return out;
+  }
+
+  /* ---- INFLATE (raw deflate) ---- */
+  var LBASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  var LEXT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  var DBASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  var DEXT = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+
+  function buildTree(lengths) {
+    var blCount = new Array(16).fill(0), i, code = 0, next = new Array(16).fill(0), trees = [];
+    for (i = 0; i < lengths.length; i++) if (lengths[i]) blCount[lengths[i]]++;
+    for (i = 1; i < 16; i++) { code = (code + blCount[i - 1]) << 1; next[i] = code; }
+    var maps = [];
+    for (i = 1; i < 16; i++) maps[i] = new Map();
+    for (i = 0; i < lengths.length; i++) {
+      var len = lengths[i];
+      if (!len) continue;
+      maps[len].set(next[len]++, i);
+    }
+    return maps;
+  }
+  function inflateRaw(data) {
+    var pos = 0, bitbuf = 0, bitcnt = 0;
+    function bits(n) {
+      while (bitcnt < n) { bitbuf |= (data[pos++] || 0) << bitcnt; bitcnt += 8; }
+      var v = bitbuf & ((1 << n) - 1);
+      bitbuf >>>= n; bitcnt -= n;
+      return v;
+    }
+    function decode(trees) {
+      var code = 0;
+      for (var len = 1; len <= 15; len++) {
+        code = (code << 1) | bits(1);
+        var m = trees[len];
+        if (m && m.has(code)) return m.get(code);
+      }
+      throw new Error('bad huffman code');
+    }
+    var out = [], outLen = 0;
+    function put(b) { out.push(b); outLen++; }
+    var fixedLit = null, fixedDist = null;
+    function fixed() {
+      if (!fixedLit) {
+        var l = new Array(288);
+        for (var i = 0; i < 144; i++) l[i] = 8;
+        for (; i < 256; i++) l[i] = 9;
+        for (; i < 280; i++) l[i] = 7;
+        for (; i < 288; i++) l[i] = 8;
+        fixedLit = buildTree(l);
+        fixedDist = buildTree(new Array(30).fill(5));
+      }
+    }
+    var last = 0;
+    while (!last) {
+      last = bits(1);
+      var type = bits(2);
+      if (type === 0) {
+        bitbuf = 0; bitcnt = 0;
+        var len = data[pos] | (data[pos + 1] << 8); pos += 4;
+        for (var i2 = 0; i2 < len; i2++) put(data[pos++]);
+      } else {
+        var lit, dist;
+        if (type === 1) { fixed(); lit = fixedLit; dist = fixedDist; }
+        else if (type === 2) {
+          var hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+          var order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+          var clen = new Array(19).fill(0);
+          for (var j = 0; j < hclen; j++) clen[order[j]] = bits(3);
+          var ct = buildTree(clen), lens = [];
+          while (lens.length < hlit + hdist) {
+            var sym = decode(ct);
+            if (sym < 16) lens.push(sym);
+            else {
+              var rep, val = 0;
+              if (sym === 16) { val = lens[lens.length - 1]; rep = 3 + bits(2); }
+              else if (sym === 17) rep = 3 + bits(3);
+              else rep = 11 + bits(7);
+              while (rep--) lens.push(val);
+            }
+          }
+          lit = buildTree(lens.slice(0, hlit));
+          dist = buildTree(lens.slice(hlit));
+        } else throw new Error('bad block type');
+        for (;;) {
+          var s = decode(lit);
+          if (s < 256) put(s);
+          else if (s === 256) break;
+          else {
+            var li = s - 257, l2 = LBASE[li] + bits(LEXT[li]);
+            var ds = decode(dist), d2 = DBASE[ds] + bits(DEXT[ds]);
+            for (var k = 0; k < l2; k++) out.push(out[outLen - d2]), outLen++;
+          }
+        }
+      }
+    }
+    return new Uint8Array(out);
+  }
+
+  /* ---- unzip ---- */
+  function unzip(buf) {
+    var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), i;
+    var eocd = -1;
+    for (i = buf.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error('不是有效的 xlsx（zip 结构缺失）');
+    var count = dv.getUint16(eocd + 10, true), cdOff = dv.getUint32(eocd + 16, true);
+    var files = {}, p = cdOff;
+    for (i = 0; i < count; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      var method = dv.getUint16(p + 10, true);
+      var csize = dv.getUint32(p + 20, true);
+      var nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), cmtLen = dv.getUint16(p + 32, true);
+      var lho = dv.getUint32(p + 42, true);
+      var name = fromUtf8(buf.subarray(p + 46, p + 46 + nameLen));
+      var lnLen = dv.getUint16(lho + 26, true), leLen = dv.getUint16(lho + 28, true);
+      var dataStart = lho + 30 + lnLen + leLen;
+      var raw = buf.subarray(dataStart, dataStart + csize);
+      files[name] = method === 0 ? raw : inflateRaw(raw);
+      p += 46 + nameLen + extraLen + cmtLen;
+    }
+    return files;
+  }
+
+  /* ---- XML helpers ---- */
+  function xmlEsc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+  }
+  function colName(n) {
+    var s = '';
+    while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; }
+    return s;
+  }
+  var CT = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+
+  /* rows: [{cells:[{v,style}], height}] 或 二维字符串数组 */
+  function buildXlsx(ws) {
+    var rows = ws.rows;
+    var sheetRows = rows.map(function (row, ri) {
+      var cells = row.cells || row;
+      var r = ri + 1;
+      var xml = cells.map(function (cell, ci) {
+        var v = cell && cell.v !== undefined ? cell.v : cell;
+        if (v === '' || v == null) return '';
+        var ref = colName(ci + 1) + r;
+        var s = cell && cell.style ? ' s="' + cell.style + '"' : '';
+        var isNum = typeof v === 'number';
+        return '<c r="' + ref + '"' + s + (isNum ? '' : ' t="inlineStr"') + '>' +
+          (isNum ? '<v>' + v + '</v>' : '<is><t xml:space="preserve">' + xmlEsc(v) + '</t></is>') + '</c>';
+      }).join('');
+      var h = row.height ? ' ht="' + row.height + '" customHeight="1"' : '';
+      return '<row r="' + r + '"' + h + '>' + xml + '</row>';
+    }).join('');
+    var cols = (ws.cols || []).map(function (w, i) {
+      return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+    }).join('');
+    var freeze = ws.freeze
+      ? '<pane ySplit="' + ws.freeze + '" topLeftCell="A' + (ws.freeze + 1) + '" activePane="bottomLeft" state="frozen"/>' : '';
+    var sheetXml = CT +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">' +
+      freeze + '</sheetView></sheetViews>' +
+      (cols ? '<cols>' + cols + '</cols>' : '') +
+      '<sheetData>' + sheetRows + '</sheetData></worksheet>';
+
+    var styles = CT +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="2"><font><sz val="11"/><name val="Microsoft YaHei"/></font>' +
+      '<font><b/><sz val="11"/><color rgb="FF1F2937"/><name val="Microsoft YaHei"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFEEF3FB"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
+      '<border><left style="thin"><color rgb="FFD6DEEA"/></left><right style="thin"><color rgb="FFD6DEEA"/></right>' +
+      '<top style="thin"><color rgb="FFD6DEEA"/></top><bottom style="thin"><color rgb="FFD6DEEA"/></bottom><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="3">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">' +
+      '<alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">' +
+      '<alignment vertical="top" wrapText="1"/></xf>' +
+      '</cellXfs></styleSheet>';
+
+    var workbook = CT +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets><sheet name="' + xmlEsc(ws.name || 'Sheet1') + '" sheetId="1" r:id="rId1"/></sheets></workbook>';
+    var wbRels = CT +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+    var rels = CT +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+    var contentTypes = CT +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>';
+
+    return zipStore([
+      { name: '[Content_Types].xml', data: utf8(contentTypes) },
+      { name: '_rels/.rels', data: utf8(rels) },
+      { name: 'xl/workbook.xml', data: utf8(workbook) },
+      { name: 'xl/_rels/workbook.xml.rels', data: utf8(wbRels) },
+      { name: 'xl/styles.xml', data: utf8(styles) },
+      { name: 'xl/worksheets/sheet1.xml', data: utf8(sheetXml) }
+    ]);
+  }
+
+  function decodeXmlEntities(s) {
+    return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(+d); })
+      .replace(/&amp;/g, '&');
+  }
+
+  function readXlsx(buf) {
+    var files = unzip(buf), text = function (n) { return files[n] ? fromUtf8(files[n]) : ''; };
+    var shared = [];
+    var ss = text('xl/sharedStrings.xml');
+    if (ss) {
+      (ss.match(/<si[\s\S]*?<\/si>/g) || []).forEach(function (si) {
+        var ts = si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [];
+        shared.push(ts.map(function (t) { return decodeXmlEntities(t.replace(/<[^>]+>/g, '')); }).join(''));
+      });
+    }
+    // 找到第一张工作表
+    var wb = text('xl/workbook.xml');
+    var sheetFile = 'xl/worksheets/sheet1.xml';
+    var relsTxt = text('xl/_rels/workbook.xml.rels');
+    var m1 = wb.match(/<sheet[^>]*r:id="(rId\d+)"[^>]*\/>/);
+    if (m1 && relsTxt) {
+      var re = new RegExp('<Relationship[^>]*Id="' + m1[1] + '"[^>]*Target="([^"]+)"');
+      var m2 = relsTxt.match(re);
+      if (m2) {
+        var tgt = m2[1].replace(/^\/?xl\//, '').replace(/^\//, '');
+        sheetFile = 'xl/' + tgt;
+      }
+    }
+    var sheet = text(sheetFile) || text('xl/worksheets/sheet1.xml');
+    if (!sheet) throw new Error('xlsx 里没有工作表');
+    var rows = [];
+    (sheet.match(/<row[\s\S]*?<\/row>/g) || []).forEach(function (rowXml) {
+      var rIdx = (rowXml.match(/<row[^>]*r="(\d+)"/) || [])[1];
+      var idx = rIdx ? parseInt(rIdx, 10) - 1 : rows.length;
+      var cells = [];
+      (rowXml.match(/<c[\s\S]*?<\/c>|<c[^>]*\/>/g) || []).forEach(function (cXml) {
+        var ref = (cXml.match(/r="([A-Z]+)\d+"/) || [])[1] || '';
+        var ci = 0;
+        for (var i = 0; i < ref.length; i++) ci = ci * 26 + (ref.charCodeAt(i) - 64);
+        ci = ci ? ci - 1 : cells.length;
+        var t = (cXml.match(/t="([^"]+)"/) || [])[1];
+        var val = '';
+        if (t === 'inlineStr') {
+          var its = cXml.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [];
+          val = its.map(function (x) { return decodeXmlEntities(x.replace(/<[^>]+>/g, '')); }).join('');
+        } else {
+          var v = (cXml.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+          if (v != null) val = t === 's' ? (shared[parseInt(v, 10)] || '') : decodeXmlEntities(v);
+        }
+        cells[ci] = val;
+      });
+      for (var k = 0; k < cells.length; k++) if (cells[k] === undefined) cells[k] = '';
+      rows[idx] = cells;
+    });
+    for (var r = 0; r < rows.length; r++) if (!rows[r]) rows[r] = [];
+    return rows;
+  }
+
+  var api = { buildXlsx: buildXlsx, readXlsx: readXlsx, zipStore: zipStore, unzip: unzip, crc32: crc32, inflateRaw: inflateRaw, utf8: utf8, fromUtf8: fromUtf8 };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.XLSXLite = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* ---------- 数据备份（报表 → 数据备份） ---------- */
 const BACKUP_TABLES = [
-  ['物料', 'items'], ['仓库', 'warehouses'], ['供应商', 'suppliers'], ['客户', 'customers'],
-  ['入库单', 'inbound'], ['出库单', 'outbound'], ['调库单', 'transfers'], ['操作日志', 'logs']
+  ['物料', 'items', 'item'], ['仓库', 'warehouses', 'wh'], ['供应商', 'suppliers', 'party'], ['客户', 'customers', 'party'],
+  ['入库单', 'inbound', 'doc'], ['出库单', 'outbound', 'doc'], ['调库单', 'transfers', 'doc'], ['操作日志', 'logs', 'log']
 ];
 const BACKUP_LABEL_KEY = { '团队信息': 'teamMeta', '成员': 'members', '设置': 'settings' };
+const BACKUP_KEEP = 8;
+function backupStore() {
+  const t = team();
+  if (!Array.isArray(t.backups)) t.backups = [];
+  return t.backups;
+}
+function backupCounts(src) {
+  const d = src || data();
+  const c = (k) => (Array.isArray(d[k]) ? d[k] : []).length;
+  return { items: c('items'), warehouses: c('warehouses'), parties: c('suppliers') + c('customers'), docs: c('inbound') + c('outbound') + c('transfers'), logs: c('logs') };
+}
+function lastTsOf(key) {
+  const arr = data()[key] || [];
+  let mx = 0;
+  arr.forEach(r => { const v = r.updatedAt || r.createdAt || r.ts || 0; if (v > mx) mx = v; });
+  return mx;
+}
+/* 备份总览：每张表一行（记录数 / 最后更新） */
+function backupOverviewRows() {
+  const rows = BACKUP_TABLES.map(([label, key, kind]) => {
+    const n = (data()[key] || []).length;
+    const unit = kind === 'item' ? '种' : kind === 'wh' ? '个' : kind === 'party' ? '家' : kind === 'doc' ? '张' : '条';
+    const ts = lastTsOf(key);
+    return [label, n + ' ' + unit, ts ? shortTime(ts) : '—'];
+  });
+  const t = team();
+  rows.push(['成员', (t.members || []).length + ' 人', t.createdAt ? shortTime(t.createdAt) : '—']);
+  rows.push(['设置 / 分类', '—', '随备份一起保存']);
+  return rows;
+}
+/* 导出/导入用的表：数据表 | 记录数 | 内容(JSON) */
+function backupSheetRows() {
+  const t = team(), d = data();
+  const rows = [['团队信息', 1, JSON.stringify({ name: t.name, inviteCode: t.inviteCode, counters: t.counters || {}, createdAt: t.createdAt || null })]];
+  rows.push(['成员', (t.members || []).length, JSON.stringify(t.members || [])]);
+  BACKUP_TABLES.forEach(([label, key]) => rows.push([label, (d[key] || []).length, JSON.stringify(d[key] || [])]));
+  rows.push(['设置', 1, JSON.stringify(d.settings || {})]);
+  return rows;
+}
+function snapshotPayload() {
+  const t = team(), d = data();
+  return JSON.stringify({
+    name: t.name, counters: t.counters || {}, members: t.members || [],
+    data: {
+      items: d.items, warehouses: d.warehouses, suppliers: d.suppliers, customers: d.customers,
+      inbound: d.inbound, outbound: d.outbound, transfers: d.transfers, logs: d.logs, settings: d.settings
+    }
+  });
+}
+function downloadBytes(filename, bytes, mime) {
+  const blob = new Blob([bytes], { type: mime || 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function buildBackupXlsx() {
+  const rows = [['数据表', '记录数', '内容(JSON)'].map(v => ({ v, style: 1 }))];
+  backupSheetRows().forEach(r => rows.push([{ v: r[0], style: 2 }, { v: r[1], style: 2 }, { v: r[2], style: 2 }]));
+  return XLSXLite.buildXlsx({ name: '全部数据', rows, cols: [16, 10, 120], freeze: 1 });
+}
+function exportBackupSheet() {
+  if (!can('data.backup')) { notify('当前角色没有导出备份权限', 'err'); return; }
+  try {
+    downloadBytes('特牛WMS全部数据_' + today() + '.xlsx', buildBackupXlsx(),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    logAct('导出全部数据', 'Excel 单表'); persist();
+    notify('已导出 Excel，保存好这个文件', 'ok');
+  } catch (e) { notify('导出失败：' + e.message, 'err'); }
+}
+/* 备份历史（存在本机，自动备份保留最近若干份） */
+function takeBackup(kind, silent) {
+  if (!can('data.backup')) { if (!silent) notify('当前角色没有备份权限', 'err'); return null; }
+  const list = backupStore();
+  const payload = snapshotPayload();
+  const rec = {
+    id: 'bk_' + uid(), ts: Date.now(), kind: kind || 'manual',
+    size: payload.length, counts: backupCounts(), payload
+  };
+  list.unshift(rec);
+  // 超出上限时优先删除最旧的自动备份
+  while (list.length > BACKUP_KEEP) {
+    let idx = -1;
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].kind === 'auto') { idx = i; break; }
+    list.splice(idx >= 0 ? idx : list.length - 1, 1);
+  }
+  if (kind === 'manual') logAct('立即备份', '本机备份 · ' + kbText(rec.size));
+  persist();
+  if (!silent) { notify('已备份到本机（可在下方备份历史里恢复）', 'ok'); render(); }
+  return rec;
+}
+const kbText = n => (n >= 1024 * 1024 ? (n / 1024 / 1024).toFixed(2) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+function autoBackupOn() { return settingsOf().autoBackup !== false; }
+function maybeAutoBackup(silent) {
+  if (!autoBackupOn() || !DB.sess || !can('data.backup')) return;
+  const st = settingsOf(), day = today();
+  if (st.lastAutoDate === day) return;
+  takeBackup('auto', true);
+  settingsOf().lastAutoDate = day;
+  logAct('自动备份', '每日 00:00 · ' + day); persist();
+  if (!silent) render();
+}
+let autoBackupTimer = null;
+function scheduleAutoBackup() {
+  if (autoBackupTimer) clearTimeout(autoBackupTimer);
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 8);
+  autoBackupTimer = setTimeout(() => { maybeAutoBackup(false); scheduleAutoBackup(); }, Math.max(2000, next - now));
+}
+function initAutoBackup() {
+  if (!DB.sess) return;
+  maybeAutoBackup(true);
+  scheduleAutoBackup();
+}
+function restoreSnapshot(id) {
+  const rec = backupStore().filter(b => b.id === id)[0];
+  if (!rec) { notify('备份不存在', 'err'); return; }
+  let src = null;
+  try { src = JSON.parse(rec.payload); } catch (e) { src = null; }
+  if (!src || !src.data) { notify('这份备份已损坏，无法恢复', 'err'); return; }
+  confirmBox('恢复备份', '将用 ' + shortTime(rec.ts) + ' 的备份（' + (rec.kind === 'auto' ? '自动' : '手动') + '）覆盖当前团队业务数据：' +
+    backupCounts(src.data).items + ' 种物料、' + backupCounts(src.data).docs + ' 张单据。<b>当前数据会被替换</b>，确定吗？', () => {
+      applyRestore(src.data, '本机备份 ' + shortTime(rec.ts), src.counters);
+    }, '确认恢复');
+}
+function removeSnapshot(id) {
+  const list = backupStore();
+  const rec = list.filter(b => b.id === id)[0];
+  if (!rec) return;
+  confirmBox('删除备份', '删除 ' + shortTime(rec.ts) + ' 的这份备份？删除后无法恢复。', () => {
+    team().backups = list.filter(b => b.id !== id);
+    logAct('删除备份', shortTime(rec.ts)); persist(); notify('已删除', 'ok'); render();
+  }, '删除');
+}
+function applyRestore(src, label, counters) {
+  const d = data();
+  BACKUP_TABLES.forEach(([, key]) => { if (Array.isArray(src[key])) d[key] = src[key]; });
+  if (src.settings && typeof src.settings === 'object') d.settings = Object.assign({}, d.settings || {}, src.settings);
+  if (counters) team().counters = counters;
+  logAct('恢复数据', label); persist();
+  notify('已恢复全部资料', 'ok'); render(); renderNav();
+}
 function viewBackup() {
-  const d = data(), t = team();
+  const t = team(), d = data();
   const cnt = k => (d[k] || []).length;
   const docs = cnt('inbound') + cnt('outbound') + cnt('transfers');
-  return '<div class="page-head"><div><h1>数据备份</h1><p>把全部资料导出成一张表格存档，随时导入即可整体恢复</p></div></div>' +
+  const list = backupStore();
+  const ovRows = backupOverviewRows().map(r =>
+    '<tr><td><b>' + esc(r[0]) + '</b></td><td class="right num">' + esc(r[1]) + '</td><td class="sub">' + esc(r[2]) + '</td></tr>').join('');
+  const histRows = list.length
+    ? list.map(b => {
+      const kindChip = b.kind === 'auto' ? '<span class="chip">自动</span>' : '<span class="chip pri">手动</span>';
+      const c = b.counts || {};
+      return '<tr><td class="mono">' + shortTime(b.ts) + '</td><td>' + kindChip + '</td>' +
+        '<td class="sub">' + (c.items || 0) + ' 物料 · ' + (c.docs || 0) + ' 单据</td>' +
+        '<td class="sub num">' + kbText(b.size) + '</td>' +
+        '<td><div class="acts"><button class="btn sm" data-bkrestore="' + b.id + '">恢复</button>' +
+        '<button class="btn sm" data-bkdown="' + b.id + '">下载</button>' +
+        '<button class="btn sm dan" data-bkdel="' + b.id + '">删除</button></div></td></tr>';
+    }).join('')
+    : '<tr><td colspan="5"><div class="tbl-empty" style="padding:16px"><div class="big">还没有本机备份</div><div class="sm">点上方「立即备份」，或开启每日自动备份</div></div></td></tr>';
+  const autoOn = autoBackupOn();
+  return '<div class="page-head"><div><h1>数据备份</h1><p>导出 Excel 存档、本机备份、每天 00:00 自动备份</p></div></div>' +
     '<div class="kpis" style="margin-bottom:14px">' +
     '<div class="kpi"><div class="lb"><span class="ic">' + ICON.base + '</span>物料档案</div><div class="vl">' + cnt('items') + '<small>种</small></div><div class="ft">' + cnt('warehouses') + ' 个仓库</div></div>' +
     '<div class="kpi teal"><div class="lb"><span class="ic">' + ICON.inbound + '</span>业务单据</div><div class="vl">' + docs + '<small>张</small></div><div class="ft">入 ' + cnt('inbound') + ' · 出 ' + cnt('outbound') + ' · 调 ' + cnt('transfers') + '</div></div>' +
     '<div class="kpi"><div class="lb"><span class="ic">' + ICON.member + '</span>往来单位</div><div class="vl">' + (cnt('suppliers') + cnt('customers')) + '<small>家</small></div><div class="ft">供应商 ' + cnt('suppliers') + ' · 客户 ' + cnt('customers') + '</div></div>' +
-    '<div class="kpi"><div class="lb"><span class="ic">' + ICON.log + '</span>操作日志</div><div class="vl">' + cnt('logs') + '<small>条</small></div><div class="ft">' + esc(t.name || '') + ' · ' + ((t.members || []).length) + ' 名成员</div></div>' +
+    '<div class="kpi"><div class="lb"><span class="ic">' + ICON.log + '</span>本机备份</div><div class="vl">' + list.length + '<small>份</small></div><div class="ft">' + (autoOn ? '每日 00:00 自动备份已开启' : '自动备份已关闭') + '</div></div>' +
     '</div>' +
-    '<div class="card"><div class="card-hd"><h3>导出一张表（推荐）</h3><span class="sp"><span class="chip pri">CSV · Excel 可直接打开</span></span></div><div class="card-bd">' +
-    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.85">生成一个 CSV：每行是一张数据表（物料、仓库、供应商、客户、入库单、出库单、调库单、操作日志、设置、成员），第二列保留该表的完整内容。既能当存档清单查看，也能原样导回来恢复全部资料。</p>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="bkExport">导出全部数据（CSV）</button>' +
+    '<div class="card"><div class="card-hd"><h3>备份总览</h3><span class="sp"><span class="chip">数据表 · 记录数 · 最后更新</span></span></div>' +
+    '<div class="card-bd tight"><div class="tbl-wrap"><table class="tbl bk-tbl"><thead><tr><th>数据表</th><th class="right">记录数</th><th>最后更新</th></tr></thead><tbody>' + ovRows + '</tbody></table></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>导出 / 立即备份</h3><span class="sp"><span class="chip pri">Excel (.xlsx)</span></span></div><div class="card-bd">' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.85">「导出 Excel」生成一个真正的 .xlsx：第一列数据表、第二列记录数、第三列该表完整内容，表头冻结、自动换行，可直接用 Excel 打开存档，也能原样导回来恢复。</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bkNow">立即备份（存本机）</button>' +
+    '<button class="btn pri" id="bkExport">导出 Excel（.xlsx）</button>' +
     '<button class="btn" id="bkExportJson">另存 JSON 备份</button></div></div></div>' +
+    '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>备份历史</h3><span class="sp"><span class="chip mute">保留最近 ' + BACKUP_KEEP + ' 份</span></span></div>' +
+    '<div class="card-bd tight"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>时间</th><th>来源</th><th>数据量</th><th class="right">大小</th><th>操作</th></tr></thead><tbody>' + histRows + '</tbody></table></div></div></div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>导入恢复</h3><span class="sp"><span class="chip mute">覆盖当前团队数据</span></span></div><div class="card-bd">' +
-    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.85">选择本页导出的 CSV（或 JSON 备份）即可恢复：物料、仓库、往来单位、全部单据、操作日志与设置都会被备份内容替换；团队成员与登录账号不受影响。执行前会再确认一次。</p>' +
-    '<input type="file" id="bkFile" accept=".csv,.json,text/csv,application/json" style="display:none">' +
-    '<button class="btn" id="bkImport">选择文件并恢复</button></div></div>';
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.85">选择本页导出的 Excel（.xlsx），或 CSV / JSON 备份即可恢复：物料、仓库、往来单位、全部单据、操作日志与设置都会被备份内容替换；团队成员与登录账号不受影响。执行前会再确认一次。</p>' +
+    '<input type="file" id="bkFile" accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json" style="display:none">' +
+    '<button class="btn" id="bkImport">选择文件并恢复</button>' +
+    '<span class="muted" style="margin-left:10px;font-size:12px">自动备份：' + (autoOn ? '每天 00:00 已开启（可在设置里关闭）' : '已关闭（到设置里开启）') + '</span></div></div>';
 }
 function mountBackup() {
+  const now = $('#bkNow'); if (now) now.addEventListener('click', () => takeBackup('manual'));
   const ex = $('#bkExport'); if (ex) ex.addEventListener('click', exportBackupSheet);
   const ej = $('#bkExportJson'); if (ej) ej.addEventListener('click', exportBackup);
   const file = $('#bkFile'), btn = $('#bkImport');
@@ -3591,20 +4201,14 @@ function mountBackup() {
     btn.addEventListener('click', () => file.click());
     file.addEventListener('change', () => { const f = file.files[0]; if (f) importBackupSheet(f); file.value = ''; });
   }
-}
-function backupSheetRows() {
-  const t = team(), d = data();
-  const rows = [['团队信息', JSON.stringify({ name: t.name, inviteCode: t.inviteCode, counters: t.counters || {}, createdAt: t.createdAt || null })]];
-  rows.push(['成员', JSON.stringify(t.members || [])]);
-  BACKUP_TABLES.forEach(([label, key]) => rows.push([label, JSON.stringify(d[key] || [])]));
-  rows.push(['设置', JSON.stringify(d.settings || {})]);
-  return rows;
-}
-function exportBackupSheet() {
-  if (!can('data.backup')) { notify('当前角色没有导出备份权限', 'err'); return; }
-  exportCSV('特牛WMS全部数据_' + today() + '.csv', ['数据表', '内容(JSON)'], backupSheetRows());
-  logAct('导出全部数据', 'CSV 单表备份'); persist();
-  notify('已导出全部数据，保存好这个表格', 'ok');
+  $$('[data-bkrestore]').forEach(b => b.addEventListener('click', () => restoreSnapshot(b.dataset.bkrestore)));
+  $$('[data-bkdel]').forEach(b => b.addEventListener('click', () => removeSnapshot(b.dataset.bkdel)));
+  $$('[data-bkdown]').forEach(b => b.addEventListener('click', () => {
+    const rec = backupStore().filter(x => x.id === b.dataset.bkdown)[0];
+    if (!rec) return;
+    downloadBytes('特牛WMS备份_' + shortTime(rec.ts).replace(/[^\d]/g, '') + '.json', rec.payload, 'application/json');
+    notify('已下载这份备份', 'ok');
+  }));
 }
 // 容错 CSV 解析：支持引号包裹、字段内换行与引号转义
 function parseCsvText(text) {
@@ -3623,54 +4227,74 @@ function parseCsvText(text) {
   if (cell !== '' || row.length) { row.push(cell); out.push(row); }
   return out;
 }
+function rowsToSource(rows, label) {
+  const src = {};
+  const head = (rows[0] || []).map(x => String(x || '').trim());
+  const iLabel = Math.max(0, head.findIndex(h => h.indexOf('数据表') >= 0));
+  const iJson = head.findIndex(h => h.indexOf('内容') >= 0);
+  rows.slice(1).forEach(row => {
+    if (!row) return;
+    const key0 = String(row[iLabel] == null ? '' : row[iLabel]).trim();
+    if (!key0 || key0 === '数据表') return;
+    const raw = row[iJson < 0 ? 2 : iJson] == null ? '' : String(row[iJson < 0 ? 2 : iJson]);
+    if (!raw) return;
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) { return; }
+    const bean = BACKUP_LABEL_KEY[key0];
+    if (bean === 'teamMeta') { src.name = parsed.name; src.counters = parsed.counters; }
+    else if (bean === 'members') src.members = parsed;
+    else if (bean === 'settings') src.settings = parsed;
+    else {
+      const hit = BACKUP_TABLES.filter(([lb]) => lb === key0)[0];
+      if (hit) src[hit[1]] = parsed;
+    }
+  });
+  return src;
+}
 function importBackupSheet(file) {
   if (!can('data.restore')) { notify('当前角色没有导入恢复权限', 'err'); return; }
-  const fr = new FileReader();
-  fr.onload = () => {
-    let src = null, label = file.name;
-    try {
-      const txt = String(fr.result).replace(/^\uFEFF/, '');
-      if (/^\s*[{[]/.test(txt)) {
-        let obj = JSON.parse(txt);
-        const t = obj.team || obj;
-        if (t && t.data) {
-          src = Object.assign({}, t.data);
-          src.counters = t.counters;
-          src.name = t.name;
-        } else src = obj;
-      } else {
-        src = {};
-        parseCsvText(txt).forEach(row => {
-          if (!row || !row.length) return;
-          const key0 = String(row[0] || '').trim();
-          if (!key0 || key0 === '数据表') return;
-          const raw = row[1] == null ? '' : String(row[1]);
-          const parsed = (() => { try { return JSON.parse(raw); } catch (e) { return null; } })();
-          if (parsed == null) return;
-          const bean = BACKUP_LABEL_KEY[key0];
-          if (bean === 'teamMeta') { src.name = parsed.name; src.counters = parsed.counters; }
-          else if (bean === 'members') src.members = parsed;
-          else if (bean === 'settings') src.settings = parsed;
-          else {
-            const hit = BACKUP_TABLES.filter(([lb]) => lb === key0)[0];
-            if (hit) src[hit[1]] = parsed;
-          }
-        });
-      }
-    } catch (e) { src = null; }
-    if (!src || (!Array.isArray(src.items) && !Array.isArray(src.inbound))) { notify('文件解析失败：请选择本页导出的 CSV 或 JSON 备份', 'err'); return; }
-    const nItems = (src.items || []).length, nDocs = (src.inbound || []).length + (src.outbound || []).length + (src.transfers || []).length;
-    confirmBox('导入恢复', '将用「' + esc(label) + '」覆盖当前团队数据：' + nItems + ' 种物料、' + nDocs + ' 张单据，以及仓库、往来单位、日志与设置。<b>当前这些数据会被替换，不可撤销</b>。确定恢复吗？', () => {
-      const d = data();
-      BACKUP_TABLES.forEach(([, key]) => { if (Array.isArray(src[key])) d[key] = src[key]; });
-      if (src.settings && typeof src.settings === 'object') d.settings = Object.assign({}, d.settings || {}, src.settings);
-      if (src.counters) team().counters = src.counters;
-      logAct('导入全部数据', label); persist();
-      notify('已恢复全部资料', 'ok'); render(); renderNav();
+  const name = file.name || '备份文件';
+  const isXlsx = /\.xlsx$/i.test(name) || /sheet|excel/i.test(file.type || '');
+  const done = (src) => {
+    if (!src || (!Array.isArray(src.items) && !Array.isArray(src.inbound))) {
+      notify('文件解析失败：请选择本页导出的 Excel 或 JSON 备份', 'err'); return;
+    }
+    const c = backupCounts(src);
+    confirmBox('导入恢复', '将用「' + esc(name) + '」覆盖当前团队数据：' + c.items + ' 种物料、' + c.docs + ' 张单据，以及仓库、往来单位、日志与设置。<b>当前这些数据会被替换，不可撤销</b>。确定恢复吗？', () => {
+      applyRestore(src, name, src.counters);
     }, '确认恢复');
   };
-  fr.readAsText(file);
+  const fr = new FileReader();
+  if (isXlsx) {
+    fr.onload = () => {
+      try {
+        const rows = XLSXLite.readXlsx(new Uint8Array(fr.result));
+        done(rowsToSource(rows, name));
+      } catch (e) { notify('Excel 解析失败：' + e.message, 'err'); }
+    };
+    fr.readAsArrayBuffer(file);
+  } else {
+    fr.onload = () => {
+      let src = null;
+      try {
+        const txt = String(fr.result).replace(/^\uFEFF/, '');
+        if (/^\s*[{[]/.test(txt)) {
+          const obj = JSON.parse(txt);
+          const t = obj.team || obj;
+          if (t && t.data) {
+            src = Object.assign({}, t.data);
+            src.counters = t.counters; src.name = t.name;
+          } else src = obj;
+        } else {
+          src = rowsToSource(parseCsvText(txt), name);
+        }
+      } catch (e) { src = null; }
+      done(src);
+    };
+    fr.readAsText(file);
+  }
 }
+
 function exportBackup() {
   const payload = { app: 'zcwms', v: 2, exportedAt: new Date().toISOString(), team: team() };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
