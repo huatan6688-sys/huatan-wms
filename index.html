@@ -892,7 +892,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.13 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.13.1 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -3438,7 +3438,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.13 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.13.1 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3495,7 +3495,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.13 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.13.1 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -4488,7 +4488,7 @@ async function cloudAutoCheck() {
 /* ---------- 行级实时同步（v2.13） ---------- */
 const K_ROWBASE = 'zcwms.v2.rowbase';
 const ROW_TBLS = ['items', 'warehouses', 'suppliers', 'customers', 'inbound', 'outbound', 'transfers', 'logs'];
-const RT = { ws: null, on: false, timer: null, hb: null, tries: 0, joinRef: 0 };
+const RT = { ws: null, on: false, timer: null, hb: null, tries: 0, joinRef: 0, catchUp: false };
 function rowMode() { return cloudCfg().mode === 'rows'; }
 function rowBase() { return Store.readJSON(K_ROWBASE, {}) || {}; }
 function saveRowBase(m) { Store.writeJSON(K_ROWBASE, m); }
@@ -4595,6 +4595,36 @@ async function cloudRowsPullAll(ask) {
     confirmBox('从云端拉取全部', '云端共有 ' + arr.length + ' 行数据，将替换本机现有资料（拉取前自动在本机备份）。确定吗？', apply, '覆盖并拉取');
   } catch (e) { notify('拉取失败：' + (e.message || e), 'err'); }
 }
+/* 订阅成功（或断线重连成功）后补齐空档期：只覆盖本机没有改动的行，本机待上传的改动一律保留 */
+async function cloudRowsCatchUp() {
+  if (!rowMode() || !cloudReady() || !DB.sess) return;
+  if (RT.catchUp) return;
+  RT.catchUp = true;
+  try {
+    const code = cloudCode();
+    const res = await fetch(cloudRowsBase() + '?team_code=eq.' + encodeURIComponent(code) + '&select=tbl,id,body,deleted&limit=5000', { headers: cloudHeaders() });
+    if (!res.ok) return;
+    const arr = await res.json();
+    const map = localRowMap(), base = rowBase(), nb = Object.assign({}, base);
+    let n = 0;
+    arr.forEach(r => {
+      if (!r || !r.tbl) return;
+      const k = r.tbl + '::' + r.id, local = map[k];
+      if (local && base[k] !== rowHash(JSON.stringify(local.body))) return;   // 本机有未上传改动 → 留给本机推送
+      if (!r.deleted && local && base[k] === rowHash(JSON.stringify(r.body))) return; // 完全一致，跳过
+      applyRemoteRow(r);
+      if (r.deleted) delete nb[k]; else nb[k] = rowHash(JSON.stringify(r.body || {}));
+      n++;
+    });
+    if (n) {
+      saveRowBase(nb); persist({ silent: true });
+      const busy = !!pendingDoc || !!document.querySelector('#modalRoot .mask');
+      if (!busy) { render(); renderNav(); }
+      notify('补齐 ' + n + ' 条云端更新', 'ok');
+    }
+  } catch (e) {
+  } finally { RT.catchUp = false; }
+}
 function cloudRealtimeStop() {
   if (RT.hb) { clearInterval(RT.hb); RT.hb = null; }
   if (RT.timer) { clearTimeout(RT.timer); RT.timer = null; }
@@ -4627,6 +4657,10 @@ function cloudRealtimeStart() {
   ws.onmessage = ev => {
     let m = null;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.event === 'system' && m.payload && m.payload.status === 'ok' && String(m.payload.extension || '').indexOf('postgres') === 0) {
+      setTimeout(() => { try { cloudRowsCatchUp(); } catch (e) { } }, 400);
+      return;
+    }
     if (m.event !== 'postgres_changes' || !m.payload) return;
     const dt = m.payload.data || {};
     const rec = dt.record || dt.new || null;
