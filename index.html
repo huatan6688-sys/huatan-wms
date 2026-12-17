@@ -892,7 +892,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.13.1 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.13.2 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -3438,7 +3438,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.13.1 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.13.2 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3495,7 +3495,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.13.1 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.13.2 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -4550,10 +4550,29 @@ async function cloudRowsPush(silent) {
     if (!silent) { notify('已同步 ' + all.length + ' 条到云端', 'ok'); render(); }
     return true;
   } catch (e) {
-    cloudSaveCfg({ lastErr: String(e.message || e) });
-    if (!silent) notify('同步失败：' + (e.message || e), 'err');
+    const msg = String(e.message || e);
+    cloudSaveCfg({ lastErr: msg });
+    if (/P0001|库存不足/.test(msg)) {
+      const m2 = (msg.match(/"message"\s*:\s*"([^"]+)"/) || [])[1] || msg;
+      guardWarn(m2);
+      return false;
+    }
+    if (!silent) notify('同步失败：' + msg, 'err');
     return false;
   }
+}
+let guardLastMsg = '';
+function guardWarn(m2) {
+  notify('这单没同步上：' + m2, 'err');
+  if (guardLastMsg === m2) return;          // 同一条错误不反复弹
+  guardLastMsg = m2;
+  if (document.querySelector('#modalRoot .mask')) return;
+  openModal({
+    title: '库存不足，这单没同步到云端',
+    body: '<p style="margin:0 0 10px;line-height:1.8">' + esc(m2) + '</p>' +
+      '<p class="muted" style="margin:0;line-height:1.8">多半是同事那边刚把同一批货出了，云端库存不够这单再出。本机单据还留着，可以改小数量、换成别的仓，或先做一笔入库再保存（保存时会重试同步）。</p>',
+    footer: '<button class="btn pri" data-close="1">知道了</button>'
+  });
 }
 async function cloudRowsInit(silent) {
   const base = rowBase();
