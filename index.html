@@ -375,7 +375,9 @@ input[type=number].inp::-webkit-outer-spin-button,input[type=number].inp::-webki
 .doc-view .tot{display:flex;justify-content:flex-end;gap:26px;padding:12px 4px 0;font-size:12.5px}
 .doc-view .sign{display:flex;justify-content:space-between;margin-top:26px;font-size:12px;color:var(--muted)}
 @media print{
-  body{background:#fff}
+  body,body.has-bg,body.printing{background:#fff!important}
+  body.has-bg::before,body::before{display:none!important}
+  #printStage,#printStage .sheet{background:#fff!important}
   .print-area{display:block!important}
 }
 
@@ -661,6 +663,60 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 .tax-wrap{grid-column:span 2}
 .tax-grid{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:12px;min-width:0}
 .tax-grid>.field{min-width:0}
+/* 批量添加：格子录入 */
+.bgrid-wrap{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
+.bgrid{width:100%;border-collapse:collapse;font-size:12.5px;min-width:780px}
+.bgrid th{position:sticky;top:0;z-index:1;background:#f7f9fd;color:var(--muted);font-size:11.5px;font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.bgrid td{padding:5px 4px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.bgrid .inp{height:32px;font-size:12.5px;border-radius:7px;padding:0 8px}
+.bgrid td.c{text-align:center;color:var(--muted);font-size:12px}
+.bgrid .line-del{width:24px;height:24px;line-height:1}
+/* v2.7 手机端明细：两列卡片式，不再横向滚动 */
+@media(max-width:760px){
+  .lines-tbl{min-width:0 !important;table-layout:auto}
+  .lines-tbl thead{display:none}
+  .lines-tbl,.lines-tbl tbody{display:block;width:100%}
+  .lines-tbl tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px;border-bottom:1px solid var(--line2);position:relative}
+  .lines-tbl tbody td{display:block;width:auto !important;padding:0;border:0;text-align:left}
+  .lines-tbl .c-cat{grid-column:1}
+  .lines-tbl .c-item{grid-column:2}
+  .lines-tbl .c-avail{display:none}
+  .lines-tbl .c-qty{grid-column:1}
+  .lines-tbl .c-net{grid-column:1}
+  .lines-tbl .c-in{grid-column:2}
+  .lines-tbl .c-amt{grid-column:1;text-align:left;font-weight:700;font-size:13px;padding-top:4px}
+  .lines-tbl .c-del{grid-column:2;justify-self:end;align-self:center}
+  .lines-tbl .c-qty::before,.lines-tbl .c-net::before,.lines-tbl .c-in::before,.lines-tbl .c-amt::before{display:block;font-size:10.5px;color:var(--muted);margin-bottom:2px;font-weight:500}
+  .lines-tbl .c-qty::before{content:'数量'}
+  .lines-tbl .c-net::before{content:'不含税单价'}
+  .lines-tbl .c-in::before{content:'含税单价'}
+  .lines-tbl .c-amt::before{content:'金额（不含税）';margin-bottom:0}
+  .lines-tbl .inp{height:34px;font-size:12.5px;padding:0 8px}
+  .lines-tbl .line-del{width:28px;height:28px}
+  .bgrid{min-width:0;table-layout:auto}
+  .bgrid thead{display:none}
+  .bgrid,.bgrid tbody{display:block;width:100%}
+  .bgrid tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px;border-bottom:1px solid var(--line2);position:relative}
+  .bgrid tbody td{display:block;padding:0;border:0}
+  .bgrid .c-no,.bgrid .b-no{display:none}
+  .bgrid .c-name{order:1;grid-column:1/-1}
+  .bgrid .c-code{order:2;grid-column:1}
+  .bgrid .c-unit{order:3;grid-column:2}
+  .bgrid .c-spec{order:4;grid-column:1/-1}
+  .bgrid .c-net{order:5;grid-column:1}
+  .bgrid .c-in{order:6;grid-column:2}
+  .bgrid .c-safe{order:7;grid-column:1}
+  .bgrid .c-name::before,.bgrid .c-code::before,.bgrid .c-spec::before,.bgrid .c-unit::before,.bgrid .c-net::before,.bgrid .c-in::before,.bgrid .c-safe::before{display:block;font-size:10.5px;color:var(--muted);margin-bottom:2px;font-weight:500}
+  .bgrid .c-name::before{content:'物料名称 *'}
+  .bgrid .c-code::before{content:'编码'}
+  .bgrid .c-spec::before{content:'规格'}
+  .bgrid .c-unit::before{content:'单位'}
+  .bgrid .c-net::before{content:'不含税单价'}
+  .bgrid .c-in::before{content:'含税单价'}
+  .bgrid .c-safe::before{content:'安全库存'}
+  .bgrid .c-del{order:8;grid-column:2;justify-self:end;align-self:end}
+  .bgrid .inp{height:34px}
+}
 .doc-form-card>.card-bd{padding:13px 14px 11px}
 .doc-form-card .ph-empty{padding:7px 10px;font-size:12px}
 .doc-form .doc-photos .ph{width:60px;height:60px}
@@ -850,7 +906,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.6 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.7 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -1227,7 +1283,23 @@ function catOptions(sel, ph) {
 function itemOptions(cat, sel) {
   const list = cat ? itemsOfCat(cat) : data().items;
   return '<option value="">' + (list.length ? '选择物料' : '该分类下暂无物料') + '</option>' +
-    list.map(it => '<option value="' + it.id + '" data-price="' + num(it.price) + '"' + (sel === it.id ? ' selected' : '') + '>' + esc(it.name + (it.spec ? ' · ' + it.spec : '')) + '</option>').join('');
+    list.map(it => '<option value="' + it.id + '" data-price="' + itemPriceNet(it) + '" data-price-incl="' + itemPriceIncl(it) + '"' + (sel === it.id ? ' selected' : '') + '>' + esc(it.name + (it.spec ? ' · ' + it.spec : '')) + '</option>').join('');
+}
+// 物料含税单价：优先用档案里存的值，否则按默认税率从含税单价换算
+function itemPriceIncl(it) {
+  if (!it) return 0;
+  if (it.priceIncl != null && it.priceIncl !== '') return round2(num(it.priceIncl));
+  const st = settingsOf();
+  return round2(num(it.price) * (1 + num(st.taxRate) / 100));
+}
+function itemPriceNet(it) {
+  if (!it) return 0;
+  if (it.price != null && it.price !== '') return round2(num(it.price));
+  if (it.priceIncl != null && it.priceIncl !== '') {
+    const st = settingsOf();
+    return round2(num(it.priceIncl) / (1 + num(st.taxRate) / 100));
+  }
+  return 0;
 }
 function whById(id) { return data().warehouses.find(x => x.id === id); }
 function whName(id) { const w = whById(id); return w ? w.name : '—'; }
@@ -1446,14 +1518,27 @@ function calcTax(base, tax) {
   const gross = net + vat, wht = net * w;
   return { base: round2(b), net: round2(net), tax: round2(vat), gross: round2(gross), wht: round2(wht), payable: round2(gross - wht) };
 }
+function taxGrossOn(t) { return !!(t && (t.grossAdd || t.inclusive)); }
 function docTax(doc) { return doc && doc.tax ? calcTax(sumAmt(doc), doc.tax) : null; }
 function docGross(doc) { const t = docTax(doc); return t ? t.gross : round2(sumAmt(doc)); }
 function docNet(doc) { const t = docTax(doc); return t ? t.net : round2(sumAmt(doc)); }
+// 明细行双单价：老单据只看 price（若旧版按含税录入则倒推净价）
+function lineNet(doc, l) {
+  const r = doc && doc.tax ? num(doc.tax.rate) / 100 : 0;
+  if (l.priceIncl != null && l.priceIncl !== '') return round2(num(l.price));
+  if (doc && doc.tax && doc.tax.inclusive && r > 0) return round2(num(l.price) / (1 + r));
+  return round2(num(l.price));
+}
+function lineIncl(doc, l) {
+  const r = doc && doc.tax ? num(doc.tax.rate) / 100 : 0;
+  if (l.priceIncl != null && l.priceIncl !== '') return round2(num(l.priceIncl));
+  return round2(lineNet(doc, l) * (1 + r));
+}
 function taxChip(doc) {
   const t = docTax(doc);
   if (!t) return '';
-  if (!doc.tax.inclusive && num(doc.tax.rate) <= 0) return '<span class="chip mute">不含税 · 不计税</span>';
-  return '<span class="chip ' + (doc.tax.inclusive ? 'pri' : 'mute') + '">' + (doc.tax.inclusive ? '含税' : '不含税') + ' ' + fmt(num(doc.tax.rate)) + '%</span>' +
+  if (!taxGrossOn(doc.tax) && num(doc.tax.rate) <= 0) return '<span class="chip mute">不含税 · 不计税</span>';
+  return '<span class="chip ' + (taxGrossOn(doc.tax) ? 'pri' : 'mute') + '">' + (taxGrossOn(doc.tax) ? '合计含税' : '不含税') + ' ' + fmt(num(doc.tax.rate)) + '%</span>' +
     (num(doc.tax.whtRate) > 0 ? ' <span class="chip warn">预扣 ' + fmt(num(doc.tax.whtRate)) + '%</span>' : '');
 }
 
@@ -1518,11 +1603,11 @@ function nextNo(prefix, date) {
 function mergeLines(lines) {
   const map = new Map();
   (lines || []).forEach(l => {
-    const itemId = l.itemId, qty = round3(l.qty), price = round3(l.price);
+    const itemId = l.itemId, qty = round3(l.qty), price = round3(l.price), priceIncl = round3(l.priceIncl || 0);
     if (!itemId || !(qty > 0)) return;
     const k = itemId + '|' + price;
     if (map.has(k)) map.get(k).qty = round3(map.get(k).qty + qty);
-    else map.set(k, { itemId, qty, price });
+    else map.set(k, { itemId, qty, price, priceIncl });
   });
   return Array.from(map.values());
 }
@@ -1569,7 +1654,7 @@ function commitDoc(kind, opt) {
     remark: String(opt.remark || '').slice(0, 200),
     lines: lines.map(l => {
       const it = itemById(l.itemId);
-      return { itemId: l.itemId, name: it.name, code: it.code || '', spec: it.spec || '', unit: it.unit || '', qty: l.qty, price: num(l.price) };
+      return { itemId: l.itemId, name: it.name, code: it.code || '', spec: it.spec || '', unit: it.unit || '', qty: l.qty, price: num(l.price), priceIncl: num(l.priceIncl) };
     }),
     createdAt: Date.now(), createdBy: DB.sess.u, createdByName: displayName(DB.sess.u)
   };
@@ -1577,7 +1662,7 @@ function commitDoc(kind, opt) {
   if (kind === 'outbound') { doc.whId = opt.whId; doc.whName = whName(opt.whId); doc.customerId = opt.customerId || ''; doc.customerName = partnerName('outbound', opt.customerId); }
   if (kind === 'transfer') { doc.fromWh = opt.fromWh; doc.toWh = opt.toWh; doc.fromWhName = whName(opt.fromWh); doc.toWhName = whName(opt.toWh); }
   else if (opt.tax) {
-    doc.tax = { inclusive: !!opt.tax.inclusive, rate: num(opt.tax.rate) || 0, whtRate: num(opt.tax.whtRate) || 0 };
+    doc.tax = { inclusive: !!opt.tax.inclusive, grossAdd: !!opt.tax.grossAdd, rate: num(opt.tax.rate) || 0, whtRate: num(opt.tax.whtRate) || 0 };
   }
   if (Array.isArray(opt.photos) && opt.photos.length) doc.photos = opt.photos.slice(0, 3);
 
@@ -2060,13 +2145,14 @@ function mountDash() {
 function lineRow(kind) {
   const withPrice = kind !== 'transfer';
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td style="width:15%"><select class="inp li-cat" title="物料分类">' + catOptions('', '选择分类') + '</select></td>' +
-    '<td style="width:24%"><select class="inp li-item"><option value="">先选分类</option></select></td>' +
-    '<td style="width:11%"><span class="li-avail muted num">—</span></td>' +
-    '<td style="width:13%"><input class="inp li-qty" type="number" min="0" step="any" placeholder="0" inputmode="decimal"></td>' +
-    (withPrice ? '<td style="width:13%"><input class="inp li-price" type="number" min="0" step="any" placeholder="0.00" inputmode="decimal"></td>' : '') +
-    (withPrice ? '<td class="amt li-amt" style="width:12%">0.00</td>' : '<td class="amt li-amt" style="width:12%">—</td>') +
-    '<td style="width:8%"><button type="button" class="line-del" title="删除此行">✕</button></td>';
+  tr.innerHTML = '<td class="c-cat" style="width:13%"><select class="inp li-cat" title="物料分类">' + catOptions('', '选择分类') + '</select></td>' +
+    '<td class="c-item" style="width:20%"><select class="inp li-item"><option value="">先选分类</option></select></td>' +
+    '<td class="c-avail" style="width:9%"><span class="li-avail muted num">—</span></td>' +
+    '<td class="c-qty" style="width:10%"><input class="inp li-qty" type="number" min="0" step="any" placeholder="0" inputmode="decimal"></td>' +
+    (withPrice ? '<td class="c-net" style="width:13%"><input class="inp li-price" type="number" min="0" step="any" placeholder="0.00" inputmode="decimal" title="不含税单价"></td>' : '') +
+    (withPrice ? '<td class="c-in" style="width:13%"><input class="inp li-price-in" type="number" min="0" step="any" placeholder="0.00" inputmode="decimal" title="含税单价"></td>' : '') +
+    (withPrice ? '<td class="amt li-amt c-amt" style="width:12%">0.00</td>' : '<td class="amt li-amt c-amt" style="width:12%">—</td>') +
+    '<td class="c-del" style="width:7%"><button type="button" class="line-del" title="删除此行">✕</button></td>';
   return tr;
 }
 function viewDoc(kind) {
@@ -2106,10 +2192,10 @@ function viewDoc(kind) {
       '<div class="ph-empty"><span>📷 可拍送货单、称重单、货物照片留档</span><button class="btn sm" type="button" id="addPhoto" style="margin-left:auto">+ 添加照片</button></div>' +
       '<input type="file" id="docPhotos" accept="image/*" multiple style="display:none">' +
       '<div class="doc-photos" id="docPhotoList"></div></div>') +
-    '</div>' + (isT ? '' : '<div class="note" id="docTaxHint" style="margin-top:8px;font-size:12px;padding:8px 10px">选「不含税」时单价不含税；选「含税」时单价含税，合计区自动倒推不含税金额与税额，再按预扣税率扣减得到应付合计。</div>') + '</div></div>' +
+    '</div>' + (isT ? '' : '<div class="note" id="docTaxHint" style="margin-top:8px;font-size:12px;padding:8px 10px">明细单价统一为<b>不含税</b>，右侧同步显示对应含税单价；计价开关只控制下方合计：选「含税」按税率加税、再扣预扣税得到应付合计，选「不含税」合计不计税。</div>') + '</div></div>' +
     '<div class="card" style="margin-top:12px"><div class="card-hd"><h3>物料明细</h3><span class="sp"><span class="muted" style="font-size:12px">支持一行一种物料</span><button class="btn sm" type="button" id="addLine">+ 添加一行</button></span></div>' +
     '<div class="card-bd tight"><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>分类</th><th>物料</th><th>可用库存</th><th>数量</th>' +
-    (isT ? '' : '<th id="priceTh">不含税单价</th><th>金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
+    (isT ? '' : '<th>不含税单价</th><th>含税单价</th><th>金额</th>') + '<th></th></tr></thead><tbody id="linesBody"></tbody></table></div>' +
     '<div class="m-hint">← 左右滑动可看完整明细</div>' +
     '<div class="doc-total"><span>合计数量 <b id="totQty">0</b></span>' +
     (isT ? '' :
@@ -2125,14 +2211,27 @@ function mountDoc(kind) {
   const isT = kind === 'transfer';
   const whSel = () => (isT ? $('#docFromWh').value : $('#docWh').value);
   const setTxt = (id, v) => { const el = $('#' + id); if (el) el.textContent = money(v); };
-  // 计价方式：ex = 单价不含税；in = 单价含税（金额按含税合计，再倒推不含税与税额）
+  // 计价方式只影响合计区是否计税；单价始终为不含税，含税单价由税率换算
   let taxIncl = false;
+  const rateNow = () => { const el = $('#docRate'); return el ? num(el.value) / 100 : 0; };
+  const syncRowPrice = (tr, src) => {
+    const netEl = $('.li-price', tr), grossEl = $('.li-price-in', tr);
+    if (!netEl || !grossEl) return;
+    const r = rateNow();
+    if (src === 'gross') {
+      const g = num(grossEl.value);
+      netEl.value = g ? round2(g / (1 + r)).toFixed(2) : '';
+    } else {
+      const n = num(netEl.value);
+      grossEl.value = n ? round2(n * (1 + r)).toFixed(2) : '';
+    }
+  };
   const paintTax = (base) => {
     const rateEl = $('#docRate'), whtEl = $('#docWht');
     if (!rateEl || !whtEl) return;
     const on = taxIncl;
     rateEl.disabled = !on; whtEl.disabled = !on;
-    const t = calcTax(base, { inclusive: on, rate: on ? num(rateEl.value) : 0, whtRate: on ? num(whtEl.value) : 0 });
+    const t = calcTax(base, { inclusive: false, rate: on ? num(rateEl.value) : 0, whtRate: on ? num(whtEl.value) : 0 });
     setTxt('totNet', t.net); setTxt('totTax', t.tax); setTxt('totGross', t.gross);
     setTxt('totWht', t.wht); setTxt('totPay', t.payable);
     return t;
@@ -2191,15 +2290,24 @@ function mountDoc(kind) {
     if (firstCat) { catSel.value = firstCat; itemSel.innerHTML = itemOptions(firstCat, ''); }
     catSel.addEventListener('change', () => {
       itemSel.innerHTML = itemOptions(catSel.value, '');
-      const pe = $('.li-price', tr); if (pe) pe.value = '';
+      $$('.li-price, .li-price-in', tr).forEach(el => { el.value = ''; });
       setAvail(tr); recalc();
     });
     itemSel.addEventListener('change', e => {
-      const priceEl = $('.li-price', tr);
-      if (priceEl) { const p = e.target.selectedOptions[0] && e.target.selectedOptions[0].dataset.price; priceEl.value = p && p !== '0' ? p : ''; }
+      const o = e.target.selectedOptions[0];
+      const p = o && o.dataset.price, pi = o && o.dataset.priceIncl;
+      const netEl = $('.li-price', tr), grossEl = $('.li-price-in', tr);
+      if (netEl) netEl.value = p && p !== '0' ? p : '';
+      if (grossEl) {
+        if (pi && pi !== '0') grossEl.value = pi;
+        else syncRowPrice(tr, 'net');
+      }
       setAvail(tr); recalc();
     });
-    $$('input', tr).forEach(inp => inp.addEventListener('input', () => { setAvail(tr); recalc(); }));
+    const netEl = $('.li-price', tr), grossEl = $('.li-price-in', tr);
+    if (netEl) netEl.addEventListener('input', () => { syncRowPrice(tr, 'net'); recalc(); });
+    if (grossEl) grossEl.addEventListener('input', () => { syncRowPrice(tr, 'gross'); recalc(); });
+    $$('.li-qty', tr).forEach(inp => inp.addEventListener('input', () => { setAvail(tr); recalc(); }));
     $('.line-del', tr).addEventListener('click', () => { tr.remove(); if (!$$('tr', tbody).length) addRow(); recalc(); });
     recalc();
     return tr;
@@ -2208,14 +2316,23 @@ function mountDoc(kind) {
   $('#addLine').addEventListener('click', () => { const tr = addRow(); $('.li-item', tr).focus(); });
   if (isT) { $('#docFromWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
   else { $('#docWh').addEventListener('change', () => $$('tr', tbody).forEach(setAvail)); }
-  ['docRate', 'docWht'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('change', recalc); });
+  ['docRate', 'docWht'].forEach(id => {
+    const el = $('#' + id);
+    if (el) el.addEventListener('change', () => {
+      if (!isT && id === 'docRate') $$('tr', tbody).forEach(tr => { if ($('.li-price', tr)) syncRowPrice(tr, 'net'); });
+      recalc();
+    });
+  });
   $$('#docTaxMode button').forEach(b => b.addEventListener('click', () => {
     taxIncl = b.dataset.tm === 'in';
     $$('#docTaxMode button').forEach(x => x.classList.toggle('on', x === b));
-    const th = $('#priceTh'); if (th) th.textContent = taxIncl ? '含税单价' : '不含税单价';
     const re = $('#docRate'), we = $('#docWht');
     if (re) re.disabled = !taxIncl;
     if (we) we.disabled = !taxIncl;
+    $$('tr', tbody).forEach(tr => {
+      const g = $('.li-price-in', tr);
+      if (g) syncRowPrice(tr, 'net');
+    });
     recalc();
   }));
   paintPhotos();
@@ -2225,7 +2342,8 @@ function mountDoc(kind) {
     const lines = $$('tr', tbody).map(tr => ({
       itemId: $('.li-item', tr).value,
       qty: num($('.li-qty', tr).value),
-      price: isT ? 0 : num($('.li-price', tr).value)
+      price: isT ? 0 : num($('.li-price', tr).value),
+      priceIncl: isT ? 0 : num(($('.li-price-in', tr) || {}).value)
     })).filter(l => l.itemId && l.qty > 0);
     const opt = {
       date: $('#docDate').value, operator: $('#docOperator').value, remark: $('#docRemark').value.trim(), lines
@@ -2234,7 +2352,7 @@ function mountDoc(kind) {
     else {
       opt.whId = $('#docWh').value;
       if (kind === 'inbound') opt.supplierId = $('#docPartner').value; else opt.customerId = $('#docPartner').value;
-      opt.tax = { inclusive: taxIncl, rate: taxIncl ? num($('#docRate').value) : 0, whtRate: taxIncl ? num($('#docWht').value) : 0 };
+      opt.tax = { inclusive: false, grossAdd: taxIncl, rate: taxIncl ? num($('#docRate').value) : 0, whtRate: taxIncl ? num($('#docWht').value) : 0 };
       opt.photos = photoData.slice(0, 3);
     }
     const res = commitDoc(kind, opt);
@@ -2266,17 +2384,17 @@ function showDocModal(kind, id) {
   const isT = kind === 'transfer';
   const rows = (d.lines || []).map((l, i) => '<tr><td class="right">' + (i + 1) + '</td><td>' + esc(l.name) + (l.spec ? '<div style="font-size:11px;color:#7d8ca3">' + esc(l.spec) + '</div>' : '') + '</td>' +
     '<td>' + esc(l.code || '') + '</td><td class="right">' + fmt(l.qty) + ' ' + esc(l.unit || '') + '</td>' +
-    (isT ? '' : '<td class="right">' + money(l.price) + '</td><td class="right">' + money(num(l.qty) * num(l.price)) + '</td>') + '</tr>').join('');
+    (isT ? '' : '<td class="right">' + money(lineNet(d, l)) + '</td><td class="right">' + money(lineIncl(d, l)) + '</td><td class="right">' + money(num(l.qty) * lineNet(d, l)) + '</td>') + '</tr>').join('');
   const body = '<div class="doc-view print-area"><div class="dv-hd"><h2>' + KIND_META[kind].label + '</h2><div class="no">单号 ' + esc(d.no) + (d.status === 'void' ? '（已作废）' : '') + '</div></div>' +
     '<div class="meta"><div><span>日期：</span>' + esc(d.date) + '</div>' +
     (isT ? '<div><span>调出：</span>' + esc(d.fromWhName) + '</div><div><span>调入：</span>' + esc(d.toWhName) + '</div>'
       : '<div><span>仓库：</span>' + esc(d.whName) + '</div><div><span>' + (kind === 'inbound' ? '供应商' : '客户') + '：</span>' + esc((kind === 'inbound' ? d.supplierName : d.customerName) || '—') + '</div>') +
     '<div><span>经手人：</span>' + esc(d.operator) + '</div><div><span>制单：</span>' + esc(d.createdByName || '') + '</div><div><span>备注：</span>' + esc(d.remark || '—') + '</div></div>' +
     '<table><thead><tr><th class="right" style="width:38px">#</th><th>物料</th><th style="width:110px">编码</th><th class="right" style="width:96px">数量</th>' +
-    (isT ? '' : '<th class="right" style="width:92px">' + (d.tax && d.tax.inclusive ? '含税单价' : '单价') + '</th><th class="right" style="width:100px">金额</th>') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    (isT ? '' : '<th class="right" style="width:88px">不含税单价</th><th class="right" style="width:88px">含税单价</th><th class="right" style="width:96px">金额（不含税）</th>') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="tot"><span>合计数量 <b>' + fmt(sumQty(d)) + '</b></span>' + (isT ? '' : '<span>价税合计 <b>¥' + money(docGross(d)) + '</b></span>') + '</div>' +
     (docTax(d) ? '<div class="tx-line" style="display:flex;flex-wrap:wrap;gap:16px;margin-top:6px;font-size:12.5px;color:#475467">' +
-      '<span>计税方式：<b>' + (d.tax.inclusive ? '含税价 ' + fmt(num(d.tax.rate)) + '%' : (num(d.tax.rate) > 0 ? '不含税价 ' + fmt(num(d.tax.rate)) + '%' : '不含税价 · 不计税')) + '</b></span>' +
+      '<span>计税方式：<b>' + (taxGrossOn(d.tax) ? '合计含税 · 税率 ' + fmt(num(d.tax.rate)) + '%' : (num(d.tax.rate) > 0 ? '不含税 · 税率 ' + fmt(num(d.tax.rate)) + '%' : '不含税 · 不计税')) + '</b></span>' +
       '<span>不含税金额：<b>¥' + money(docTax(d).net) + '</b></span>' +
       '<span>税额：<b>¥' + money(docTax(d).tax) + '</b></span>' +
       '<span>预扣税（' + fmt(num(d.tax.whtRate)) + '%）：<b>¥' + money(docTax(d).wht) + '</b></span>' +
@@ -2509,9 +2627,9 @@ function printDocCfg(kind, d) {
   const isT = kind === 'transfer';
   const rows = (d.lines || []).map((l, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(l.name) + '</td><td>' + esc(l.code || '') + '</td>' +
     '<td>' + esc(l.spec || '') + '</td><td class="c">' + fmt(l.qty) + ' ' + esc(l.unit || '') + '</td>' +
-    (isT ? '' : '<td class="c num">' + money(l.price) + '</td><td class="c num">' + money(num(l.qty) * num(l.price)) + '</td>') + '</tr>').join('');
-  const head = '<table class="sheet-tbl"><thead><tr><th class="c" style="width:32px">#</th><th>物料</th><th style="width:92px">编码</th><th style="width:118px">规格</th><th style="width:86px">数量</th>' +
-    (isT ? '' : '<th style="width:80px">' + (d.tax && d.tax.inclusive ? '含税单价' : '单价') + '</th><th style="width:92px">金额</th>') + '</tr></thead><tbody>' + (rows || '<tr><td colspan="7" class="c">无明细</td></tr>') + '</tbody></table>';
+    (isT ? '' : '<td class="c num">' + money(lineNet(d, l)) + '</td><td class="c num">' + money(lineIncl(d, l)) + '</td><td class="c num">' + money(num(l.qty) * lineNet(d, l)) + '</td>') + '</tr>').join('');
+  const head = '<table class="sheet-tbl"><thead><tr><th class="c" style="width:32px">#</th><th>物料</th><th style="width:88px">编码</th><th style="width:110px">规格</th><th style="width:80px">数量</th>' +
+    (isT ? '' : '<th style="width:76px">不含税单价</th><th style="width:76px">含税单价</th><th style="width:86px">金额</th>') + '</tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="c">无明细</td></tr>') + '</tbody></table>';
   return {
     title: KIND_META[kind].label + (d.status === 'void' ? '（已作废）' : ''),
     sub: '单号 ' + d.no,
@@ -2519,7 +2637,7 @@ function printDocCfg(kind, d) {
       ? [['日期', d.date], ['调出仓库', d.fromWhName], ['调入仓库', d.toWhName], ['经手人', d.operator], ['单据状态', d.status === 'void' ? '已作废' : '有效']]
       : [['日期', d.date], [(kind === 'inbound' ? '入库仓库' : '出库仓库'), d.whName], [(kind === 'inbound' ? '供应商' : '客户'), (kind === 'inbound' ? d.supplierName : d.customerName) || '—'],
         ['经手人', d.operator], ['单据状态', d.status === 'void' ? '已作废' : '有效'],
-        ['计税方式', d.tax ? (d.tax.inclusive ? '含税价 · ' + fmt(num(d.tax.rate)) + '%　预扣 ' + fmt(num(d.tax.whtRate)) + '%' : (num(d.tax.rate) > 0 ? '不含税价 · ' + fmt(num(d.tax.rate)) + '%' : '不含税价 · 不计税')) : '未设置（按合计金额）']],
+        ['计税方式', d.tax ? (taxGrossOn(d.tax) ? '合计含税 · 税率 ' + fmt(num(d.tax.rate)) + '%　预扣 ' + fmt(num(d.tax.whtRate)) + '%' : (num(d.tax.rate) > 0 ? '不含税 · 税率 ' + fmt(num(d.tax.rate)) + '%' : '不含税 · 不计税')) : '未设置（按合计金额）']],
     table: head,
     totals: '<span>合计数量 <b>' + fmt(sumQty(d)) + '</b></span>' + (isT ? '' :
       '<span>不含税金额 <b>¥' + money(docTax(d) ? docTax(d).net : sumAmt(d)) + '</b></span>' +
@@ -2749,15 +2867,16 @@ function viewBase() {
   const addLabel = { items: '新增物料', warehouses: '新增仓库', suppliers: '新增供应商', customers: '新增客户' }[tab];
   let head = '', body = '', colspan = 6;
   if (tab === 'items') {
-    colspan = 9;
-    head = '<tr><th>分类（母）</th><th>物料名称（子）</th><th>编码</th><th>规格</th><th>单位</th><th class="right">单价</th><th class="right">安全库存</th><th class="right">当前库存</th><th></th></tr>';
+    colspan = 10;
+    head = '<tr><th>分类（母）</th><th>物料名称（子）</th><th>编码</th><th>规格</th><th>单位</th><th class="right">不含税单价</th><th class="right">含税单价</th><th class="right">安全库存</th><th class="right">当前库存</th><th></th></tr>';
     let rows = data().items.filter(it => !kw || (it.name + ' ' + (it.code || '') + ' ' + (it.spec || '') + ' ' + (it.category || '')).toLowerCase().includes(kw));
     if (cat) rows = rows.filter(it => String(it.category || '') === cat);
     if (sub) rows = rows.filter(it => it.id === sub);
     body = rows.map(it => '<tr><td><span class="chip pri">' + esc(it.category || '未分类') + '</span></td>' +
       '<td><div class="name">' + esc(it.name) + '</div></td>' +
       '<td class="mono" style="font-size:12px">' + esc(it.code || '—') + '</td><td>' + esc(it.spec || '—') + '</td><td>' + esc(it.unit || '—') + '</td>' +
-      '<td class="num right">' + money(it.price) + '</td><td class="num right">' + fmt(it.safeStock) + '</td>' +
+      '<td class="num right">' + money(itemPriceNet(it)) + '</td><td class="num right">' + money(itemPriceIncl(it)) + '</td>' +
+      '<td class="num right">' + fmt(it.safeStock) + '</td>' +
       '<td class="num right"><b>' + fmt(totalOf(it.id)) + '</b></td>' +
       '<td><div class="acts"><button class="btn sm" data-edit="' + it.id + '">编辑</button>' + (can('base.write') ? '<button class="btn sm dan" data-del="' + it.id + '">删除</button>' : '') + '</div></td></tr>').join('');
   } else if (tab === 'warehouses') {
@@ -2845,8 +2964,8 @@ function mountBase() {
   }));
   const exp = $('#expBase');
   if (exp) exp.addEventListener('click', () => {
-    const rows = data().items.map(it => [it.name, it.code || '', it.spec || '', it.unit || '', num(it.price), num(it.safeStock), it.category || '', totalOf(it.id)]);
-    exportCSV('物料档案_' + today() + '.csv', ['物料', '编码', '规格', '单位', '单价', '安全库存', '分类', '当前库存'], rows);
+    const rows = data().items.map(it => [it.name, it.code || '', it.spec || '', it.unit || '', num(itemPriceNet(it)), num(itemPriceIncl(it)), num(it.safeStock), it.category || '', totalOf(it.id)]);
+    exportCSV('物料档案_' + today() + '.csv', ['物料', '编码', '规格', '单位', '不含税单价', '含税单价', '安全库存', '分类', '当前库存'], rows);
   });
 }
 function openBaseModal(tab, id) {
@@ -2877,7 +2996,8 @@ function openBaseModal(tab, id) {
       '<div class="field"><label>编码</label><input class="inp" id="mCode" value="' + v('code') + '" placeholder="BOLT-M8"></div>' +
       '<div class="field"><label>规格</label><input class="inp" id="mSpec" value="' + v('spec') + '" placeholder="M8×40 镀锌"></div>' +
       '<div class="field"><label>单位</label><select class="inp" id="mUnit">' + UNITS.map(u => '<option' + (rec && rec.unit === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>' +
-      '<div class="field"><label>参考单价</label><input class="inp" id="mPrice" type="number" step="any" value="' + v('price', '0') + '"></div>' +
+      '<div class="field"><label>不含税单价</label><input class="inp" id="mPrice" type="number" step="any" value="' + (rec ? num(itemPriceNet(rec)).toFixed(2) : '0') + '"></div>' +
+      '<div class="field"><label>含税单价</label><input class="inp" id="mPriceIn" type="number" step="any" value="' + (rec ? num(itemPriceIncl(rec)).toFixed(2) : '') + '" placeholder="按默认税率自动换算"></div>' +
       '<div class="field"><label>安全库存</label><input class="inp" id="mSafe" type="number" step="any" value="' + v('safeStock', '0') + '" placeholder="低于该值预警"></div>';
   } else if (tab === 'warehouses') {
     title = rec ? '编辑仓库' : '新增仓库';
@@ -2914,6 +3034,12 @@ function openBaseModal(tab, id) {
       nn.disabled = !isNew;
       if (!isNew) nn.value = '';
     });
+    const pn = $('#mPrice', mask), pg = $('#mPriceIn', mask);
+    const pr = num(settingsOf().taxRate) / 100;
+    if (pn && pg) {
+      pn.addEventListener('input', () => { const n = num(pn.value); pg.value = n ? round2(n * (1 + pr)).toFixed(2) : ''; });
+      pg.addEventListener('input', () => { const g = num(pg.value); pn.value = g ? round2(g / (1 + pr)).toFixed(2) : ''; });
+    }
   }
   $('#bmSave', mask).addEventListener('click', () => {
     const get = s => { const el = $('#' + s, mask); return el ? el.value.trim() : ''; };
@@ -2925,7 +3051,7 @@ function openBaseModal(tab, id) {
       const name = String(nsEl && (nsEl.value === '__new' || !nsEl.value) ? get('mName') : (nsEl ? nsEl.value : '')).trim();
       if (!category) { notify('请先选择物料分类（母菜单）', 'err'); return; }
       if (!name) { notify('请选择或填写物料名称（子菜单）', 'err'); return; }
-      const obj = { name, code: get('mCode'), category, spec: get('mSpec'), unit: $('#mUnit', mask).value, price: num(get('mPrice')), safeStock: num(get('mSafe')) };
+      const obj = { name, code: get('mCode'), category, spec: get('mSpec'), unit: $('#mUnit', mask).value, price: num(get('mPrice')), priceIncl: num(get('mPriceIn')), safeStock: num(get('mSafe')) };
       if (rec) Object.assign(rec, obj); else d.items.push(Object.assign({ id: 'i_' + uid(), createdAt: ts }, obj));
       logAct(rec ? '编辑物料' : '新增物料', name);
     } else if (tab === 'warehouses') {
@@ -2953,36 +3079,67 @@ function openBatchItems() {
     '<div class="field"><label>物料分类（母菜单）<span class="req">*</span></label><select class="inp" id="bCat">' +
       catOptions('', '请选择分类') + '<option value="__new">＋ 新建分类…</option></select></div>' +
     '<div class="field" id="bCatNewWrap" style="display:none;margin-top:10px"><label>新建分类名称</label><input class="inp" id="bCatNew" placeholder="例如：劳保"></div>' +
-    '<p class="muted" style="font-size:12.3px;line-height:1.8;margin:12px 0 8px">每行一种物料，用 Tab 或逗号分隔，顺序：<b>名称, 编码, 规格, 单位, 单价, 安全库存</b>；只有名称必填。可直接从 Excel 复制粘贴。</p>' +
-    '<textarea class="inp" id="bText" rows="9" style="height:auto;padding:10px 12px;line-height:1.7;font-family:var(--mono);font-size:12.5px" placeholder="M8 六角螺栓,BOLT-M8,M8×40 镀锌,个,0.8,500&#10;4×16 平方铠装电缆,CAB-416,YJV22,米,65,300"></textarea>' +
-    '<div id="bPreview" class="muted" style="font-size:12.3px;margin-top:8px">粘贴后点「解析预览」看结果</div>';
+    '<p class="muted" style="font-size:12.3px;line-height:1.7;margin:12px 0 8px">直接在格子里逐行填写，只有<b>物料名称</b>必填；<b>不含税单价 / 含税单价</b>按默认税率自动互算，填一个另一个会跟着变。</p>' +
+    '<div class="bgrid-wrap"><table class="bgrid"><thead><tr><th style="width:28px">#</th><th>物料名称 <span class="req">*</span></th><th style="width:96px">编码</th><th>规格</th>' +
+      '<th style="width:72px">单位</th><th style="width:96px">不含税单价</th><th style="width:96px">含税单价</th><th style="width:84px">安全库存</th><th style="width:32px"></th></tr></thead>' +
+      '<tbody id="bBody"></tbody></table></div>' +
+    '<div style="margin-top:8px;display:flex;align-items:center;gap:8px"><button class="btn sm" id="bAddRow">+ 添加一行</button><span class="muted" id="bCount" style="font-size:12px"></span></div>';
   const mask = openModal({
     title: '批量添加物料', wide: true, body,
-    footer: '<button class="btn" data-close="1">取消</button><button class="btn" id="bParse">解析预览</button><button class="btn pri" id="bSave">批量添加</button>'
+    footer: '<button class="btn" data-close="1">取消</button><button class="btn pri" id="bSave">批量添加</button>'
   });
   const cs = $('#bCat', mask);
   cs.addEventListener('change', () => { $('#bCatNewWrap', mask).style.display = cs.value === '__new' ? '' : 'none'; });
-  const parse = () => {
-    const rows = String($('#bText', mask).value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(line => {
-      const c = line.split(/\t|,|，/).map(s => s.trim());
-      return { name: c[0] || '', code: c[1] || '', spec: c[2] || '', unit: c[3] || '个', price: num(c[4]), safeStock: num(c[5]) };
-    }).filter(x => x.name);
-    const dup = rows.filter(x => data().items.some(it => it.name === x.name)).length;
-    $('#bPreview', mask).innerHTML = rows.length
-      ? '解析到 <b>' + rows.length + '</b> 行，预览前 5 行：<br>' + rows.slice(0, 5).map(x => '· ' + esc(x.name) + ' / ' + esc(x.code || '—') + ' / ' + esc(x.unit)).join('<br>') +
-        (dup ? '<br><span style="color:#b32631">其中 ' + dup + ' 个名称已存在，会跳过</span>' : '')
-      : '没有解析到有效行，请检查格式（第一列是名称）';
-    return rows;
+  const bb = $('#bBody', mask);
+  const brate = num(settingsOf().taxRate) / 100;
+  const refreshCount = () => {
+    const n = $$('.b-name', bb).filter(i => i.value.trim()).length;
+    const c = $('#bCount', mask); if (c) c.textContent = n ? '已填 ' + n + ' 行' : '尚未填写';
   };
-  $('#bParse', mask).addEventListener('click', parse);
+  const addBRow = () => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="c b-no"></td>' +
+      '<td class="c-name"><input class="inp b-name" placeholder="例如：M8 六角螺栓"></td>' +
+      '<td class="c-code"><input class="inp b-code" placeholder="BOLT-M8"></td>' +
+      '<td class="c-spec"><input class="inp b-spec" placeholder="M8×40 镀锌"></td>' +
+      '<td class="c-unit"><input class="inp b-unit" value="个"></td>' +
+      '<td class="c-net"><input class="inp b-net" type="number" step="any" inputmode="decimal" placeholder="0.00"></td>' +
+      '<td class="c-in"><input class="inp b-in" type="number" step="any" inputmode="decimal" placeholder="0.00"></td>' +
+      '<td class="c-safe"><input class="inp b-safe" type="number" step="any" inputmode="decimal" placeholder="0"></td>' +
+      '<td class="c-del"><button type="button" class="line-del b-del" title="删除此行">✕</button></td>';
+    bb.appendChild(tr);
+    const net = $('.b-net', tr), inc = $('.b-in', tr);
+    net.addEventListener('input', () => { const n = num(net.value); inc.value = n ? round2(n * (1 + brate)).toFixed(2) : ''; refreshCount(); });
+    inc.addEventListener('input', () => { const g = num(inc.value); net.value = g ? round2(g / (1 + brate)).toFixed(2) : ''; refreshCount(); });
+    $('.b-name', tr).addEventListener('input', refreshCount);
+    $('.b-del', tr).addEventListener('click', () => {
+      tr.remove();
+      if (!$$('tr', bb).length) addBRow();
+      renumberB();
+    });
+    renumberB();
+    return tr;
+  };
+  const renumberB = () => { $$('tr', bb).forEach((tr, i) => { const c = $('.b-no', tr); if (c) c.textContent = i + 1; }); refreshCount(); };
+  addBRow(); addBRow(); addBRow();
+  $('#bAddRow', mask).addEventListener('click', () => { const tr = addBRow(); $('.b-name', tr).focus(); });
   $('#bSave', mask).addEventListener('click', () => {
-    const list = parse();
-    if (!list.length) { notify('没有可添加的物料', 'err'); return; }
+    const list = $$('tr', bb).map(tr => ({
+      name: $('.b-name', tr).value.trim(),
+      code: $('.b-code', tr).value.trim(),
+      spec: $('.b-spec', tr).value.trim(),
+      unit: $('.b-unit', tr).value.trim() || '个',
+      price: num($('.b-net', tr).value),
+      priceIncl: num($('.b-in', tr).value),
+      safeStock: num($('.b-safe', tr).value)
+    })).filter(x => x.name);
+    if (!list.length) { notify('还没有填写物料名称', 'err'); return; }
     const category = addCat(cs.value === '__new' ? $('#bCatNew', mask).value.trim() : cs.value);
     if (!category) { notify('请先选择物料分类（母菜单）', 'err'); return; }
     const d = data(); let n = 0, skip = 0;
     list.forEach(x => {
       if (d.items.some(it => it.name === x.name && String(it.category || '') === category)) { skip++; return; }
+      if (!x.priceIncl) x.priceIncl = round2(x.price * (1 + brate));
       d.items.push(Object.assign({ id: 'i_' + uid(), createdAt: Date.now(), category }, x));
       n++;
     });
@@ -3135,7 +3292,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.6 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.7 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3183,7 +3340,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.6 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.7 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
