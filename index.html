@@ -1546,8 +1546,9 @@ function lineNet(doc, l) {
 }
 function lineIncl(doc, l) {
   const r = doc && doc.tax ? num(doc.tax.rate) / 100 : 0;
-  if (l.priceIncl != null && l.priceIncl !== '') return round2(num(l.priceIncl));
-  return round2(lineNet(doc, l) * (1 + r));
+  const r4 = v => Math.round((num(v) + Number.EPSILON) * 10000) / 10000;
+  if (l.priceIncl != null && l.priceIncl !== '') return r4(l.priceIncl);
+  return r4(lineNet(doc, l) * (1 + r));
 }
 function taxChip(doc) {
   const t = docTax(doc);
