@@ -1288,9 +1288,10 @@ function itemOptions(cat, sel) {
 // 物料含税单价：优先用档案里存的值，否则按默认税率从含税单价换算
 function itemPriceIncl(it) {
   if (!it) return 0;
-  if (it.priceIncl != null && it.priceIncl !== '') return round2(num(it.priceIncl));
+  const r4 = v => Math.round((num(v) + Number.EPSILON) * 10000) / 10000;
+  if (it.priceIncl != null && it.priceIncl !== '') return r4(it.priceIncl);
   const st = settingsOf();
-  return round2(num(it.price) * (1 + num(st.taxRate) / 100));
+  return r4(num(it.price) * (1 + num(st.taxRate) / 100));
 }
 function itemPriceNet(it) {
   if (!it) return 0;
@@ -1326,6 +1327,20 @@ function lowStockList() {
 }
 /* ---------- 团队设置 / 税率预设 / 金额 ---------- */
 function round2(v) { return Math.round((num(v) + Number.EPSILON) * 100) / 100; }
+// 单价输入框文本：最多 4 位小数，至少 2 位（0.8 ×1.16 = 0.928，避免显示 0.93 与合计差 0.01）
+function priceText(v) {
+  const n = Math.round((num(v) + Number.EPSILON) * 10000) / 10000;
+  if (!isFinite(n)) return '';
+  let s = n.toFixed(4).replace(/0+$/, '');
+  const dot = s.indexOf('.');
+  if (dot < 0) return s + '.00';
+  return s.length - dot - 1 < 2 ? s + '0'.repeat(2 - (s.length - dot - 1)) : s;
+}
+function moneyP(v) {
+  const s = priceText(v);
+  const p = s.split('.');
+  return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + p[1];
+}
 function settingsOf() {
   const d = data();
   d.settings = d.settings || {};
@@ -2220,10 +2235,10 @@ function mountDoc(kind) {
     const r = rateNow();
     if (src === 'gross') {
       const g = num(grossEl.value);
-      netEl.value = g ? round2(g / (1 + r)).toFixed(2) : '';
+      netEl.value = g ? priceText(round2(g / (1 + r))) : '';
     } else {
       const n = num(netEl.value);
-      grossEl.value = n ? round2(n * (1 + r)).toFixed(2) : '';
+      grossEl.value = n ? priceText(n * (1 + r)) : '';
     }
   };
   const paintTax = (base) => {
@@ -2384,7 +2399,7 @@ function showDocModal(kind, id) {
   const isT = kind === 'transfer';
   const rows = (d.lines || []).map((l, i) => '<tr><td class="right">' + (i + 1) + '</td><td>' + esc(l.name) + (l.spec ? '<div style="font-size:11px;color:#7d8ca3">' + esc(l.spec) + '</div>' : '') + '</td>' +
     '<td>' + esc(l.code || '') + '</td><td class="right">' + fmt(l.qty) + ' ' + esc(l.unit || '') + '</td>' +
-    (isT ? '' : '<td class="right">' + money(lineNet(d, l)) + '</td><td class="right">' + money(lineIncl(d, l)) + '</td><td class="right">' + money(num(l.qty) * lineNet(d, l)) + '</td>') + '</tr>').join('');
+    (isT ? '' : '<td class="right">' + money(lineNet(d, l)) + '</td><td class="right">' + moneyP(lineIncl(d, l)) + '</td><td class="right">' + money(num(l.qty) * lineNet(d, l)) + '</td>') + '</tr>').join('');
   const body = '<div class="doc-view print-area"><div class="dv-hd"><h2>' + KIND_META[kind].label + '</h2><div class="no">单号 ' + esc(d.no) + (d.status === 'void' ? '（已作废）' : '') + '</div></div>' +
     '<div class="meta"><div><span>日期：</span>' + esc(d.date) + '</div>' +
     (isT ? '<div><span>调出：</span>' + esc(d.fromWhName) + '</div><div><span>调入：</span>' + esc(d.toWhName) + '</div>'
@@ -2627,7 +2642,7 @@ function printDocCfg(kind, d) {
   const isT = kind === 'transfer';
   const rows = (d.lines || []).map((l, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(l.name) + '</td><td>' + esc(l.code || '') + '</td>' +
     '<td>' + esc(l.spec || '') + '</td><td class="c">' + fmt(l.qty) + ' ' + esc(l.unit || '') + '</td>' +
-    (isT ? '' : '<td class="c num">' + money(lineNet(d, l)) + '</td><td class="c num">' + money(lineIncl(d, l)) + '</td><td class="c num">' + money(num(l.qty) * lineNet(d, l)) + '</td>') + '</tr>').join('');
+    (isT ? '' : '<td class="c num">' + money(lineNet(d, l)) + '</td><td class="c num">' + moneyP(lineIncl(d, l)) + '</td><td class="c num">' + money(num(l.qty) * lineNet(d, l)) + '</td>') + '</tr>').join('');
   const head = '<table class="sheet-tbl"><thead><tr><th class="c" style="width:32px">#</th><th>物料</th><th style="width:88px">编码</th><th style="width:110px">规格</th><th style="width:80px">数量</th>' +
     (isT ? '' : '<th style="width:76px">不含税单价</th><th style="width:76px">含税单价</th><th style="width:86px">金额</th>') + '</tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="c">无明细</td></tr>') + '</tbody></table>';
   return {
@@ -2875,7 +2890,7 @@ function viewBase() {
     body = rows.map(it => '<tr><td><span class="chip pri">' + esc(it.category || '未分类') + '</span></td>' +
       '<td><div class="name">' + esc(it.name) + '</div></td>' +
       '<td class="mono" style="font-size:12px">' + esc(it.code || '—') + '</td><td>' + esc(it.spec || '—') + '</td><td>' + esc(it.unit || '—') + '</td>' +
-      '<td class="num right">' + money(itemPriceNet(it)) + '</td><td class="num right">' + money(itemPriceIncl(it)) + '</td>' +
+      '<td class="num right">' + money(itemPriceNet(it)) + '</td><td class="num right">' + moneyP(itemPriceIncl(it)) + '</td>' +
       '<td class="num right">' + fmt(it.safeStock) + '</td>' +
       '<td class="num right"><b>' + fmt(totalOf(it.id)) + '</b></td>' +
       '<td><div class="acts"><button class="btn sm" data-edit="' + it.id + '">编辑</button>' + (can('base.write') ? '<button class="btn sm dan" data-del="' + it.id + '">删除</button>' : '') + '</div></td></tr>').join('');
@@ -2996,8 +3011,8 @@ function openBaseModal(tab, id) {
       '<div class="field"><label>编码</label><input class="inp" id="mCode" value="' + v('code') + '" placeholder="BOLT-M8"></div>' +
       '<div class="field"><label>规格</label><input class="inp" id="mSpec" value="' + v('spec') + '" placeholder="M8×40 镀锌"></div>' +
       '<div class="field"><label>单位</label><select class="inp" id="mUnit">' + UNITS.map(u => '<option' + (rec && rec.unit === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>' +
-      '<div class="field"><label>不含税单价</label><input class="inp" id="mPrice" type="number" step="any" value="' + (rec ? num(itemPriceNet(rec)).toFixed(2) : '0') + '"></div>' +
-      '<div class="field"><label>含税单价</label><input class="inp" id="mPriceIn" type="number" step="any" value="' + (rec ? num(itemPriceIncl(rec)).toFixed(2) : '') + '" placeholder="按默认税率自动换算"></div>' +
+      '<div class="field"><label>不含税单价</label><input class="inp" id="mPrice" type="number" step="any" value="' + (rec ? priceText(itemPriceNet(rec)) : '0') + '"></div>' +
+      '<div class="field"><label>含税单价</label><input class="inp" id="mPriceIn" type="number" step="any" value="' + (rec ? priceText(itemPriceIncl(rec)) : '') + '" placeholder="按默认税率自动换算"></div>' +
       '<div class="field"><label>安全库存</label><input class="inp" id="mSafe" type="number" step="any" value="' + v('safeStock', '0') + '" placeholder="低于该值预警"></div>';
   } else if (tab === 'warehouses') {
     title = rec ? '编辑仓库' : '新增仓库';
@@ -3037,8 +3052,8 @@ function openBaseModal(tab, id) {
     const pn = $('#mPrice', mask), pg = $('#mPriceIn', mask);
     const pr = num(settingsOf().taxRate) / 100;
     if (pn && pg) {
-      pn.addEventListener('input', () => { const n = num(pn.value); pg.value = n ? round2(n * (1 + pr)).toFixed(2) : ''; });
-      pg.addEventListener('input', () => { const g = num(pg.value); pn.value = g ? round2(g / (1 + pr)).toFixed(2) : ''; });
+      pn.addEventListener('input', () => { const n = num(pn.value); pg.value = n ? priceText(n * (1 + pr)) : ''; });
+      pg.addEventListener('input', () => { const g = num(pg.value); pn.value = g ? priceText(round2(g / (1 + pr))) : ''; });
     }
   }
   $('#bmSave', mask).addEventListener('click', () => {
@@ -3109,8 +3124,8 @@ function openBatchItems() {
       '<td class="c-del"><button type="button" class="line-del b-del" title="删除此行">✕</button></td>';
     bb.appendChild(tr);
     const net = $('.b-net', tr), inc = $('.b-in', tr);
-    net.addEventListener('input', () => { const n = num(net.value); inc.value = n ? round2(n * (1 + brate)).toFixed(2) : ''; refreshCount(); });
-    inc.addEventListener('input', () => { const g = num(inc.value); net.value = g ? round2(g / (1 + brate)).toFixed(2) : ''; refreshCount(); });
+    net.addEventListener('input', () => { const n = num(net.value); inc.value = n ? priceText(n * (1 + brate)) : ''; refreshCount(); });
+    inc.addEventListener('input', () => { const g = num(inc.value); net.value = g ? priceText(round2(g / (1 + brate))) : ''; refreshCount(); });
     $('.b-name', tr).addEventListener('input', refreshCount);
     $('.b-del', tr).addEventListener('click', () => {
       tr.remove();
