@@ -863,7 +863,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.7.2 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.7.3 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -2400,6 +2400,9 @@ function viewReport(kind) {
   const qty = valid.reduce((a, d) => a + sumQty(d), 0);
   const amt = valid.reduce((a, d) => a + docGross(d), 0);
   const taxSum = valid.reduce((a, d) => a + (docTax(d) ? docTax(d).tax : 0), 0);
+  const isTaxDoc = d => !!(d.tax && taxGrossOn(d.tax));
+  const amtTax = valid.filter(isTaxDoc).reduce((a, d) => a + docGross(d), 0);
+  const amtNet = valid.filter(d => !isTaxDoc(d)).reduce((a, d) => a + docNet(d), 0);
   const whOpts = '<option value="">全部仓库</option>' + data().warehouses.map(w => '<option value="' + w.id + '"' + (f.wh === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
   const ops = Array.from(new Set(docList(kind).map(d => d.operator).filter(Boolean)));
   const parties = kind === 'inbound' ? data().suppliers : (kind === 'outbound' ? data().customers : []);
@@ -2418,7 +2421,8 @@ function viewReport(kind) {
     '<td>' + esc(isT ? (d.fromWhName + ' → ' + d.toWhName) : d.whName) + '</td>' +
     '<td>' + esc(isT ? '—' : ((kind === 'inbound' ? d.supplierName : d.customerName) || '—')) + '</td>' +
     '<td class="num right">' + fmt(sumQty(d)) + '</td>' +
-    (isT ? '' : '<td class="num right">' + money(docGross(d)) + '</td>') +
+    (isT ? '' : '<td class="num right">' + money(isTaxDoc(d) ? docGross(d) : docNet(d)) +
+      '<span class="muted" style="font-size:10.5px;margin-left:3px">' + (isTaxDoc(d) ? '含税' : '不含税') + '</span></td>') +
     '<td>' + esc(d.operator) + '</td>' +
     '<td>' + (d.status === 'void' ? '<span class="chip dan">已作废</span>' : '<span class="chip ok">有效</span>') + '</td>' +
     '<td><div class="acts"><button class="btn sm" data-doc="' + d.id + '">查看</button>' +
@@ -2449,10 +2453,12 @@ function viewReport(kind) {
     '<div class="field grow"><label>关键词</label><input class="inp" id="fKw" placeholder="单号 / 物料 / 往来单位 / 备注" value="' + esc(f.kw) + '"></div>' +
     '<button class="btn" id="fReset">重置</button></div>' +
     '<div class="sum-chips"><span class="sum-chip">单据 <b>' + docs.length + '</b> 张</span><span class="sum-chip">有效数量 <b>' + fmt(qty) + '</b></span>' +
-    (isT ? '' : '<span class="sum-chip">价税合计 <b>¥' + money(amt) + '</b></span>' + (taxSum > 0 ? '<span class="sum-chip">其中税额 <b>¥' + money(taxSum) + '</b></span>' : '')) +
+    (isT ? '' : (amtTax > 0 ? '<span class="sum-chip">含税金额 <b>¥' + money(amtTax) + '</b></span>' : '') +
+      (amtNet > 0 ? '<span class="sum-chip">不含税金额 <b>¥' + money(amtNet) + '</b></span>' : '') +
+      (taxSum > 0 ? '<span class="sum-chip">其中税额 <b>¥' + money(taxSum) + '</b></span>' : '')) +
     '<span class="sum-chip">作废 <b>' + (docs.length - valid.length) + '</b> 张</span></div></div></div>' +
     '<div class="card" style="margin-top:14px"><div class="card-bd tight"><div class="tbl-wrap"><table class="tbl pin1"><thead><tr><th>单号</th><th>日期</th><th>仓库</th>' +
-    '<th>' + (isT ? '方向' : (kind === 'inbound' ? '供应商' : '客户')) + '</th><th class="right">数量</th>' + (isT ? '' : '<th class="right">价税合计</th>') +
+    '<th>' + (isT ? '方向' : (kind === 'inbound' ? '供应商' : '客户')) + '</th><th class="right">数量</th>' + (isT ? '' : '<th class="right">金额<span class="muted" style="font-weight:400;font-size:10.5px">（含税/不含税）</span></th>') +
     '<th>经手人</th><th>状态</th><th></th></tr></thead><tbody>' +
     (docs.length ? rows : '<tr><td colspan="' + colspan + '">' + emptyHtml + '</td></tr>') +
     '</tbody></table></div></div></div>';
@@ -2501,10 +2507,11 @@ function exportDocCsv(kind) {
   const meta = KIND_META[kind], f = filterOf(meta.report);
   const docs = reportDocs(kind, f);
   const isT = kind === 'transfer';
-  const head = ['单号', '日期', '类型', '仓库', isT ? '调出→调入' : (kind === 'inbound' ? '供应商' : '客户'), '数量', '金额（价税合计）', '不含税金额', '税额', '预扣税', '经手人', '状态', '物料明细', '备注'];
+  const isTaxDoc = d => !!(d.tax && taxGrossOn(d.tax));
+  const head = ['单号', '日期', '类型', '仓库', isT ? '调出→调入' : (kind === 'inbound' ? '供应商' : '客户'), '数量', '含税金额', '不含税金额', '税额', '预扣税', '经手人', '状态', '物料明细', '备注'];
   const rows = docs.map(d => [d.no, d.date, meta.label, isT ? '' : d.whName, isT ? (d.fromWhName + '→' + d.toWhName) : ((kind === 'inbound' ? d.supplierName : d.customerName) || ''),
-    sumQty(d), isT ? '' : docGross(d).toFixed(2), isT ? '' : docNet(d).toFixed(2),
-    isT ? '' : (docTax(d) ? docTax(d).tax.toFixed(2) : '0.00'), isT ? '' : (docTax(d) ? docTax(d).wht.toFixed(2) : '0.00'),
+    sumQty(d), isT ? '' : (isTaxDoc(d) ? docGross(d).toFixed(2) : ''), isT ? '' : (isTaxDoc(d) ? '' : docNet(d).toFixed(2)),
+    isT ? '' : (isTaxDoc(d) && docTax(d) ? docTax(d).tax.toFixed(2) : ''), isT ? '' : (isTaxDoc(d) && docTax(d) ? docTax(d).wht.toFixed(2) : ''),
     d.operator, d.status === 'void' ? '已作废' : '有效',
   (d.lines || []).map(l => l.name + '×' + l.qty + (l.unit || '')).join('; '), d.remark || '']);
   exportCSV(meta.label + '_' + today() + '.csv', head, rows);
@@ -2628,13 +2635,17 @@ function printReportCfg(kind) {
   const meta = KIND_META[kind], f = filterOf(meta.report), isT = kind === 'transfer';
   const docs = reportDocs(kind, f);
   const valid = docs.filter(d => d.status !== 'void');
+  const isTax = d => !!(d.tax && taxGrossOn(d.tax));
+  const amtTax = valid.filter(isTax).reduce((a, d) => a + docGross(d), 0);
+  const amtNet = valid.filter(d => !isTax(d)).reduce((a, d) => a + docNet(d), 0);
   const rows = docs.map((d, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(d.no) + '</td><td class="c">' + esc(d.date) + '</td>' +
     '<td>' + esc(isT ? (d.fromWhName + ' → ' + d.toWhName) : d.whName) + '</td>' +
     '<td>' + esc(isT ? '—' : ((kind === 'inbound' ? d.supplierName : d.customerName) || '—')) + '</td>' +
-    '<td class="c num">' + fmt(sumQty(d)) + '</td>' + (isT ? '' : '<td class="c num">' + money(docGross(d)) + '</td>') +
+    '<td class="c num">' + fmt(sumQty(d)) + '</td>' +
+    (isT ? '' : '<td class="c num">' + money(isTax(d) ? docGross(d) : docNet(d)) + '<span style="font-size:9px;color:#6b7a90">' + (isTax(d) ? '含税' : '不含税') + '</span></td>') +
     '<td class="c">' + esc(d.operator) + '</td><td class="c">' + (d.status === 'void' ? '已作废' : '有效') + '</td></tr>').join('');
   const head = '<table class="sheet-tbl"><thead><tr><th class="c" style="width:30px">#</th><th>单号</th><th style="width:78px">日期</th><th>仓库</th>' +
-    '<th>' + (isT ? '方向' : (kind === 'inbound' ? '供应商' : '客户')) + '</th><th style="width:64px">数量</th>' + (isT ? '' : '<th style="width:88px">价税合计</th>') +
+    '<th>' + (isT ? '方向' : (kind === 'inbound' ? '供应商' : '客户')) + '</th><th style="width:64px">数量</th>' + (isT ? '' : '<th style="width:92px">金额（含税/不含税）</th>') +
     '<th style="width:64px">经手人</th><th style="width:56px">状态</th></tr></thead><tbody>' + (rows || '<tr><td colspan="9" class="c">该条件下没有单据</td></tr>') + '</tbody></table>';
   const cond = [];
   if (f.wh) cond.push('仓库：' + whName(f.wh));
@@ -2649,8 +2660,9 @@ function printReportCfg(kind) {
     meta: [['统计区间', (f.from || '不限') + ' ~ ' + (f.to || '不限')], ['筛选条件', cond.join('；') || '无'], ['导出时间', nowText()]],
     table: head,
     totals: '<span>有效数量 <b>' + fmt(valid.reduce((a, d) => a + sumQty(d), 0)) + '</b></span>' +
-      (isT ? '' : '<span>价税合计 <b>¥' + money(valid.reduce((a, d) => a + docGross(d), 0)) + '</b></span>' +
-        '<span>其中税额 <b>¥' + money(valid.reduce((a, d) => a + (docTax(d) ? docTax(d).tax : 0), 0)) + '</b></span>') +
+      (isT ? '' : (amtTax > 0 ? '<span>含税金额 <b>¥' + money(amtTax) + '</b></span>' : '') +
+        (amtNet > 0 ? '<span>不含税金额 <b>¥' + money(amtNet) + '</b></span>' : '') +
+        (amtTax > 0 ? '<span>其中税额 <b>¥' + money(valid.filter(isTax).reduce((a, d) => a + (docTax(d) ? docTax(d).tax : 0), 0)) + '</b></span>' : '')) +
       '<span>作废 <b>' + (docs.length - valid.length) + '</b> 张</span>',
     maker: displayName(DB.sess.u), keeper: '', remark: ''
   };
@@ -3277,7 +3289,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.7.2 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.7.3 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3325,7 +3337,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.7.2 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.7.3 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
