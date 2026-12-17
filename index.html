@@ -671,52 +671,50 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 .bgrid .inp{height:32px;font-size:12.5px;border-radius:7px;padding:0 8px}
 .bgrid td.c{text-align:center;color:var(--muted);font-size:12px}
 .bgrid .line-del{width:24px;height:24px;line-height:1}
-/* v2.7 手机端明细：两列卡片式，不再横向滚动 */
-@media(max-width:760px){
-  .lines-tbl{min-width:0 !important;table-layout:auto}
-  .lines-tbl thead{display:none}
-  .lines-tbl,.lines-tbl tbody{display:block;width:100%}
-  .lines-tbl tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px;border-bottom:1px solid var(--line2);position:relative}
-  .lines-tbl tbody td{display:block;width:auto !important;padding:0;border:0;text-align:left}
-  .lines-tbl .c-cat{grid-column:1}
-  .lines-tbl .c-item{grid-column:2}
-  .lines-tbl .c-avail{display:none}
-  .lines-tbl .c-qty{grid-column:1}
-  .lines-tbl .c-net{grid-column:1}
-  .lines-tbl .c-in{grid-column:2}
-  .lines-tbl .c-amt{grid-column:1;text-align:left;font-weight:700;font-size:13px;padding-top:4px}
-  .lines-tbl .c-del{grid-column:2;justify-self:end;align-self:center}
-  .lines-tbl .c-qty::before,.lines-tbl .c-net::before,.lines-tbl .c-in::before,.lines-tbl .c-amt::before{display:block;font-size:10.5px;color:var(--muted);margin-bottom:2px;font-weight:500}
-  .lines-tbl .c-qty::before{content:'数量'}
-  .lines-tbl .c-net::before{content:'不含税单价'}
-  .lines-tbl .c-in::before{content:'含税单价'}
-  .lines-tbl .c-amt::before{content:'金额（不含税）';margin-bottom:0}
-  .lines-tbl .inp{height:34px;font-size:12.5px;padding:0 8px}
-  .lines-tbl .line-del{width:28px;height:28px}
-  .bgrid{min-width:0;table-layout:auto}
-  .bgrid thead{display:none}
-  .bgrid,.bgrid tbody{display:block;width:100%}
-  .bgrid tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px;border-bottom:1px solid var(--line2);position:relative}
-  .bgrid tbody td{display:block;padding:0;border:0}
-  .bgrid .c-no,.bgrid .b-no{display:none}
-  .bgrid .c-name{order:1;grid-column:1/-1}
-  .bgrid .c-code{order:2;grid-column:1}
-  .bgrid .c-unit{order:3;grid-column:2}
-  .bgrid .c-spec{order:4;grid-column:1/-1}
-  .bgrid .c-net{order:5;grid-column:1}
-  .bgrid .c-in{order:6;grid-column:2}
-  .bgrid .c-safe{order:7;grid-column:1}
-  .bgrid .c-name::before,.bgrid .c-code::before,.bgrid .c-spec::before,.bgrid .c-unit::before,.bgrid .c-net::before,.bgrid .c-in::before,.bgrid .c-safe::before{display:block;font-size:10.5px;color:var(--muted);margin-bottom:2px;font-weight:500}
-  .bgrid .c-name::before{content:'物料名称 *'}
-  .bgrid .c-code::before{content:'编码'}
-  .bgrid .c-spec::before{content:'规格'}
-  .bgrid .c-unit::before{content:'单位'}
-  .bgrid .c-net::before{content:'不含税单价'}
-  .bgrid .c-in::before{content:'含税单价'}
-  .bgrid .c-safe::before{content:'安全库存'}
-  .bgrid .c-del{order:8;grid-column:2;justify-self:end;align-self:end}
-  .bgrid .inp{height:34px}
-}
+/* v2.7 手机端明细：两列卡片式，不再横向滚动（html.mob 由 JS 判定，兼容 WebView 视口不准的情况） */
+html.mob .lines-tbl{min-width:0 !important;table-layout:auto;display:block;width:100%}
+html.mob .lines-tbl thead{display:none}
+html.mob .lines-tbl tbody{display:block;width:100%}
+html.mob .lines-tbl tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px;border-bottom:1px solid var(--line2);position:relative}
+html.mob .lines-tbl tbody td{display:block;width:auto !important;padding:0;border:0;text-align:left}
+html.mob .lines-tbl .c-cat{grid-column:1}
+html.mob .lines-tbl .c-item{grid-column:2}
+html.mob .lines-tbl .c-avail{display:none}
+html.mob .lines-tbl .c-qty{grid-column:1}
+html.mob .lines-tbl .c-net{grid-column:1}
+html.mob .lines-tbl .c-in{grid-column:2}
+html.mob .lines-tbl .c-amt{grid-column:1;text-align:left;font-weight:700;font-size:13px;padding-top:4px}
+html.mob .lines-tbl .c-del{grid-column:2;justify-self:end;align-self:center}
+html.mob .lines-tbl .c-qty::before,html.mob .lines-tbl .c-net::before,html.mob .lines-tbl .c-in::before,html.mob .lines-tbl .c-amt::before{display:block;font-size:10.5px;color:var(--muted);margin-bottom:2px;font-weight:500}
+html.mob .lines-tbl .c-qty::before{content:'数量'}
+html.mob .lines-tbl .c-net::before{content:'不含税单价'}
+html.mob .lines-tbl .c-in::before{content:'含税单价'}
+html.mob .lines-tbl .c-amt::before{content:'金额（不含税）';margin-bottom:0}
+html.mob .lines-tbl .inp{height:34px;font-size:12.5px;padding:0 8px}
+html.mob .lines-tbl .line-del{width:28px;height:28px}
+html.mob .bgrid{min-width:0;table-layout:auto;display:block;width:100%}
+html.mob .bgrid thead{display:none}
+html.mob .bgrid tbody{display:block;width:100%}
+html.mob .bgrid tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:10px;border-bottom:1px solid var(--line2);position:relative}
+html.mob .bgrid tbody td{display:block;padding:0;border:0}
+html.mob .bgrid .c-no,html.mob .bgrid .b-no{display:none}
+html.mob .bgrid .c-name{order:1;grid-column:1/-1}
+html.mob .bgrid .c-code{order:2;grid-column:1}
+html.mob .bgrid .c-unit{order:3;grid-column:2}
+html.mob .bgrid .c-spec{order:4;grid-column:1/-1}
+html.mob .bgrid .c-net{order:5;grid-column:1}
+html.mob .bgrid .c-in{order:6;grid-column:2}
+html.mob .bgrid .c-safe{order:7;grid-column:1}
+html.mob .bgrid .c-del{order:8;grid-column:2;justify-self:end;align-self:end}
+html.mob .bgrid .c-name::before,html.mob .bgrid .c-code::before,html.mob .bgrid .c-spec::before,html.mob .bgrid .c-unit::before,html.mob .bgrid .c-net::before,html.mob .bgrid .c-in::before,html.mob .bgrid .c-safe::before{display:block;font-size:10.5px;color:var(--muted);margin-bottom:2px;font-weight:500}
+html.mob .bgrid .c-name::before{content:'物料名称 *'}
+html.mob .bgrid .c-code::before{content:'编码'}
+html.mob .bgrid .c-spec::before{content:'规格'}
+html.mob .bgrid .c-unit::before{content:'单位'}
+html.mob .bgrid .c-net::before{content:'不含税单价'}
+html.mob .bgrid .c-in::before{content:'含税单价'}
+html.mob .bgrid .c-safe::before{content:'安全库存'}
+html.mob .bgrid .inp{height:34px}
 .doc-form-card>.card-bd{padding:13px 14px 11px}
 .doc-form-card .ph-empty{padding:7px 10px;font-size:12px}
 .doc-form .doc-photos .ph{width:60px;height:60px}
@@ -906,7 +904,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.7 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.7.1 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -1017,6 +1015,7 @@ const K_CLOUD = 'zcwms.v2.cloud';
 const K_AI = 'zcwms.v2.ai';
 
 const ROLE_NAME = { owner: '拥有者', admin: '管理员', keeper: '仓管', viewer: '查看者' };
+const COMPANY_TYPES = ['生产厂家', '贸易商/经销商', '工程承包', '物流运输', '服务商', '其他'];
 const ROLE_RANK = { viewer: 1, keeper: 2, admin: 3, owner: 4 };
 const PERMS = {
   'doc.write': ['keeper', 'admin', 'owner'],
@@ -2908,11 +2907,15 @@ function viewBase() {
         '<td><div class="acts"><button class="btn sm" data-edit="' + w.id + '">编辑</button>' + (can('base.wh') ? '<button class="btn sm dan" data-del="' + w.id + '">删除</button>' : '') + '</div></td></tr>';
     }).join('');
   } else {
-    colspan = 5;
+    colspan = tab === 'suppliers' ? 6 : 5;
     const list = tab === 'suppliers' ? data().suppliers : data().customers;
-    head = '<tr><th>名称</th><th>联系人</th><th>电话</th><th>备注</th><th></th></tr>';
-    body = list.filter(x => !kw || (x.name + ' ' + (x.contact || '') + ' ' + (x.phone || '')).toLowerCase().includes(kw))
-      .map(x => '<tr><td class="name">' + esc(x.name) + '</td><td>' + esc(x.contact || '—') + '</td><td class="mono" style="font-size:12.5px">' + esc(x.phone || '—') + '</td><td class="sub">' + esc(x.note || '—') + '</td>' +
+    head = tab === 'suppliers'
+      ? '<tr><th>名称</th><th>公司类型</th><th>联系人</th><th>电话</th><th>备注</th><th></th></tr>'
+      : '<tr><th>名称</th><th>联系人</th><th>电话</th><th>备注</th><th></th></tr>';
+    body = list.filter(x => !kw || (x.name + ' ' + (x.contact || '') + ' ' + (x.phone || '') + ' ' + (x.companyType || '')).toLowerCase().includes(kw))
+      .map(x => '<tr><td class="name">' + esc(x.name) + '</td>' +
+        (tab === 'suppliers' ? '<td>' + (x.companyType ? '<span class="chip mute">' + esc(x.companyType) + '</span>' : '<span class="muted">未分类</span>') + '</td>' : '') +
+        '<td>' + esc(x.contact || '—') + '</td><td class="mono" style="font-size:12.5px">' + esc(x.phone || '—') + '</td><td class="sub">' + esc(x.note || '—') + '</td>' +
         '<td><div class="acts"><button class="btn sm" data-edit="' + x.id + '">编辑</button>' + (can('base.write') ? '<button class="btn sm dan" data-del="' + x.id + '">删除</button>' : '') + '</div></td></tr>').join('');
   }
   const subOpts = '<option value="">全部物料</option>' + (cat ? itemsOfCat(cat) : data().items)
@@ -3023,6 +3026,12 @@ function openBaseModal(tab, id) {
   } else {
     title = rec ? '编辑' + (tab === 'suppliers' ? '供应商' : '客户') : '新增' + (tab === 'suppliers' ? '供应商' : '客户');
     fields = '<div class="field span2"><label>名称 <span class="req">*</span></label><input class="inp" id="pName" value="' + v('name') + '"></div>' +
+      (tab === 'suppliers'
+        ? '<div class="field span2"><label>公司类型</label><select class="inp" id="pType">' +
+          '<option value="">未分类</option>' +
+          COMPANY_TYPES.map(t => '<option value="' + esc(t) + '"' + (v('companyType') === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') +
+          '</select></div>'
+        : '') +
       '<div class="field"><label>联系人</label><input class="inp" id="pContact" value="' + v('contact') + '"></div>' +
       '<div class="field"><label>电话</label><input class="inp" id="pPhone" value="' + v('phone') + '"></div>' +
       '<div class="field span2"><label>备注</label><input class="inp" id="pNote" value="' + v('note') + '"></div>';
@@ -3081,6 +3090,7 @@ function openBaseModal(tab, id) {
       if (!name) { notify('名称必填', 'err'); return; }
       const list = tab === 'suppliers' ? d.suppliers : d.customers;
       const obj = { name, contact: get('pContact'), phone: get('pPhone'), note: get('pNote') };
+      if (tab === 'suppliers') obj.companyType = get('pType');
       if (rec) Object.assign(rec, obj); else list.push(Object.assign({ id: 'p_' + uid(), createdAt: ts }, obj));
       logAct(rec ? '编辑往来单位' : '新增往来单位', name);
     }
@@ -3308,7 +3318,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.7 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.7.1 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3356,7 +3366,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.7 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.7.1 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -4093,6 +4103,19 @@ function bindShell() {
     }
   });
 }
+// v2.7.1 手机布局判定：不依赖 CSS 视口宽度，WebView 里也能稳定切成卡片式
+function syncLayout() {
+  const de = document.documentElement;
+  if (!de || !de.classList) return;
+  const ua = navigator.userAgent || '';
+  const touch = (navigator.maxTouchPoints || 0) > 1;
+  const w = window.innerWidth || de.clientWidth || 0;
+  const mob = /Android|iPhone|iPod|iPad|Mobile|HarmonyOS|Windows Phone/i.test(ua) || w <= 760;
+  de.classList.toggle('mob', mob);
+}
+syncLayout();
+window.addEventListener('resize', () => { clearTimeout(window.__mobT); window.__mobT = setTimeout(syncLayout, 120); });
+window.addEventListener('orientationchange', () => setTimeout(syncLayout, 200));
 function boot() {
   const isTest = /__selftest/.test(location.hash);
   DB.root = loadRoot();
