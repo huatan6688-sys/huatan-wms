@@ -902,7 +902,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.14.0 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.14.1 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -4089,7 +4089,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.14.0 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.14.1 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -4108,19 +4108,23 @@ function viewSettings() {
     '<div class="note" style="margin-top:12px">关闭后工作台不再提示预警，也不在菜单上显示红色数量；「库存报表」里的安全库存列与预警筛选不受影响。</div>' +
     '</div></div>' +
     appearanceCardHtml() +
-    '<div class="card"><div class="card-hd"><h3>AI 助手</h3><span class="sp"><span class="chip ' + (ai.key ? 'ok' : 'mute') + '">' + (ai.key ? '已接大模型' : '规则引擎') + '</span></span></div><div class="card-bd">' +
-    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">不填也能用：内置规则引擎可识别开单、查库存、预警、补货等指令。填入 OpenAI 兼容接口后，复杂问法交给大模型兜底；<b>AI 抽屉里的「相机识图」用的就是这里的视觉模型</b>——选 ChatGPT 填上 Key 即可用 gpt-4o-mini 识别单据照片。</p>' +
-    '<div class="field"><label>识图服务商（一键填默认值）</label><select class="inp" id="aiPreset">' +
+    '<div class="card"><div class="card-hd"><h3>AI 助手</h3><span class="sp"><span class="chip ' + (aiReady(ai) ? 'ok' : 'mute') + '">' + (aiReady(ai) ? (ai.proxy ? '已接千问（代理）' : '已接大模型') : '规则引擎') + '</span></span></div><div class="card-bd">' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">不填也能用：内置规则引擎可识别开单、查库存、预警、补货等指令。<b>推荐「千问代理」模式</b>：key 存在 Supabase 服务端，网页里看不到，填一个代理地址就能让 AI 助手和相机识图都用上千问。</p>' +
+    '<div class="field"><label>接入方式（一键填默认值）</label><select class="inp" id="aiPreset">' +
     [['', '请选择（或手动填写下方地址）'],
+    ['qwenproxy', '千问 · Supabase 代理（推荐，无需填 key）'],
+    ['qwen', '千问 · 浏览器直连（key 会暴露，只在本机测试用）'],
     ['openai', 'ChatGPT · OpenAI（gpt-4o-mini）'],
-    ['qwen', '通义千问 · 阿里云（qwen-vl-max）'],
     ['glm', '智谱 GLM-4V（glm-4v）']].map(([k, lb]) =>
       '<option value="' + k + '">' + lb + '</option>').join('') + '</select></div>' +
-    '<div class="field" style="margin-top:10px"><label>接口地址</label><input class="inp" id="aiUrl" placeholder="https://api.openai.com/v1/chat/completions" value="' + esc(ai.url || '') + '"></div>' +
-    '<div class="form-2" style="margin-top:10px"><div class="field"><label>模型</label><input class="inp" id="aiModel" placeholder="gpt-4o-mini" value="' + esc(ai.model || '') + '"></div>' +
-    '<div class="field"><label>API Key</label><input class="inp" type="password" id="aiKey" placeholder="sk-..." value="' + esc(ai.key || '') + '"></div></div>' +
-    '<div class="note warn" style="margin-top:12px">Key 保存在本机浏览器，仅建议在可信电脑上使用；共享电脑请勿填写。</div>' +
-    '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" id="stSaveAI">保存</button><button class="btn" id="stClearAI">清除</button></div>' +
+    '<div class="field" style="margin-top:10px"><label>代理地址（千问模式填这里，优先于下方直连）</label><input class="inp mono" id="aiProxy" placeholder="https://xxxx.supabase.co/functions/v1/qwen" value="' + esc(ai.proxy || '') + '"></div>' +
+    '<div class="form-2" style="margin-top:10px"><div class="field"><label>文字模型</label><input class="inp mono" id="aiModel" placeholder="qwen-plus" value="' + esc(ai.model || '') + '"></div>' +
+    '<div class="field"><label>识图模型</label><input class="inp mono" id="aiVModel" placeholder="qwen-vl-max" value="' + esc(ai.vmodel || '') + '"></div></div>' +
+    '<div class="field" style="margin-top:10px"><label>接口地址（仅直连模式用）</label><input class="inp" id="aiUrl" placeholder="https://api.openai.com/v1/chat/completions" value="' + esc(ai.url || '') + '"></div>' +
+    '<div class="field" style="margin-top:10px"><label>API Key（仅直连模式用，填了等于公开在网页里）</label><input class="inp" type="password" id="aiKey" placeholder="sk-..." value="' + esc(ai.key || '') + '"></div>' +
+    '<div class="note warn" style="margin-top:12px">直连模式的 key 存在浏览器、也会出现在网页源码里，共享电脑和公开网址都不要用；正式使用请选「千问代理」。代理地址填好后可点「测试」验证是否通了。</div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="stSaveAI">保存</button><button class="btn" id="aiTestBtn">测试</button><button class="btn" id="stClearAI">清除</button></div>' +
+    '<div class="note" id="aiTestOut" style="margin-top:10px;display:none"></div>' +
     '</div></div>' +
     '<div class="card"><div class="card-hd"><h3>云同步（Supabase）</h3><span class="sp"><span class="chip ' + (cloudReady() ? (cloud.lastErr ? 'warn' : 'ok') : 'mute') + '">' + (cloudReady() ? (cloud.lastErr ? '同步异常' : '已配置') : '未配置') + '</span></span></div><div class="card-bd">' +
     '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">已内置团队云端（地址 + key + 行级实时）：<b>同一个团队的人登录后就是同一套库存</b>，改完 2 秒内自动上传、同事那边直接出现，不用填任何东西。同步码就是团队邀请码，所以同团队自动对上。</p>' +
@@ -4150,7 +4154,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.14.0 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.14.1 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -4263,22 +4267,58 @@ function mountSettings() {
     persist(); relayoutAppearance(); notify('已恢复默认背景（科幻星空 01）', 'ok');
   });
   $('#stSaveAI').addEventListener('click', () => {
-    const cfg = { url: $('#aiUrl').value.trim(), model: $('#aiModel').value.trim(), key: $('#aiKey').value.trim() };
-    if (!cfg.model) cfg.model = 'gpt-4o-mini';
+    const cfg = {
+      proxy: $('#aiProxy').value.trim(),
+      url: $('#aiUrl').value.trim(),
+      model: $('#aiModel').value.trim(),
+      vmodel: $('#aiVModel').value.trim(),
+      key: $('#aiKey').value.trim()
+    };
+    if (!cfg.proxy && !cfg.url) { notify('填代理地址，或填直连接口地址', 'err'); return; }
+    if (!cfg.proxy && !cfg.key) { notify('直连模式必须填 API Key', 'err'); return; }
+    if (!cfg.model) cfg.model = cfg.proxy ? 'qwen-plus' : 'gpt-4o-mini';
+    if (!cfg.vmodel) cfg.vmodel = cfg.proxy ? 'qwen-vl-max' : cfg.model;
     Store.writeJSON(K_AI, cfg);
-    $('#aiModeChip').textContent = cfg.key ? '大模型增强' : '规则引擎';
+    const chip = $('#aiModeChip');
+    if (chip) chip.textContent = cfg.proxy ? '千问增强' : '大模型增强';
     notify('AI 配置已保存', 'ok');
+    render();
+  });
+  const aiTest = $('#aiTestBtn');
+  if (aiTest) aiTest.addEventListener('click', async () => {
+    const out = $('#aiTestOut');
+    const cfg = {
+      proxy: $('#aiProxy').value.trim(), url: $('#aiUrl').value.trim(),
+      model: $('#aiModel').value.trim(), vmodel: $('#aiVModel').value.trim(), key: $('#aiKey').value.trim()
+    };
+    if (!cfg.proxy && !(cfg.url && cfg.key)) { notify('先填代理地址，或填直连接口 + Key', 'err'); return; }
+    out.style.display = 'block'; out.textContent = '正在测试…';
+    try {
+      const t0 = Date.now();
+      const txt = await aiCall(cfg, [{ role: 'user', content: '只回复四个字：连接成功' }], { maxTokens: 32, temperature: 0 });
+      out.innerHTML = '<span class="chip ok">连通</span> ' + (Date.now() - t0) + ' ms · ' + esc(String(txt).slice(0, 60));
+    } catch (e) {
+      out.innerHTML = '<span class="chip dan">失败</span> ' + esc(e.message || '未知错误') + '<br><span class="muted" style="font-size:11.5px">检查代理是否部署、地址是否带 /functions/v1/qwen、函数里 QWEN_API_KEY 是否配置、Verify JWT 是否关闭。</span>';
+    }
   });
   const preset = $('#aiPreset');
   if (preset) preset.addEventListener('change', () => {
     const M = {
-      openai: ['https://api.openai.com/v1/chat/completions', 'gpt-4o-mini'],
-      qwen: ['https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', 'qwen-vl-max'],
-      glm: ['https://open.bigmodel.cn/api/paas/v4/chat/completions', 'glm-4v']
+      qwenproxy: ['', 'qwen-plus', 'qwen-vl-max'],
+      qwen: ['https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions', 'qwen-plus', 'qwen-vl-max'],
+      openai: ['https://api.openai.com/v1/chat/completions', 'gpt-4o-mini', 'gpt-4o-mini'],
+      glm: ['https://open.bigmodel.cn/api/paas/v4/chat/completions', 'glm-4v', 'glm-4v']
     }[preset.value];
     if (!M) return;
-    $('#aiUrl').value = M[0];
-    $('#aiModel').value = M[1];
+    if (preset.value === 'qwenproxy') {
+      $('#aiProxy').value = CLOUD_DEF.url.replace(/\/$/, '') + '/functions/v1/qwen';
+      $('#aiModel').value = M[1]; $('#aiVModel').value = M[2];
+      $('#aiUrl').value = ''; $('#aiKey').value = '';
+      notify('已填入代理地址，部署好函数后点「测试」', 'ok');
+      return;
+    }
+    $('#aiProxy').value = '';
+    $('#aiUrl').value = M[0]; $('#aiModel').value = M[1]; $('#aiVModel').value = M[2];
     notify('已填入 ' + M[1] + ' 默认地址，只需补 API Key', 'ok');
   });
   $('#stClearAI').addEventListener('click', () => { Store.del(K_AI); notify('已清除 AI 配置', 'ok'); render(); });
@@ -5086,7 +5126,38 @@ function cloudPayload() {
   o.updatedAt = Date.now(); o.app = 'teniu-wms';
   return o;
 }
-function aiCfg() { return Store.readJSON(K_AI, { url: '', key: '', model: '' }); }
+function aiCfg() {
+  const c = Store.readJSON(K_AI, {}) || {};
+  return { url: c.url || '', key: c.key || '', model: c.model || '', vmodel: c.vmodel || '', proxy: String(c.proxy || '').trim() };
+}
+function aiReady(c) { c = c || aiCfg(); return !!(c.proxy || (c.url && c.key)); }
+function aiTextModel(c) { return c.model || (c.proxy ? 'qwen-plus' : 'gpt-4o-mini'); }
+function aiVisionModel(c) { return c.vmodel || (c.proxy ? 'qwen-vl-max' : (c.model || 'gpt-4o-mini')); }
+// 统一调用：代理模式（服务端藏 key）或直连 OpenAI 兼容接口
+async function aiCall(c, messages, opt) {
+  opt = opt || {};
+  const model = opt.model || aiTextModel(c);
+  let res, j;
+  if (c.proxy) {
+    res = await fetch(c.proxy, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, messages, temperature: opt.temperature == null ? 0.2 : opt.temperature, max_tokens: opt.maxTokens || 1600 })
+    });
+    let raw = '';
+    try { raw = await res.text(); } catch (e) { }
+    try { j = JSON.parse(raw); } catch (e) { j = null; }
+    if (!res.ok || !j || j.error) throw new Error((j && j.error) || ('代理返回 HTTP ' + res.status));
+    return String(j.content || '');
+  }
+  res = await fetch(c.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.key },
+    body: JSON.stringify({ model, temperature: opt.temperature == null ? 0.2 : opt.temperature, messages })
+  });
+  if (!res.ok) throw new Error('接口返回 HTTP ' + res.status);
+  j = await res.json();
+  return String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '');
+}
 function showCloudSql() {
   const sqlRows = 'create table if not exists public.wms_rows (\n  team_code text not null, tbl text not null, id text not null,\n  body jsonb not null default \'{}\'::jsonb,\n  updated_at timestamptz not null default now(),\n  deleted boolean not null default false,\n  primary key (team_code, tbl, id));\n\nalter table public.wms_rows enable row level security;\ncreate policy "wms_rows_rw" on public.wms_rows\n  for all to anon, authenticated using (true) with check (true);\n\ndo $$ begin\n  alter publication supabase_realtime add table public.wms_rows;\nexception when duplicate_object then null; end $$;';
   const sqlSnap = 'create table if not exists public.wms_teams (\n  team_code text primary key,\n  payload jsonb not null,\n  updated_at timestamptz not null default now());\n\nalter table public.wms_teams enable row level security;\ncreate policy "wms_team_rw" on public.wms_teams\n  for all to anon, authenticated using (true) with check (true);';
@@ -5464,7 +5535,8 @@ function aiGreeting() {
   AIState.greeted = true;
   const t = team();
   const k = kpis();
-  aiPush('sys', 'AI 助手 · 仅在本地计算，不上传数据');
+  const ac = aiCfg();
+  aiPush('sys', 'AI 助手 · ' + (ac.proxy ? '千问（经你的 Supabase 代理，key 不在网页里）' : (ac.url && ac.key ? '直连大模型' : '仅在本地计算，不上传数据')));
   aiPush('bot', '你好，' + esc(displayName(DB.sess.u)) + '。当前团队「' + esc(t.name) + '」有 ' + k.itemCount + ' 种物料、结存 ' + fmt(k.totalQty) + '，' + (k.lowCount ? '<b style="color:#b32631">' + k.lowCount + ' 种低于安全库存</b>' : '库存状态正常') + '。\n\n试试：「入库 M8六角螺栓 100个 到主仓」「查 电缆库存」「有什么要补货的」。点右上角相机，发一张送货单照片，我能自动读出明细生成入库单。');
   renderQuick();
 }
@@ -5594,24 +5666,14 @@ async function handleIntent(res, raw) {
   }
   // 未知意图 → 大模型兜底
   const cfg = aiCfg();
-  if (cfg.key && cfg.url) {
-    aiPush('sys', '正在请求大模型…');
+  if (aiReady(cfg)) {
+    aiPush('sys', '正在请求' + (cfg.proxy ? '千问' : '大模型') + '…');
     try {
       const ctx = buildAiContext();
-      const res2 = await fetch(cfg.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.key },
-        body: JSON.stringify({
-          model: cfg.model || 'gpt-4o-mini', temperature: 0.3,
-          messages: [{ role: 'system', content: ctx }, { role: 'user', content: raw }]
-        })
-      });
-      if (!res2.ok) throw new Error('HTTP ' + res2.status);
-      const j = await res2.json();
-      const txt = j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : '';
+      const txt = await aiCall(cfg, [{ role: 'system', content: ctx }, { role: 'user', content: raw }], { temperature: 0.3, maxTokens: 1500 });
       aiPush('bot', esc(txt || '（模型没有返回内容）'));
     } catch (e) {
-      aiPush('bot', '大模型调用失败：' + esc(e.message) + '。可以换成更明确的说法，例如「入库 M8六角螺栓 100个 到主仓」。');
+      aiPush('bot', '大模型调用失败：' + esc(e.message) + '。可以换成更明确的说法，例如「入库 M8六角螺栓 100个 到主仓」，或到「设置 → AI 助手」点「测试」检查配置。');
     }
     return;
   }
@@ -5650,8 +5712,8 @@ async function aiImage(file) {
   aiPush('me', '📷 单据照片：' + esc(file.name || 'image'));
   if (!can('doc.write')) { aiPush('bot', '当前角色（' + ROLE_NAME[myRole()] + '）没有开单权限，识别出来也不能入库。'); return; }
   const cfg = aiCfg();
-  if (!cfg.key || !cfg.url) {
-    aiPush('bot', '图片识别要用能「看图」的多模态模型，现在还没配置接口。\n\n到「设置 → AI 助手」填入 OpenAI 兼容地址 + 支持视觉的模型（如 gpt-4o-mini、qwen-vl-max、glm-4v），保存后再发照片，我会读出供应商、物料、数量，并生成一张待确认的入库单。' +
+  if (!aiReady(cfg)) {
+    aiPush('bot', '图片识别要用能「看图」的多模态模型，现在还没配置。\n\n推荐：设置 → AI 助手 → 接入方式选「千问 · Supabase 代理」，代理地址已自动填好，部署一次函数后点「测试」通过即可。' +
       '<div class="act"><button data-goto="settings">去设置</button></div>');
     bindAiGoto(); return;
   }
@@ -5664,7 +5726,7 @@ async function aiImage(file) {
     const whsTxt = data().warehouses.map(w => w.name).join('、');
     const supTxt = data().suppliers.map(s => s.name).join('、');
     const payload = {
-      model: cfg.model || 'gpt-4o-mini', temperature: 0,
+      model: aiVisionModel(cfg), temperature: 0,
       messages: [
         { role: 'system', content: '你是仓库入库单识别助手，只输出 JSON，不要解释。' },
         { role: 'user', content: [
@@ -5673,14 +5735,7 @@ async function aiImage(file) {
         ] }
       ]
     };
-    const res = await fetch(cfg.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.key },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error('接口返回 HTTP ' + res.status);
-    const j = await res.json();
-    const txt = String(j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : '');
+    const txt = String(await aiCall(cfg, payload.messages, { model: payload.model, temperature: 0, maxTokens: 1600 }));
     const s = txt.indexOf('{'), e2 = txt.lastIndexOf('}');
     if (s < 0 || e2 < 0) throw new Error('模型没有返回可解析的 JSON');
     const obj = JSON.parse(txt.slice(s, e2 + 1));
@@ -5745,7 +5800,7 @@ async function aiImage(file) {
       render(); renderNav();
     }));
   } catch (err) {
-    aiPush('bot', '图片识别失败：' + esc(err && err.message ? err.message : '未知错误') + '。可以换一张更清晰、正对镜头的照片，或在「设置 → AI 助手」换用支持视觉的模型（gpt-4o-mini / qwen-vl-max / glm-4v）。');
+    aiPush('bot', '图片识别失败：' + esc(err && err.message ? err.message : '未知错误') + '。换一张更清晰、正对镜头的照片再试；若一直失败，到「设置 → AI 助手」确认识图模型是 qwen-vl-max，并点「测试」检查代理是否连通。');
   } finally {
     S.aiBusy = false;
     if (tip && tip.parentNode) tip.remove();
@@ -6095,4 +6150,5 @@ function runSelfTest() {
 </script>
 </body>
 </html>
+
 
