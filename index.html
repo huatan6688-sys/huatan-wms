@@ -892,7 +892,7 @@ body.has-bg .page-head{background:rgba(255,255,255,.7);border:1px solid rgba(255
 
 <script>
 /* ============================================================
-   特牛 WMS v2.11 · 单文件仓库管理（团队协作版） · 开发者 Huatan
+   特牛 WMS v2.12 · 单文件仓库管理（团队协作版） · 开发者 Huatan
    数据层：localStorage（可选 Supabase 云同步）
    ============================================================ */
 
@@ -1100,7 +1100,7 @@ function persist(opts) {
   const t = team();
   if (t) t.updatedAt = Date.now();
   const ok = saveRoot();
-  if (ok && !(opts && opts.silent)) { /* 占位：云同步由显式操作触发 */ }
+  if (ok && !(opts && opts.silent)) { try { cloudAutoPush(); } catch (e) { } }
   return ok;
 }
 
@@ -1915,6 +1915,7 @@ function startApp() {
   const initial = (location.hash || '').replace(/^#\//, '') || 'dash';
   route(TITLES[initial] ? initial : 'dash', true);
   try { initAutoBackup(); } catch (e) { }
+  try { setTimeout(() => { cloudAutoCheck(); }, 1500); } catch (e) { }
   if (!AIState.greeted) { AIState.greeted = true; setTimeout(() => aiGreeting(), 400); }
 }
 
@@ -3434,7 +3435,7 @@ function mountLogs() { }
 function viewSettings() {
   const t = team(), u = DB.root.users[DB.sess.u];
   const cloud = cloudCfg(), ai = aiCfg();
-  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.11 · Huatan</span></div></div>' +
+  return '<div class="page-head"><div><h1>设置</h1><p>团队信息、外观、云同步、AI 与数据备份</p></div><div class="sp"><span class="chip">v2.12 · Huatan</span></div></div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="dash-grid">' +
     '<div class="card"><div class="card-hd"><h3>团队信息</h3></div><div class="card-bd">' +
     '<div class="field"><label>团队名称</label><input class="inp" id="stTeamName" value="' + esc(t.name) + '"></div>' +
@@ -3465,13 +3466,15 @@ function viewSettings() {
     '<div class="note warn" style="margin-top:12px">Key 保存在本机浏览器，仅建议在可信电脑上使用；共享电脑请勿填写。</div>' +
     '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" id="stSaveAI">保存</button><button class="btn" id="stClearAI">清除</button></div>' +
     '</div></div>' +
-    '<div class="card"><div class="card-hd"><h3>云同步（可选）</h3><span class="sp"><span class="chip ' + (cloud.url && cloud.key ? 'ok' : 'mute') + '">' + (cloud.url && cloud.key ? '已配置' : '未配置') + '</span></span></div><div class="card-bd">' +
-    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">用 Supabase 免费项目做后端，团队成员就能跨设备共用数据。不配置也不影响本机使用。</p>' +
-    '<div class="field"><label>项目地址</label><input class="inp" id="clUrl" placeholder="https://xxxx.supabase.co" value="' + esc(cloud.url || '') + '"></div>' +
-    '<div class="field" style="margin-top:10px"><label>anon key</label><input class="inp" type="password" id="clKey" value="' + esc(cloud.key || '') + '"></div>' +
-    '<div class="form-2" style="margin-top:10px"><div class="field"><label>表名</label><input class="inp" id="clTable" value="' + esc(cloud.table || 'wms_teams') + '"></div>' +
-    '<div class="field" style="display:flex;align-items:flex-end"><button class="btn block" id="clSql">查看建表 SQL</button></div></div>' +
-    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="clSave">保存配置</button><button class="btn" id="clPush">上传到云</button><button class="btn" id="clPull">从云下载</button></div>' +
+    '<div class="card"><div class="card-hd"><h3>云同步（Supabase）</h3><span class="sp"><span class="chip ' + (cloudReady() ? (cloud.lastErr ? 'warn' : 'ok') : 'mute') + '">' + (cloudReady() ? (cloud.lastErr ? '同步异常' : '已配置') : '未配置') + '</span></span></div><div class="card-bd">' +
+    '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">把数据存到你自己的 Supabase 免费项目：手机、电脑填同样的三项，就能共用一套库存。不配置也不影响本机使用。</p>' +
+    '<div class="field"><label>项目地址 Project URL</label><input class="inp" id="clUrl" placeholder="https://xxxx.supabase.co" value="' + esc(cloud.url || '') + '"></div>' +
+    '<div class="field" style="margin-top:10px"><label>Publishable key（sb_publishable_…）</label><input class="inp" type="password" id="clKey" value="' + esc(cloud.key || '') + '"></div>' +
+    '<div class="form-2" style="margin-top:10px"><div class="field"><label>同步码</label><input class="inp mono" id="clCode" value="' + esc(cloudCode()) + '"></div>' +
+    '<div class="field"><label>表名</label><input class="inp mono" id="clTable" value="' + esc(cloud.table || 'wms_teams') + '"></div></div>' +
+    '<div class="field" style="margin-top:10px"><label class="switch"><input type="checkbox" id="clAuto"' + (cloud.auto === false ? '' : ' checked') + '><span>改动后自动上传（4 秒防抖），打开页面时提示云端更新</span></label></div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn pri" id="clSave">保存配置</button><button class="btn" id="clPush">上传到云</button><button class="btn" id="clPull">从云拉取</button><button class="btn" id="clSql">建表 SQL</button></div>' +
+    '<div class="note" style="margin-top:12px">上次上传：' + (cloud.lastTs ? esc(shortTime(Date.parse(cloud.lastTs) || 0)) : '还没有上传过') + (cloud.lastErr ? ' · 最近错误：' + esc(cloud.lastErr) : '') + '</div>' +
     '</div></div>' +
     '<div class="card"><div class="card-hd"><h3>数据</h3><span class="sp"><span class="chip ' + (autoBackupOn() ? 'ok' : 'mute') + '">' + (autoBackupOn() ? '自动备份已开启' : '自动备份已关闭') + '</span></span></div><div class="card-bd">' +
     '<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.7">数据默认只存在这台电脑的浏览器里。换电脑或清理浏览器前，先导出备份。</p>' +
@@ -3485,7 +3488,7 @@ function viewSettings() {
     '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:14px"><div class="card-hd"><h3>关于</h3></div><div class="card-bd sub" style="line-height:1.9;font-size:12.8px">' +
-    '特牛 WMS v2.11 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
+    '特牛 WMS v2.12 · 单文件网页版仓库管理（团队协作版），参照橙子库存通的轻量思路，结合 jshERP / GreaterWMS 的单据与报表结构重新实现。<br>' +
     '开发者：<b style="color:var(--ink)">Huatan</b> · 开源地址 github.com/huatan6688-sys/huatan-wms<br>' +
     '所有数据存在浏览器 localStorage，账号密码经加盐 SHA-256 处理；这是单机/小团队协作方案，不等同于企业级权限系统。正式商用请评估备份、审计与合规要求。' +
     '</div></div>';
@@ -3610,12 +3613,20 @@ function mountSettings() {
   });
   $('#stClearAI').addEventListener('click', () => { Store.del(K_AI); notify('已清除 AI 配置', 'ok'); render(); });
   $('#clSave').addEventListener('click', () => {
-    Store.writeJSON(K_CLOUD, { url: $('#clUrl').value.trim(), key: $('#clKey').value.trim(), table: $('#clTable').value.trim() || 'wms_teams' });
+    cloudSaveCfg({
+      url: $('#clUrl').value.trim(), key: $('#clKey').value.trim(),
+      table: $('#clTable').value.trim() || 'wms_teams', code: $('#clCode').value.trim(), lastErr: ''
+    });
     notify('云同步配置已保存', 'ok'); render();
   });
+  const clAuto = $('#clAuto');
+  if (clAuto) clAuto.addEventListener('change', () => {
+    cloudSaveCfg({ auto: clAuto.checked });
+    notify(clAuto.checked ? '已开启自动同步' : '已关闭自动同步', 'ok');
+  });
   $('#clSql').addEventListener('click', showCloudSql);
-  $('#clPush').addEventListener('click', () => cloudSync('push'));
-  $('#clPull').addEventListener('click', () => cloudSync('pull'));
+  $('#clPush').addEventListener('click', () => cloudPush(false));
+  $('#clPull').addEventListener('click', () => cloudPull(true));
   $('#stExport').addEventListener('click', exportBackupSheet);
   const autoBk = $('#stAutoBk');
   if (autoBk) autoBk.addEventListener('change', () => {
@@ -4345,50 +4356,106 @@ function importV1Flow() {
 }
 
 /* ---------- 云同步（Supabase） ---------- */
-function cloudCfg() { return Store.readJSON(K_CLOUD, { url: '', key: '', table: 'wms_teams' }); }
+const CLOUD_DEF = { url: 'https://cznssdfpbavoczvbckrj.supabase.co', key: '', table: 'wms_teams', code: '', auto: true, lastTs: '', lastErr: '' };
+function cloudCfg() { return Object.assign({}, CLOUD_DEF, Store.readJSON(K_CLOUD, {}) || {}); }
+function cloudSaveCfg(patch) { const c = Object.assign({}, cloudCfg(), patch || {}); if (!c.url) c.url = CLOUD_DEF.url; if (!c.table) c.table = 'wms_teams'; Store.writeJSON(K_CLOUD, c); return c; }
+function cloudReady() { const c = cloudCfg(); return !!(c.url && c.key); }
+function cloudCode() { const c = cloudCfg(); if (c.code) return c.code; const t = team(); return t ? (t.inviteCode || t.id) : ''; }
+function cloudBase() { const c = cloudCfg(); return c.url.replace(/\/+$/, '') + '/rest/v1/' + (c.table || 'wms_teams'); }
+function cloudHeaders() { const c = cloudCfg(); return { 'Content-Type': 'application/json', apikey: c.key, Authorization: 'Bearer ' + c.key }; }
+function cloudPayload() {
+  const o = JSON.parse(snapshotPayload());
+  o.updatedAt = Date.now(); o.app = 'teniu-wms';
+  return o;
+}
 function aiCfg() { return Store.readJSON(K_AI, { url: '', key: '', model: '' }); }
 function showCloudSql() {
-  const sql = 'create table if not exists wms_teams (\n  id text primary key,\n  payload jsonb not null,\n  updated_at timestamptz default now()\n);\n\nalter table wms_teams enable row level security;\n\n-- 仅演示用的宽松策略：任何持有 anon key 的人都能读写，正式环境请改成登录用户校验\ncreate policy "wms read" on wms_teams for select using (true);\ncreate policy "wms insert" on wms_teams for insert with check (true);\ncreate policy "wms update" on wms_teams for update using (true);';
+  const sql = 'create table if not exists public.wms_teams (\n  team_code  text primary key,\n  payload    jsonb not null,\n  updated_at timestamptz not null default now()\n);\n\nalter table public.wms_teams enable row level security;\n\n-- 简化策略：持有 publishable key 的人可读写。团队自用够了，公开项目请换成带校验的策略\ncreate policy "wms_team_rw" on public.wms_teams\n  for all to anon, authenticated\n  using (true) with check (true);';
   const mask = openModal({
     title: '云同步建表 SQL', wide: true,
-    body: '<p class="muted" style="margin:0 0 10px;font-size:12.5px">在 Supabase 控制台 → SQL Editor 里执行：</p>' +
+    body: '<p class="muted" style="margin:0 0 10px;font-size:12.5px">Supabase 控制台 → SQL Editor → New query，粘贴执行一次即可（表主键是 team_code）：</p>' +
       '<pre class="mono" style="background:#0f1a33;color:#d8e3f6;padding:14px;border-radius:10px;overflow:auto;font-size:12px;line-height:1.7">' + esc(sql) + '</pre>' +
-      '<div class="note warn" style="margin-top:12px">上面的 RLS 策略是「信任 anon key」的简化版，只适合内部小团队；对公网开放请务必改为带用户校验的策略。</div>',
+      '<div class="note warn" style="margin-top:12px">上面的策略是「信任 publishable key」的简化版，只适合内部小团队；对公网开放请改为带用户校验的策略或加同步码校验。</div>',
     footer: '<button class="btn" id="copySql">复制 SQL</button><button class="btn pri" data-close="1">知道了</button>'
   });
   $('#copySql', mask).addEventListener('click', async () => { try { await navigator.clipboard.writeText(sql); notify('SQL 已复制', 'ok'); } catch (e) { notify('复制失败', 'err'); } });
 }
-async function cloudSync(action) {
-  const cfg = cloudCfg();
-  if (!cfg.url || !cfg.key) { notify('请先填写并保存云同步配置', 'err'); return; }
-  const base = cfg.url.replace(/\/+$/, '') + '/rest/v1/' + (cfg.table || 'wms_teams');
-  const headers = { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: 'Bearer ' + cfg.key };
+async function cloudPush(silent) {
+  if (!cloudReady()) { if (!silent) notify('请先填写并保存 Supabase 地址与 Publishable key', 'err'); return false; }
+  if (!DB.sess || !can('data.backup')) { if (!silent) notify('当前角色没有云同步权限', 'err'); return false; }
+  const code = cloudCode();
+  if (!code) { if (!silent) notify('缺少同步码', 'err'); return false; }
+  const row = [{ team_code: code, payload: cloudPayload(), updated_at: new Date().toISOString() }];
   try {
-    if (action === 'push') {
-      notify('正在上传…');
-      const res = await fetch(base, {
-        method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headers),
-        body: JSON.stringify([{ id: team().id, payload: team(), updated_at: new Date().toISOString() }])
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      notify('已上传到云端', 'ok'); logAct('云同步', '上传团队数据'); persist();
-    } else {
-      notify('正在下载…');
-      const res = await fetch(base + '?id=eq.' + encodeURIComponent(team().id) + '&select=payload', { headers });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const arr = await res.json();
-      if (!arr || !arr.length) { notify('云端还没有这份团队数据，先上传一次', 'err'); return; }
-      const remote = arr[0].payload;
-      confirmBox('从云下载', '将用云端数据覆盖本团队的物料、单据与日志（成员保留本机设置）。确定吗？', () => {
-        const t = team();
-        t.data = remote.data; t.counters = remote.counters || {};
-        t.name = remote.name || t.name;
-        logAct('云同步', '下载云端数据'); persist(); notify('已同步云端数据', 'ok'); startApp();
-      }, '覆盖');
-    }
+    const res = await fetch(cloudBase() + '?on_conflict=team_code', {
+      method: 'POST',
+      headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, cloudHeaders()),
+      body: JSON.stringify(row)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text()).slice(0, 100));
+    cloudSaveCfg({ lastTs: row[0].updated_at, lastErr: '' });
+    if (!silent) { notify('已上传到云端', 'ok'); logAct('云同步', '上传全部数据'); persist({ silent: true }); render(); }
+    return true;
   } catch (e) {
-    notify('云同步失败：' + e.message + '（检查地址/Key/表名与网络）', 'err');
+    cloudSaveCfg({ lastErr: String(e.message || e) });
+    if (!silent) notify('上传失败：' + (e.message || e), 'err');
+    return false;
   }
+}
+async function cloudFetch(silent) {
+  if (!cloudReady()) { if (!silent) notify('请先配置云同步', 'err'); return null; }
+  const code = cloudCode();
+  try {
+    const res = await fetch(cloudBase() + '?team_code=eq.' + encodeURIComponent(code) + '&select=payload,updated_at', { headers: cloudHeaders() });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const arr = await res.json();
+    cloudSaveCfg({ lastErr: '' });
+    return (arr && arr.length) ? { payload: arr[0].payload || {}, updated_at: arr[0].updated_at } : null;
+  } catch (e) {
+    cloudSaveCfg({ lastErr: String(e.message || e) });
+    if (!silent) notify('读取云端失败：' + (e.message || e), 'err');
+    return null;
+  }
+}
+async function cloudPull(ask) {
+  const r = await cloudFetch();
+  if (!r) { notify('云端还没有这份数据，先点「上传到云」', 'err'); return; }
+  const p = r.payload || {}, d = p.data || {};
+  const c = backupCounts(d);
+  const when = (Date.parse(r.updated_at) || Date.now());
+  const apply = () => {
+    takeBackup('auto', true);
+    applyRestore(d, '云端 ' + shortTime(when), p.counters);
+    cloudSaveCfg({ lastTs: r.updated_at });
+    notify('已拉取云端数据', 'ok');
+  };
+  if (!ask) { apply(); return; }
+  confirmBox('从云端拉取', '云端（' + shortTime(when) + '）有 ' + c.items + ' 种物料、' + c.docs + ' 张单据。拉取会覆盖本机当前数据，覆盖前会自动在本机存一份备份。确定吗？', apply, '覆盖并拉取');
+}
+let cloudTimer = null, cloudChecking = false;
+function cloudAutoPush() {
+  const c = cloudCfg();
+  if (!c.auto || !cloudReady() || !DB.sess || !can('data.backup')) return;
+  if (cloudTimer) clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => { cloudPush(true); }, 4000);
+}
+async function cloudAutoCheck() {
+  if (!cloudReady() || cloudChecking || !DB.sess) return;
+  if (cloudCfg().auto === false) return;
+  cloudChecking = true;
+  try {
+    const r = await cloudFetch(true);
+    if (!r) return;
+    const remoteTs = Date.parse(r.updated_at) || 0;
+    const lastTs = Date.parse(cloudCfg().lastTs) || 0;
+    if (remoteTs > lastTs + 1500) {
+      const c = backupCounts((r.payload || {}).data || {});
+      confirmBox('云端有更新', '云端数据（' + shortTime(remoteTs) + '，' + c.items + ' 种物料、' + c.docs + ' 张单据）比这台设备新。要拉取到本机吗？拉取前会自动备份当前数据。', () => {
+        cloudPull(false);
+      }, '拉取到本机');
+    }
+  } catch (e) { }
+  cloudChecking = false;
 }
 
 /* ---------- AI 助手 ---------- */
